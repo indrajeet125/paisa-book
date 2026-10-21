@@ -456,4 +456,9 @@
     <string name="add_item">Add item</string>
     <string name="tax_tip_discount">Tax / tip (use - for a discount)</string>
     <string name="err_invalid_item">Every item needs an amount and at least one person</string>
+    <string name="biometric_locked_out">Too many attempts. Use your PIN, or try fingerprint/face again later.</string>
+    <string name="biometric_locked_out_permanent">Fingerprint/face is blocked until you unlock the phone with its own PIN or pattern. Use the app PIN for now.</string>
+    <string name="biometric_not_enrolled">No fingerprint or face is set up on this phone. Use your PIN.</string>
+    <string name="biometric_unavailable">Fingerprint/face is not available right now. Use your PIN.</string>
+    <string name="biometric_failed">Could not check fingerprint/face. Use your PIN or try again.</string>
 </resources>

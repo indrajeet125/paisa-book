@@ -456,4 +456,9 @@
     <string name="add_item">আইটেম যোগ করুন</string>
     <string name="tax_tip_discount">ট্যাক্স / টিপ (ছাড়ের জন্য - দিন)</string>
     <string name="err_invalid_item">প্রতিটি আইটেমে পরিমাণ ও অন্তত একজন থাকতে হবে</string>
+    <string name="biometric_locked_out">অনেকবার চেষ্টা হয়েছে। PIN ব্যবহার করুন বা পরে আবার আঙুলের ছাপ/মুখ চেষ্টা করুন।</string>
+    <string name="biometric_locked_out_permanent">ফোনের নিজস্ব PIN বা প্যাটার্ন দিয়ে খোলার আগ পর্যন্ত আঙুলের ছাপ/মুখ বন্ধ। এখন অ্যাপের PIN ব্যবহার করুন।</string>
+    <string name="biometric_not_enrolled">এই ফোনে কোনো আঙুলের ছাপ বা মুখ সেট করা নেই। আপনার PIN ব্যবহার করুন।</string>
+    <string name="biometric_unavailable">আঙুলের ছাপ/মুখ এখন পাওয়া যাচ্ছে না। আপনার PIN ব্যবহার করুন।</string>
+    <string name="biometric_failed">আঙুলের ছাপ/মুখ যাচাই করা যায়নি। PIN ব্যবহার করুন বা আবার চেষ্টা করুন।</string>
 </resources>

@@ -392,7 +392,7 @@ private fun GroupForm(vm: AppViewModel, ledger: Ledger, existing: FriendGroup?, 
     var simplify by rememberSaveable { mutableStateOf(existing?.simplifyDebts ?: true) }
     var archived by rememberSaveable { mutableStateOf(existing?.archived ?: false) }
     var currency by rememberSaveable { mutableStateOf(existing?.defaultCurrency ?: mainCurrency) }
-    val members = remember { mutableStateListOf<String>().apply { addAll(existing?.memberIds.orEmpty()) } }
+    val members = rememberSaveableStringList { existing?.memberIds.orEmpty() }
     var addFriend by remember { mutableStateOf(false) }
     var pickCurrency by remember { mutableStateOf(false) }
 

@@ -456,4 +456,9 @@
     <string name="add_item">आइटम जोड़ें</string>
     <string name="tax_tip_discount">टैक्स / टिप (छूट के लिए - लगाएँ)</string>
     <string name="err_invalid_item">हर आइटम में राशि और कम से कम एक व्यक्ति होना चाहिए</string>
+    <string name="biometric_locked_out">बहुत ज़्यादा कोशिशें। PIN इस्तेमाल करें या थोड़ी देर बाद फ़िंगरप्रिंट/चेहरा फिर आज़माएँ।</string>
+    <string name="biometric_locked_out_permanent">फ़ोन को उसके अपने PIN या पैटर्न से खोलने तक फ़िंगरप्रिंट/चेहरा बंद है। अभी ऐप का PIN इस्तेमाल करें।</string>
+    <string name="biometric_not_enrolled">इस फ़ोन पर कोई फ़िंगरप्रिंट या चेहरा सेट नहीं है। अपना PIN इस्तेमाल करें।</string>
+    <string name="biometric_unavailable">फ़िंगरप्रिंट/चेहरा अभी उपलब्ध नहीं है। अपना PIN इस्तेमाल करें।</string>
+    <string name="biometric_failed">फ़िंगरप्रिंट/चेहरा जाँचा नहीं जा सका। PIN इस्तेमाल करें या फिर से कोशिश करें।</string>
 </resources>

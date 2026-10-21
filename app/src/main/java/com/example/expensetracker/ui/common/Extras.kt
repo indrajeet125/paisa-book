@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +28,7 @@ import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.example.expensetracker.R
+import com.example.expensetracker.data.security.BiometricOutcome
 import com.example.expensetracker.domain.model.Frequency
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.ui.AppViewModel
@@ -105,15 +107,32 @@ fun LockScreen(vm: AppViewModel) {
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
-    val biometric by vm.biometricEnabled.collectAsStateWithLifecycle()
-    val activity = LocalContext.current.findFragmentActivity()
+    val biometricSetting by vm.biometricEnabled.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val activity = context.findFragmentActivity()
+    // Only offer it when the phone can actually do it right now (fingerprint may have been removed).
+    val biometric = biometricSetting && activity != null && BiometricUnlock.isAvailable(context)
     val promptTitle = stringResource(R.string.biometric_prompt_title)
     val usePin = stringResource(R.string.use_pin)
-    val showPrompt = { activity?.let { BiometricUnlock.prompt(it, promptTitle, usePin) { vm.unlockWithBiometric() } } }
-    // Offer fingerprint / face right away; the PIN pad stays available as the fallback.
-    LaunchedEffect(biometric) { if (biometric) showPrompt() }
+    var problem by remember { mutableStateOf<BiometricOutcome?>(null) }
+    val showPrompt = {
+        problem = null
+        activity?.let {
+            BiometricUnlock.prompt(it, promptTitle, usePin, onSuccess = { vm.unlockWithBiometric() }, onProblem = { p -> problem = p })
+        }
+    }
+    // Offer fingerprint / face once per lock. Saved across rotation so the prompt is not stacked
+    // again; the lock itself lives outside the activity, so recreation never unlocks the app.
+    var autoPrompted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(biometric) {
+        if (biometric && !autoPrompted) {
+            autoPrompted = true
+            showPrompt()
+        }
+    }
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().padding(32.dp),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -121,6 +140,20 @@ fun LockScreen(vm: AppViewModel) {
         Text(stringResource(R.string.enter_pin), fontSize = 20.sp, modifier = Modifier.padding(vertical = 12.dp))
         Text("●".repeat(pin.length).ifEmpty { " " }, fontSize = 28.sp, letterSpacing = 6.sp)
         if (error) Text(stringResource(R.string.wrong_pin), color = ExpenseColor, modifier = Modifier.padding(top = 8.dp))
+        problem?.let { p ->
+            Text(
+                stringResource(
+                    when (p) {
+                        BiometricOutcome.LOCKED_OUT -> R.string.biometric_locked_out
+                        BiometricOutcome.LOCKED_OUT_PERMANENT -> R.string.biometric_locked_out_permanent
+                        BiometricOutcome.NOT_ENROLLED -> R.string.biometric_not_enrolled
+                        BiometricOutcome.UNAVAILABLE -> R.string.biometric_unavailable
+                        BiometricOutcome.FAILED, BiometricOutcome.CANCELLED -> R.string.biometric_failed
+                    }
+                ),
+                color = ExpenseColor, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         Spacer(Modifier.height(24.dp))
         val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓")
         keys.chunked(3).forEach { row ->

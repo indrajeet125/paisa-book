@@ -456,4 +456,9 @@
     <string name="add_item">பொருள் சேர்</string>
     <string name="tax_tip_discount">வரி / டிப் (தள்ளுபடிக்கு - பயன்படுத்தவும்)</string>
     <string name="err_invalid_item">ஒவ்வொரு பொருளுக்கும் தொகையும் குறைந்தது ஒருவரும் தேவை</string>
+    <string name="biometric_locked_out">பல முயற்சிகள். PIN பயன்படுத்தவும் அல்லது சிறிது நேரம் கழித்து கைரேகை/முகத்தை மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="biometric_locked_out_permanent">தொலைபேசியை அதன் சொந்த PIN அல்லது பேட்டர்ன் மூலம் திறக்கும் வரை கைரேகை/முகம் தடுக்கப்பட்டுள்ளது. இப்போது செயலியின் PIN-ஐப் பயன்படுத்தவும்.</string>
+    <string name="biometric_not_enrolled">இந்தத் தொலைபேசியில் கைரேகை அல்லது முகம் அமைக்கப்படவில்லை. உங்கள் PIN-ஐப் பயன்படுத்தவும்.</string>
+    <string name="biometric_unavailable">கைரேகை/முகம் இப்போது கிடைக்கவில்லை. உங்கள் PIN-ஐப் பயன்படுத்தவும்.</string>
+    <string name="biometric_failed">கைரேகை/முகத்தைச் சரிபார்க்க முடியவில்லை. PIN பயன்படுத்தவும் அல்லது மீண்டும் முயற்சிக்கவும்.</string>
 </resources>

@@ -116,49 +116,43 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
     var receiptPath by rememberSaveable { mutableStateOf(existing?.receiptPath) }
     var repeat by rememberSaveable { mutableStateOf<Frequency?>(null) }
 
-    val participants = remember {
-        mutableStateListOf<String>().apply {
-            when {
-                existing != null -> addAll(existing.shares.map { it.personId })
-                initialGroup != null -> addAll(ledger.group(initialGroup)?.memberIds.orEmpty())
-                key.friendId != null -> addAll(listOf(selfId, key.friendId.orEmpty()))
-                else -> add(selfId)
-            }
+    // All form state below is saveable so rotation or a window resize keeps a half-filled form.
+    val participants = rememberSaveableStringList {
+        when {
+            existing != null -> existing.shares.map { it.personId }
+            initialGroup != null -> ledger.group(initialGroup)?.memberIds.orEmpty()
+            key.friendId != null -> listOf(selfId, key.friendId.orEmpty())
+            else -> listOf(selfId)
         }
     }
     // Per-person text inputs: paid amounts (multiple payers) and split values.
-    val paidInputs = remember {
-        mutableStateMapOf<String, String>().apply {
-            existing?.let { e -> e.payers.forEach { put(it.personId, Money.toPlain(it.amountMinor, e.currency)) } }
-        }
+    val paidInputs = rememberSaveableStringMap {
+        existing?.let { e -> e.payers.associate { it.personId to Money.toPlain(it.amountMinor, e.currency) } }.orEmpty()
     }
-    val splitInputs = remember {
-        mutableStateMapOf<String, String>().apply {
-            existing?.let { e ->
-                e.shares.forEach { s ->
-                    put(
-                        s.personId,
-                        when (e.splitType) {
-                            SplitType.EQUAL -> ""
-                            SplitType.EXACT -> Money.toPlain(s.amountMinor, e.currency)
-                            SplitType.PERCENT -> java.math.BigDecimal.valueOf((s.percentBp ?: 0).toLong(), 2).stripTrailingZeros().toPlainString()
-                            SplitType.SHARES -> (s.weight ?: 1).toString()
-                            SplitType.ADJUSTMENT -> Money.toPlain(s.adjustmentMinor ?: 0, e.currency)
-                            SplitType.ITEMIZED -> ""
-                        },
-                    )
+    val splitInputs = rememberSaveableStringMap {
+        existing?.let { e ->
+            e.shares.associate { s ->
+                s.personId to when (e.splitType) {
+                    SplitType.EQUAL -> ""
+                    SplitType.EXACT -> Money.toPlain(s.amountMinor, e.currency)
+                    SplitType.PERCENT -> java.math.BigDecimal.valueOf((s.percentBp ?: 0).toLong(), 2).stripTrailingZeros().toPlainString()
+                    SplitType.SHARES -> (s.weight ?: 1).toString()
+                    SplitType.ADJUSTMENT -> Money.toPlain(s.adjustmentMinor ?: 0, e.currency)
+                    SplitType.ITEMIZED -> ""
                 }
             }
-        }
+        }.orEmpty()
     }
     var picker by remember { mutableStateOf<String?>(null) }
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
 
     // Itemized bills: one row per item, shared by the people ticked on it.
-    val items = remember {
-        mutableStateListOf<ItemRow>().apply {
-            existing?.let { e -> e.items.forEach { add(ItemRow(it.name, Money.toPlain(it.amountMinor, e.currency), it.personIds)) } }
-        }
+    val items = rememberSaveableRowList(
+        fieldsPerRow = 3,
+        toFields = { row: ItemRow -> listOf(row.name, row.amount, row.people.joinToString(PEOPLE_SEPARATOR)) },
+        fromFields = { f -> ItemRow(f[0], f[1], f[2].split(PEOPLE_SEPARATOR).filter { it.isNotEmpty() }) },
+    ) {
+        existing?.let { e -> e.items.map { ItemRow(it.name, Money.toPlain(it.amountMinor, e.currency), it.personIds) } }.orEmpty()
     }
     var extraText by rememberSaveable {
         mutableStateOf(existing?.takeIf { it.extraMinor != 0L }?.let { Money.toPlain(it.extraMinor, it.currency) }.orEmpty())
@@ -394,6 +388,9 @@ private fun Section(title: String) {
     Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
     HorizontalDivider(color = Color.LightGray.copy(alpha = 0.4f))
 }
+
+/** Separator for saving an item's people as one string (ids are UUIDs, so it never appears in them). */
+private const val PEOPLE_SEPARATOR = ","
 
 /** Editable line of an itemized bill (text fields kept as typed). */
 private data class ItemRow(val name: String, val amount: String, val people: List<String>)

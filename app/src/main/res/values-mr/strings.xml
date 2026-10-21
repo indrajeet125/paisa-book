@@ -456,4 +456,9 @@
     <string name="add_item">वस्तू जोडा</string>
     <string name="tax_tip_discount">कर / टिप (सवलतीसाठी - वापरा)</string>
     <string name="err_invalid_item">प्रत्येक वस्तूला रक्कम आणि किमान एक व्यक्ती हवी</string>
+    <string name="biometric_locked_out">खूप प्रयत्न झाले. PIN वापरा किंवा थोड्या वेळाने फिंगरप्रिंट/चेहरा पुन्हा वापरून पहा.</string>
+    <string name="biometric_locked_out_permanent">फोन त्याच्या स्वतःच्या PIN किंवा पॅटर्नने उघडेपर्यंत फिंगरप्रिंट/चेहरा बंद आहे. आत्ता ॲपचा PIN वापरा.</string>
+    <string name="biometric_not_enrolled">या फोनवर फिंगरप्रिंट किंवा चेहरा सेट केलेला नाही. तुमचा PIN वापरा.</string>
+    <string name="biometric_unavailable">फिंगरप्रिंट/चेहरा आत्ता उपलब्ध नाही. तुमचा PIN वापरा.</string>
+    <string name="biometric_failed">फिंगरप्रिंट/चेहरा तपासता आला नाही. PIN वापरा किंवा पुन्हा प्रयत्न करा.</string>
 </resources>
