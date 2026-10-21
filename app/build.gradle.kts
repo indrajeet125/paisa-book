@@ -2,6 +2,7 @@ plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
+  alias(libs.plugins.ksp)
 }
 
 android {
@@ -13,12 +14,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-
-        javaCompileOptions {
-            annotationProcessorOptions {
-                argument("room.verifyQueries", "false")
-            }
-        }
     }
 
     buildTypes {
@@ -43,10 +38,19 @@ android {
         excludes += "/META-INF/{AL2.0,LGPL2.1}"
       }
     }
+
+    testOptions {
+      unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
     jvmToolchain(17)
+}
+
+ksp {
+    // Exported schemas are committed so migrations can be reviewed and tested.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -73,9 +77,29 @@ dependencies {
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-  // Local tests: jUnit, coroutines, Android runner
+  // Local database (Room on SQLite)
+  implementation(libs.androidx.room.runtime)
+  implementation(libs.androidx.room.ktx)
+  ksp(libs.androidx.room.compiler)
+
+  // Backup file format
+  implementation(libs.kotlinx.serialization.json)
+
+  // Daily local job: recurring entries and reminders (no network)
+  implementation(libs.androidx.work.runtime.ktx)
+
+  // Fingerprint / face unlock
+  implementation(libs.androidx.biometric)
+
+  // On-device receipt text recognition (bundled model, works offline)
+  implementation(libs.mlkit.text.recognition)
+
+  // Local tests: jUnit, coroutines, Robolectric for Room on the JVM
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.test.core)
+  testImplementation(libs.androidx.test.ext.junit)
 
   // Instrumented tests: jUnit rules and runners
   androidTestImplementation(libs.androidx.test.core)

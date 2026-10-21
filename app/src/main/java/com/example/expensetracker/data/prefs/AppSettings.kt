@@ -1,0 +1,145 @@
+package com.example.expensetracker.data.prefs
+
+import android.content.Context
+import com.example.expensetracker.data.security.Crypto
+import com.example.expensetracker.domain.money.CurrencyConverter
+import com.example.expensetracker.domain.money.ExchangeRate
+import com.example.expensetracker.utils.AppLanguage
+import com.example.expensetracker.utils.LocaleUtils
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+/** Small app preferences kept in SharedPreferences (never synced anywhere). */
+class AppSettings(private val context: Context, private val clock: () -> Long = System::currentTimeMillis) {
+
+    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private val _language = MutableStateFlow(LocaleUtils.savedLanguage(context))
+    /** App language; the activity is recreated after a change so every screen uses it. */
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
+    fun setLanguage(language: AppLanguage) {
+        LocaleUtils.saveLanguage(context, language)
+        _language.value = language
+    }
+
+    /** Application context in the selected language, for text built outside the UI. */
+    fun localizedContext(): Context = LocaleUtils.applyLocale(context, _language.value)
+
+    private val _mainCurrency = MutableStateFlow(prefs.getString(KEY_CURRENCY, null) ?: "INR")
+    /** Currency used for totals, stats and new entries. */
+    val mainCurrency: StateFlow<String> = _mainCurrency.asStateFlow()
+
+    private val _rates = MutableStateFlow(readRates())
+    /** Manually entered exchange rates. */
+    val rates: StateFlow<List<ExchangeRate>> = _rates.asStateFlow()
+
+    fun setMainCurrency(code: String) {
+        prefs.edit().putString(KEY_CURRENCY, code).apply()
+        _mainCurrency.value = code
+    }
+
+    /** Adds or replaces the rate 1 [from] = [rate] [to]. */
+    fun setRate(from: String, to: String, rate: String) {
+        require(from != to) { "Pick two different currencies" }
+        require(CurrencyConverter.isValidRate(rate)) { "Rate must be a positive number" }
+        val updated = _rates.value.filterNot { it.matches(from, to) } + ExchangeRate(from, to, rate, clock())
+        writeRates(updated)
+    }
+
+    fun removeRate(from: String, to: String) = writeRates(_rates.value.filterNot { it.matches(from, to) })
+
+    // --- App lock (PIN). Only a salted PBKDF2 hash is stored, never the PIN itself. ---
+
+    private val _pinEnabled = MutableStateFlow(prefs.getString(KEY_PIN_HASH, null) != null)
+    val pinEnabled: StateFlow<Boolean> = _pinEnabled.asStateFlow()
+
+    fun setPin(pin: String) {
+        require(pin.length in 4..8 && pin.all { it.isDigit() }) { "PIN must be 4 to 8 digits" }
+        val salt = Crypto.randomBytes(16)
+        val hash = Crypto.deriveKey(pin.toCharArray(), salt)
+        prefs.edit().putString(KEY_PIN_SALT, Crypto.hex(salt)).putString(KEY_PIN_HASH, Crypto.hex(hash)).apply()
+        _pinEnabled.value = true
+    }
+
+    fun clearPin() {
+        prefs.edit().remove(KEY_PIN_SALT).remove(KEY_PIN_HASH).putBoolean(KEY_BIOMETRIC, false).apply()
+        _pinEnabled.value = false
+        _biometricEnabled.value = false
+    }
+
+    private val _biometricEnabled = MutableStateFlow(prefs.getBoolean(KEY_BIOMETRIC, false))
+    /** Fingerprint / face unlock as an alternative to the PIN (the PIN stays as fallback). */
+    val biometricEnabled: StateFlow<Boolean> = _biometricEnabled.asStateFlow()
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BIOMETRIC, enabled && _pinEnabled.value).apply()
+        _biometricEnabled.value = enabled && _pinEnabled.value
+    }
+
+    /** Slow on purpose (key derivation); call off the main thread. */
+    fun verifyPin(pin: String): Boolean {
+        val salt = prefs.getString(KEY_PIN_SALT, null) ?: return true
+        val hash = prefs.getString(KEY_PIN_HASH, null) ?: return true
+        return Crypto.constantTimeEquals(Crypto.deriveKey(pin.toCharArray(), Crypto.unhex(salt)), Crypto.unhex(hash))
+    }
+
+    // --- Local reminders ---
+
+    private val _remindersEnabled = MutableStateFlow(prefs.getBoolean(KEY_REMINDERS, false))
+    /** Weekly local notification about money friends owe you. */
+    val remindersEnabled: StateFlow<Boolean> = _remindersEnabled.asStateFlow()
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_REMINDERS, enabled).apply()
+        _remindersEnabled.value = enabled
+    }
+
+    var lastReminderAt: Long
+        get() = prefs.getLong(KEY_LAST_REMINDER, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_REMINDER, value).apply()
+
+    /** Replaces everything at once (used by backup restore). */
+    fun restore(mainCurrency: String, rates: List<ExchangeRate>) {
+        setMainCurrency(mainCurrency)
+        writeRates(rates)
+    }
+
+    private fun ExchangeRate.matches(from: String, to: String) =
+        (this.from == from && this.to == to) || (this.from == to && this.to == from)
+
+    private fun readRates(): List<ExchangeRate> = try {
+        prefs.getString(KEY_RATES, null)
+            ?.let { json.decodeFromString<List<StoredRate>>(it) }
+            ?.map { ExchangeRate(it.from, it.to, it.rate, it.enteredAt) }
+            .orEmpty()
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun writeRates(rates: List<ExchangeRate>) {
+        val stored = rates.map { StoredRate(it.from, it.to, it.rate, it.enteredAt) }
+        prefs.edit().putString(KEY_RATES, json.encodeToString(stored)).apply()
+        _rates.value = rates
+    }
+
+    @Serializable
+    private data class StoredRate(val from: String, val to: String, val rate: String, val enteredAt: Long)
+
+    private companion object {
+        const val PREFS_NAME = "expense_tracker_prefs"
+        const val KEY_CURRENCY = "currency"
+        const val KEY_RATES = "manual_rates"
+        const val KEY_PIN_SALT = "pin_salt"
+        const val KEY_PIN_HASH = "pin_hash"
+        const val KEY_REMINDERS = "reminders_enabled"
+        const val KEY_LAST_REMINDER = "last_reminder_at"
+        const val KEY_BIOMETRIC = "biometric_unlock"
+    }
+}

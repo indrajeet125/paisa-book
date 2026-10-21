@@ -1,0 +1,649 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package com.example.expensetracker.ui.split
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.example.expensetracker.ActivityFeed
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.expensetracker.R
+import androidx.navigation3.runtime.NavKey
+import com.example.expensetracker.EditExpense
+import com.example.expensetracker.EditGroup
+import com.example.expensetracker.ExpenseDetail
+import com.example.expensetracker.FriendDetail
+import com.example.expensetracker.GroupDetail
+import com.example.expensetracker.SettleUp
+import com.example.expensetracker.domain.balance.BalanceEngine
+import com.example.expensetracker.domain.model.FriendGroup
+import com.example.expensetracker.domain.model.Person
+import com.example.expensetracker.domain.model.Settlement
+import com.example.expensetracker.domain.model.newId
+import com.example.expensetracker.domain.money.Currencies
+import com.example.expensetracker.domain.money.Money
+import com.example.expensetracker.domain.report.Entry
+import com.example.expensetracker.domain.report.Ledger
+import com.example.expensetracker.domain.report.Reports
+import com.example.expensetracker.ui.AppViewModel
+import com.example.expensetracker.ui.common.*
+import com.example.expensetracker.ui.components.ChartColors
+import com.example.expensetracker.ui.components.DivergingBarChart
+import com.example.expensetracker.ui.components.DivergingItem
+import com.example.expensetracker.ui.transaction.EntryRow
+import com.example.expensetracker.ui.transaction.entryTarget
+
+/** "₹ 250.00 owes you" style text for a balance with the owner. */
+private fun balanceText(res: android.content.Context, name: String, amount: Long, currency: String): String = when {
+    amount > 0 -> res.getString(R.string.x_owes_you, name, Money.format(amount, currency))
+    amount < 0 -> res.getString(R.string.you_owe_x, name, Money.format(-amount, currency))
+    else -> res.getString(R.string.settled_up)
+}
+
+/** Splitwise-style tab: overall balance, friends and groups. */
+@Composable
+fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
+    val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
+    val res = LocalContext.current
+    var showGroups by rememberSaveable { mutableStateOf(false) }
+    var addFriend by remember { mutableStateOf(false) }
+
+    Scaffold(
+        modifier = modifier,
+        contentWindowInsets = WindowInsets(0),
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = { open(EditExpense()) }) { Text("+ " + stringResource(R.string.add_expense)) }
+        },
+    ) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val withSelf = remember(ledger) { ledger.balancesWithSelf() }
+            val overall = remember(withSelf) { BalanceEngine.overall(withSelf) }
+            LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                        if (overall.isEmpty() || overall.values.all { it.first == 0L && it.second == 0L }) {
+                            Text(stringResource(R.string.all_settled), fontSize = 18.sp)
+                        }
+                        overall.forEach { (currency, owedOwe) ->
+                            val (owed, owe) = owedOwe
+                            if (owed > 0) Text(stringResource(R.string.you_are_owed, Money.format(owed, currency)), color = IncomeColor, fontSize = 18.sp)
+                            if (owe > 0) Text(stringResource(R.string.you_owe, Money.format(owe, currency)), color = ExpenseColor, fontSize = 18.sp)
+                        }
+                        Text(
+                            stringResource(R.string.local_only_hint),
+                            fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 8.dp),
+                        )
+                        TextButton(onClick = { open(ActivityFeed) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.activity_feed) + " ›") }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf(false to stringResource(R.string.friends), true to stringResource(R.string.groups)).forEach { (groups, label) ->
+                            TextButton(onClick = { showGroups = groups }) {
+                                Text(label, fontWeight = if (showGroups == groups) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (showGroups == groups) MaterialTheme.colorScheme.primary else Color.Gray)
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+                if (!showGroups) {
+                    val friends = ledger.people.filter { !it.isSelf && !it.archived }
+                    // Who owes whom at a glance (main currency): right = owes you, left = you owe.
+                    val chartItems = friends.mapNotNull { f ->
+                        withSelf[f.id]?.get(mainCurrency)?.takeIf { it != 0L }?.let { DivergingItem(f.name, it) }
+                    }.sortedByDescending { it.value }
+                    if (chartItems.size >= 2) {
+                        item {
+                            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(stringResource(R.string.chart_friend_balances), fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.chart_friend_balances_hint), fontSize = 12.sp, color = Color.Gray)
+                                    Spacer(Modifier.height(8.dp))
+                                    DivergingBarChart(
+                                        chartItems, positive = ChartColors.income(), negative = ChartColors.expense(),
+                                        formatValue = { Money.compact(it, mainCurrency) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (friends.isEmpty()) item { EmptyState(stringResource(R.string.no_friends), stringResource(R.string.no_friends_hint)) }
+                    items(friends, key = { it.id }) { friend ->
+                        val balances = withSelf[friend.id].orEmpty().filter { it.value != 0L }
+                        ListRow(
+                            title = friend.name,
+                            lines = if (balances.isEmpty()) listOf(res.getString(R.string.settled_up) to Color.Gray)
+                            else balances.map { (cur, amount) -> balanceText(res, friend.name, amount, cur) to balanceColor(amount) },
+                            onClick = { open(FriendDetail(friend.id)) },
+                        )
+                    }
+                    item { TextButton(onClick = { addFriend = true }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.add_friend)) } }
+                } else {
+                    val groups = ledger.groups.filter { !it.archived }
+                    if (groups.isEmpty()) item { EmptyState(stringResource(R.string.no_groups), stringResource(R.string.no_groups_hint)) }
+                    items(groups, key = { it.id }) { group ->
+                        val net = groupNet(ledger, group.id)
+                        val mine = net.mapNotNull { (cur, people) -> people[ledger.selfId]?.takeIf { it != 0L }?.let { cur to it } }
+                        ListRow(
+                            title = group.name,
+                            lines = listOf(res.getString(R.string.n_members, group.memberIds.size) to Color.Gray) + mine.map { (cur, amount) ->
+                                (if (amount > 0) res.getString(R.string.you_are_owed, Money.format(amount, cur)) else res.getString(R.string.you_owe, Money.format(-amount, cur))) to balanceColor(amount)
+                            },
+                            onClick = { open(GroupDetail(group.id)) },
+                        )
+                    }
+                    item { TextButton(onClick = { open(EditGroup()) }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.new_group)) } }
+                }
+                item { Spacer(Modifier.height(80.dp)) }
+            }
+        }
+    }
+    if (addFriend) PersonDialog(null, onSave = { vm.savePerson(it) }, onDismiss = { addFriend = false })
+}
+
+private fun groupNet(ledger: Ledger, groupId: String) = BalanceEngine.netBalances(
+    ledger.expenses.filter { it.groupId == groupId },
+    ledger.settlements.filter { it.groupId == groupId },
+)
+
+@Composable
+private fun ListRow(title: String, lines: List<Pair<String, Color>>, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(title, fontSize = 17.sp)
+        lines.forEach { (text, color) -> Text(text, fontSize = 13.sp, color = color) }
+    }
+    HorizontalDivider()
+}
+
+/** Add or rename a locally managed friend. Contact details are optional and stay on this phone. */
+@Composable
+fun PersonDialog(existing: Person?, onSave: (Person) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
+    var phone by remember { mutableStateOf(existing?.phone.orEmpty()) }
+    var email by remember { mutableStateOf(existing?.email.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (existing == null) stringResource(R.string.add_friend) else stringResource(R.string.edit_x, existing.name)) },
+        text = {
+            Column {
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+                if (existing?.isSelf != true) {
+                    OutlinedTextField(phone, { phone = it }, label = { Text(stringResource(R.string.phone_optional)) }, singleLine = true)
+                    OutlinedTextField(email, { email = it }, label = { Text(stringResource(R.string.email_optional)) }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = {
+                val base = existing ?: Person(name = name)
+                onSave(base.copy(name = name.trim(), phone = phone.trim().ifEmpty { null }, email = email.trim().ifEmpty { null }))
+                onDismiss()
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onBack: () -> Unit) {
+    val res = LocalContext.current
+    var editing by remember { mutableStateOf(false) }
+    var deletingPayment by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    Scaffold(
+        topBar = {
+            BackTopBar(stringResource(R.string.friend), onBack) {
+                TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit)) }
+                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
+            }
+        },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { open(EditExpense(friendId = id)) }) { Text("+ " + stringResource(R.string.add_expense)) } },
+    ) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val friend = ledger.person(id)
+            if (friend == null) {
+                EmptyState(stringResource(R.string.not_found), stringResource(R.string.not_found_hint), Modifier.padding(padding))
+                return@WithLedger
+            }
+            val balances = ledger.balancesWithSelf()[id].orEmpty().filter { it.value != 0L }
+            val entries = remember(ledger, id) {
+                Reports.entries(ledger).filter { e ->
+                    when (e) {
+                        is Entry.Shared -> (e.expense.payers.map { it.personId } + e.expense.shares.map { it.personId }).contains(id)
+                        is Entry.Payment -> e.settlement.fromPersonId == id || e.settlement.toPersonId == id
+                        is Entry.Personal -> false
+                    }
+                }
+            }
+            LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                item {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(friend.name, fontSize = 24.sp)
+                        listOfNotNull(friend.phone, friend.email).forEach { Text(it, color = Color.Gray, fontSize = 13.sp) }
+                        Spacer(Modifier.height(8.dp))
+                        if (balances.isEmpty()) Text(stringResource(R.string.settled_up), fontSize = 18.sp, color = Color.Gray)
+                        balances.forEach { (cur, amount) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(balanceText(res, friend.name, amount, cur), color = balanceColor(amount), fontSize = 18.sp, modifier = Modifier.weight(1f))
+                                OutlinedButton(onClick = {
+                                    open(
+                                        if (amount > 0) SettleUp(fromId = id, toId = ledger.selfId, amountMinor = amount, currency = cur)
+                                        else SettleUp(fromId = ledger.selfId, toId = id, amountMinor = -amount, currency = cur)
+                                    )
+                                }) { Text(stringResource(R.string.settle_up)) }
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+                if (entries.isEmpty()) item { EmptyState(stringResource(R.string.nothing_shared), stringResource(R.string.nothing_shared_hint, friend.name)) }
+                items(entries, key = { it.id }) { entry ->
+                    EntryRow(ledger, entry, onClick = {
+                        if (entry is Entry.Payment) { deletingPayment = entry.settlement.id } else { entryTarget(ledger, entry)?.let(open) }
+                    }, showDate = true)
+                }
+                item { Spacer(Modifier.height(80.dp)) }
+            }
+            if (editing) PersonDialog(friend, onSave = { vm.savePerson(it) }, onDismiss = { editing = false })
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            stringResource(R.string.delete_friend_q), stringResource(R.string.delete_friend_hint), stringResource(R.string.delete),
+            onConfirm = { vm.deletePerson(id, onBack) }, onDismiss = { confirmDelete = false },
+        )
+    }
+    DeletePaymentDialog(vm, deletingPayment) { deletingPayment = null }
+}
+
+@Composable
+fun GroupDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onBack: () -> Unit) {
+    var deletingPayment by remember { mutableStateOf<String?>(null) }
+    Scaffold(
+        topBar = { BackTopBar(stringResource(R.string.group), onBack) { TextButton(onClick = { open(EditGroup(id)) }) { Text(stringResource(R.string.edit)) } } },
+        floatingActionButton = { ExtendedFloatingActionButton(onClick = { open(EditExpense(groupId = id)) }) { Text("+ " + stringResource(R.string.add_expense)) } },
+    ) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val group = ledger.group(id)
+            if (group == null) {
+                EmptyState(stringResource(R.string.not_found), stringResource(R.string.not_found_hint), Modifier.padding(padding))
+                return@WithLedger
+            }
+            val expenses = ledger.expenses.filter { it.groupId == id }
+            val settlements = ledger.settlements.filter { it.groupId == id }
+            val net = BalanceEngine.netBalances(expenses, settlements)
+            val plan = if (group.simplifyDebts) BalanceEngine.simplify(net) else BalanceEngine.pairwise(expenses, settlements)
+            val history: List<Entry> = (expenses.map { Entry.Shared(it, BalanceEngine.selfShare(it, ledger.selfId), BalanceEngine.selfPaid(it, ledger.selfId)) } +
+                settlements.map { Entry.Payment(it) }).sortedByDescending { it.date }
+
+            LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                item {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(group.name, fontSize = 24.sp)
+                        Text(group.memberIds.mapNotNull { ledger.person(it)?.name }.joinToString(", "), color = Color.Gray, fontSize = 13.sp)
+                    }
+                    SectionTitle(stringResource(R.string.balances))
+                }
+                val rows = net.flatMap { (cur, people) -> people.filter { it.value != 0L }.map { Triple(it.key, cur, it.value) } }
+                if (rows.isEmpty()) item { Text(stringResource(R.string.everyone_settled), Modifier.padding(16.dp), color = Color.Gray) }
+                items(rows) { (personId, cur, amount) ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                        Text(ledger.person(personId)?.name ?: "?", modifier = Modifier.weight(1f))
+                        Text(
+                            stringResource(if (amount > 0) R.string.gets_back else R.string.owes, Money.format(kotlin.math.abs(amount), cur)),
+                            color = balanceColor(amount),
+                        )
+                    }
+                }
+                if (plan.isNotEmpty()) {
+                    item { SectionTitle(stringResource(if (group.simplifyDebts) R.string.suggested_payments else R.string.who_owes_whom)) }
+                    items(plan) { debt ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${ledger.person(debt.debtorId)?.name} → ${ledger.person(debt.creditorId)?.name}: ${Money.format(debt.amountMinor, debt.currency)}",
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = {
+                                open(SettleUp(debt.debtorId, debt.creditorId, id, debt.amountMinor, debt.currency))
+                            }) { Text(stringResource(R.string.record)) }
+                        }
+                    }
+                }
+                item { SectionTitle(stringResource(R.string.history)) }
+                if (history.isEmpty()) item { EmptyState(stringResource(R.string.no_expenses), stringResource(R.string.no_expenses_hint)) }
+                items(history, key = { it.id }) { entry ->
+                    EntryRow(ledger, entry, onClick = {
+                        when (entry) {
+                            is Entry.Shared -> open(ExpenseDetail(entry.expense.id))
+                            is Entry.Payment -> deletingPayment = entry.settlement.id
+                            is Entry.Personal -> Unit
+                        }
+                    }, showDate = true)
+                }
+                item { Spacer(Modifier.height(80.dp)) }
+            }
+        }
+    }
+    DeletePaymentDialog(vm, deletingPayment) { deletingPayment = null }
+}
+
+@Composable
+private fun DeletePaymentDialog(vm: AppViewModel, settlementId: String?, onDismiss: () -> Unit) {
+    if (settlementId == null) return
+    ConfirmDialog(
+        stringResource(R.string.delete_payment_q), stringResource(R.string.delete_payment_hint), stringResource(R.string.delete),
+        onConfirm = { vm.deleteSettlement(settlementId) }, onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp))
+}
+
+/** Create (id == null) or edit a group and its members. */
+@Composable
+fun EditGroupScreen(vm: AppViewModel, id: String?, onBack: () -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    Scaffold(
+        topBar = {
+            BackTopBar(stringResource(if (id == null) R.string.new_group else R.string.edit_group), onBack) {
+                if (id != null) TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
+            }
+        }
+    ) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val existing = id?.let(ledger::group)
+            if (id != null && existing == null) {
+                EmptyState(stringResource(R.string.not_found), stringResource(R.string.not_found_hint), Modifier.padding(padding))
+                return@WithLedger
+            }
+            GroupForm(vm, ledger, existing, onBack, Modifier.padding(padding))
+        }
+    }
+    if (confirmDelete && id != null) {
+        ConfirmDialog(
+            stringResource(R.string.delete_group_q), stringResource(R.string.delete_group_hint), stringResource(R.string.delete),
+            onConfirm = { vm.deleteGroup(id) { onBack(); onBack() } }, onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+@Composable
+private fun GroupForm(vm: AppViewModel, ledger: Ledger, existing: FriendGroup?, onDone: () -> Unit, modifier: Modifier) {
+    val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
+    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
+    var simplify by rememberSaveable { mutableStateOf(existing?.simplifyDebts ?: true) }
+    var archived by rememberSaveable { mutableStateOf(existing?.archived ?: false) }
+    var currency by rememberSaveable { mutableStateOf(existing?.defaultCurrency ?: mainCurrency) }
+    val members = remember { mutableStateListOf<String>().apply { addAll(existing?.memberIds.orEmpty()) } }
+    var addFriend by remember { mutableStateOf(false) }
+    var pickCurrency by remember { mutableStateOf(false) }
+
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.group_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        FieldRow(stringResource(R.string.default_currency), currency, { pickCurrency = true })
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.simplify_debts))
+                Text(stringResource(R.string.simplify_debts_hint), fontSize = 12.sp, color = Color.Gray)
+            }
+            Switch(simplify, { simplify = it })
+        }
+        if (existing != null) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.archived_label), modifier = Modifier.weight(1f))
+                Switch(archived, { archived = it })
+            }
+        }
+        Text(stringResource(R.string.members), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.always_member), fontSize = 12.sp, color = Color.Gray)
+        ledger.people.filter { !it.isSelf && (!it.archived || it.id in members) }.forEach { person ->
+            Row(
+                Modifier.fillMaxWidth().clickable { if (person.id in members) members.remove(person.id) else members.add(person.id) },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(person.id in members, { checked -> if (checked) members.add(person.id) else members.remove(person.id) })
+                Text(person.name)
+            }
+        }
+        TextButton(onClick = { addFriend = true }) { Text("+ " + stringResource(R.string.add_new_friend)) }
+        Button(
+            onClick = {
+                val base = existing ?: FriendGroup(name = name)
+                vm.saveGroup(
+                    base.copy(name = name.trim(), simplifyDebts = simplify, archived = archived, defaultCurrency = currency, memberIds = members.toList()),
+                    onDone,
+                )
+            },
+            enabled = name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        ) { Text(stringResource(R.string.save)) }
+    }
+    if (addFriend) {
+        PersonDialog(null, onSave = { person -> vm.savePerson(person) { members.add(person.id) } }, onDismiss = { addFriend = false })
+    }
+    if (pickCurrency) ChoiceDialog(stringResource(R.string.currency), Currencies.common, { it }, { currency = it }, { pickCurrency = false })
+}
+
+@Composable
+fun ExpenseDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onBack: () -> Unit) {
+    val res = LocalContext.current
+    var confirmDelete by remember { mutableStateOf(false) }
+    Scaffold(
+        topBar = {
+            BackTopBar(stringResource(R.string.expense), onBack) {
+                TextButton(onClick = { open(EditExpense(id)) }) { Text(stringResource(R.string.edit)) }
+                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
+            }
+        }
+    ) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val e = ledger.expenses.firstOrNull { it.id == id }
+            if (e == null) {
+                EmptyState(stringResource(R.string.not_found), stringResource(R.string.not_found_hint), Modifier.padding(padding))
+                return@WithLedger
+            }
+            Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Text(e.description, fontSize = 24.sp)
+                MoneyText(e.totalMinor, e.currency, fontSize = 28, bold = true)
+                Text(
+                    listOfNotNull(
+                        Dates.format(e.date, "dd MMM yyyy"),
+                        ledger.category(e.categoryId)?.let { "${it.icon} ${it.name}" },
+                        ledger.group(e.groupId)?.name,
+                    ).joinToString(" · "),
+                    color = Color.Gray,
+                )
+                Text(stringResource(R.string.split_label, splitTypeLabel(res, e.splitType)), color = Color.Gray, fontSize = 13.sp)
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.paid_by), fontWeight = FontWeight.Bold)
+                e.payers.forEach { p ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(
+                            (ledger.person(p.personId)?.name ?: "?") + (ledger.account(p.accountId)?.let { " (" + res.getString(R.string.from_account_x, it.name) + ")" } ?: ""),
+                            modifier = Modifier.weight(1f),
+                        )
+                        MoneyText(p.amountMinor, e.currency)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.shares), fontWeight = FontWeight.Bold)
+                e.shares.forEach { s ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        val input = when {
+                            s.percentBp != null -> " (${s.percentBp / 100.0}%)"
+                            s.weight != null -> " (" + res.getString(R.string.n_shares, s.weight) + ")"
+                            s.adjustmentMinor != null && s.adjustmentMinor != 0L -> " (+${Money.format(s.adjustmentMinor, e.currency)})"
+                            else -> ""
+                        }
+                        Text((ledger.person(s.personId)?.name ?: "?") + input, modifier = Modifier.weight(1f))
+                        MoneyText(s.amountMinor, e.currency)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.who_owes_whom), fontWeight = FontWeight.Bold)
+                BalanceEngine.expenseDebts(e).forEach { d ->
+                    Text(stringResource(R.string.x_owes_y_amount, ledger.person(d.debtorId)?.name.orEmpty(), ledger.person(d.creditorId)?.name.orEmpty(), Money.format(d.amountMinor, d.currency)))
+                }
+                if (e.notes.isNotBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.notes), fontWeight = FontWeight.Bold)
+                    Text(e.notes)
+                }
+                val receipt = rememberReceipt(vm, e.receiptPath)
+                var showReceipt by remember { mutableStateOf(false) }
+                if (receipt != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.receipt), fontWeight = FontWeight.Bold)
+                    Image(
+                        receipt.asImageBitmap(), contentDescription = stringResource(R.string.receipt_photo),
+                        modifier = Modifier.fillMaxWidth().height(200.dp).clickable { showReceipt = true },
+                        contentScale = ContentScale.Fit,
+                    )
+                    if (showReceipt) ReceiptDialog(receipt) { showReceipt = false }
+                }
+                CommentsSection(vm, e.id)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Added ${Dates.format(e.createdAt, "dd MMM yyyy HH:mm")} · last changed ${Dates.format(e.updatedAt, "dd MMM yyyy HH:mm")}",
+                    fontSize = 12.sp, color = Color.Gray,
+                )
+            }
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            stringResource(R.string.delete_expense_q), stringResource(R.string.delete_recalc_hint), stringResource(R.string.delete),
+            onConfirm = { vm.deleteExpense(id, onBack) }, onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+/** Private notes on an expense, kept on this phone only. */
+@Composable
+private fun CommentsSection(vm: AppViewModel, expenseId: String) {
+    val comments by remember(expenseId) { vm.comments(expenseId) }.collectAsStateWithLifecycle(emptyList())
+    var text by remember { mutableStateOf("") }
+    Spacer(Modifier.height(12.dp))
+    Text(stringResource(R.string.comments), fontWeight = FontWeight.Bold)
+    if (comments.isEmpty()) Text(stringResource(R.string.no_comments), color = Color.Gray, fontSize = 13.sp)
+    comments.forEach { c ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(c.text)
+                Text(Dates.format(c.createdAt, "dd MMM yyyy HH:mm"), fontSize = 11.sp, color = Color.Gray)
+            }
+            TextButton(onClick = { vm.deleteComment(c.id) }) { Text(stringResource(R.string.delete), color = ExpenseColor, fontSize = 12.sp) }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.add_comment)) }, modifier = Modifier.weight(1f))
+        TextButton(enabled = text.isNotBlank(), onClick = {
+            vm.addComment(expenseId, text)
+            text = ""
+        }) { Text(stringResource(R.string.add)) }
+    }
+}
+
+/** Record a full or partial payment between two people. */
+@Composable
+fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
+    val res = LocalContext.current
+    Scaffold(topBar = { BackTopBar(stringResource(R.string.settle_up), onBack) }) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
+            var from by rememberSaveable { mutableStateOf(key.fromId ?: ledger.selfId) }
+            var to by rememberSaveable { mutableStateOf(key.toId) }
+            var currency by rememberSaveable { mutableStateOf(key.currency ?: mainCurrency) }
+            var amount by rememberSaveable { mutableStateOf(if (key.amountMinor > 0) Money.toPlain(key.amountMinor, currency) else "") }
+            var accountId by rememberSaveable { mutableStateOf<String?>(null) }
+            var date by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+            var note by rememberSaveable { mutableStateOf("") }
+            var picker by remember { mutableStateOf<String?>(null) }
+            var error by remember { mutableStateOf<String?>(null) }
+            val involvesSelf = from == ledger.selfId || to == ledger.selfId
+            val candidates = ledger.group(key.groupId)?.memberIds?.mapNotNull(ledger::person) ?: ledger.people.filter { !it.archived }
+
+            Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                ledger.group(key.groupId)?.let { Text(stringResource(R.string.in_group_x, it.name), color = Color.Gray) }
+                FieldRow(stringResource(R.string.paid_by), ledger.person(from)?.name ?: stringResource(R.string.choose), { picker = "from" })
+                FieldRow(stringResource(R.string.paid_to), ledger.person(to)?.name ?: stringResource(R.string.choose), { picker = "to" })
+                FieldRow(stringResource(R.string.currency), currency, { picker = "currency" })
+                OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (key.amountMinor > 0) Text(stringResource(R.string.full_balance_hint, Money.format(key.amountMinor, key.currency ?: currency)), fontSize = 12.sp, color = Color.Gray)
+                if (involvesSelf) {
+                    FieldRow(
+                        stringResource(if (from == ledger.selfId) R.string.from_your_account else R.string.into_your_account),
+                        ledger.account(accountId)?.name ?: stringResource(R.string.not_tracked), { picker = "account" },
+                    )
+                }
+                FieldRow(stringResource(R.string.date), Dates.format(date, "dd MMM yyyy"), { picker = "date" })
+                OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                error?.let { Text(it, color = ExpenseColor) }
+                Button(
+                    onClick = {
+                        val minor = Money.parse(amount, currency)
+                        val target = to
+                        error = when {
+                            target == null -> res.getString(R.string.err_choose_receiver)
+                            target == from -> res.getString(R.string.err_same_person)
+                            minor == null || minor <= 0 -> res.getString(R.string.err_amount)
+                            accountId != null && ledger.account(accountId)?.currency != currency -> res.getString(R.string.err_account_currency)
+                            else -> null
+                        }
+                        if (error == null) {
+                            vm.saveSettlement(
+                                Settlement(
+                                    id = newId(), fromPersonId = from, toPersonId = target!!, amountMinor = minor!!,
+                                    currency = currency, date = date, groupId = key.groupId,
+                                    accountId = if (involvesSelf) accountId else null, note = note.trim(),
+                                ),
+                                onBack,
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                ) { Text(stringResource(R.string.save_payment)) }
+            }
+
+            when (picker) {
+                "from" -> ChoiceDialog(stringResource(R.string.paid_by), candidates, { it.name }, { from = it.id }, { picker = null })
+                "to" -> ChoiceDialog(stringResource(R.string.paid_to), candidates, { it.name }, { to = it.id }, { picker = null })
+                "currency" -> ChoiceDialog(stringResource(R.string.currency), Currencies.common, { it }, { currency = it }, { picker = null })
+                "account" -> ChoiceDialog(
+                    stringResource(R.string.account), listOf<String?>(null) + ledger.accounts.filter { !it.archived && it.currency == currency }.map { it.id },
+                    { ledger.account(it)?.name ?: res.getString(R.string.not_tracked) }, { accountId = it }, { picker = null },
+                )
+                "date" -> DatePickDialog(date, { date = it }, { picker = null })
+            }
+        }
+    }
+}
+
+fun splitTypeLabel(context: android.content.Context, type: com.example.expensetracker.domain.model.SplitType): String = context.getString(
+    when (type) {
+        com.example.expensetracker.domain.model.SplitType.EQUAL -> R.string.split_equal
+        com.example.expensetracker.domain.model.SplitType.EXACT -> R.string.split_exact
+        com.example.expensetracker.domain.model.SplitType.PERCENT -> R.string.split_percent
+        com.example.expensetracker.domain.model.SplitType.SHARES -> R.string.split_shares
+        com.example.expensetracker.domain.model.SplitType.ADJUSTMENT -> R.string.split_adjustment
+        com.example.expensetracker.domain.model.SplitType.ITEMIZED -> R.string.split_itemized
+    }
+)

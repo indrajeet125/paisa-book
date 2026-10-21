@@ -1,10 +1,88 @@
 package com.example.expensetracker
 
 import android.app.Application
-import com.example.expensetracker.data.ExpenseRepository
-import com.example.expensetracker.data.db.ExpenseDatabase
+import android.content.Context
+import com.example.expensetracker.data.backup.BackupManager
+import com.example.expensetracker.data.db.AppDatabase
+import com.example.expensetracker.data.files.ReceiptScanner
+import com.example.expensetracker.data.files.ReceiptStore
+import com.example.expensetracker.data.prefs.AppSettings
+import com.example.expensetracker.data.repository.RoomAccountRepository
+import com.example.expensetracker.data.repository.RoomActivityRepository
+import com.example.expensetracker.data.repository.RoomBookmarkRepository
+import com.example.expensetracker.data.repository.RoomBudgetRepository
+import com.example.expensetracker.data.repository.RoomCategoryRepository
+import com.example.expensetracker.data.repository.RoomCommentRepository
+import com.example.expensetracker.data.repository.RoomGroupRepository
+import com.example.expensetracker.data.repository.RoomPersonRepository
+import com.example.expensetracker.data.repository.RoomRecurringRepository
+import com.example.expensetracker.data.repository.RoomSettlementRepository
+import com.example.expensetracker.data.repository.RoomSharedExpenseRepository
+import com.example.expensetracker.data.repository.RoomTransactionRepository
+import com.example.expensetracker.data.security.AppLock
+import com.example.expensetracker.domain.report.Ledger
+import com.example.expensetracker.domain.repository.AccountRepository
+import com.example.expensetracker.domain.repository.ActivityRepository
+import com.example.expensetracker.domain.repository.BookmarkRepository
+import com.example.expensetracker.domain.repository.BudgetRepository
+import com.example.expensetracker.domain.repository.CategoryRepository
+import com.example.expensetracker.domain.repository.CommentRepository
+import com.example.expensetracker.domain.repository.GroupRepository
+import com.example.expensetracker.domain.repository.PersonRepository
+import com.example.expensetracker.domain.repository.RecurringRepository
+import com.example.expensetracker.domain.repository.SettlementRepository
+import com.example.expensetracker.domain.repository.SharedExpenseRepository
+import com.example.expensetracker.domain.repository.TransactionRepository
+import com.example.expensetracker.work.DailyWorker
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 class ExpenseTrackerApp : Application() {
-    val database by lazy { ExpenseDatabase.getDatabase(this) }
-    val repository by lazy { ExpenseRepository(database) }
+    val container by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        DailyWorker.schedule(this)
+    }
+}
+
+/** Manual dependency wiring. ViewModels receive repositories from here. */
+class AppContainer(context: Context) {
+    val database: AppDatabase = AppDatabase.build(context)
+    val settings = AppSettings(context)
+    val receipts = ReceiptStore(context.applicationContext)
+    val scanner = ReceiptScanner(context.applicationContext)
+    val backup = BackupManager(context.applicationContext, database, settings, receipts)
+    val lock = AppLock(settings)
+
+    val accounts: AccountRepository = RoomAccountRepository(database.accountDao())
+    val categories: CategoryRepository = RoomCategoryRepository(database.categoryDao())
+    val transactions: TransactionRepository = RoomTransactionRepository(database.transactionDao())
+    val people: PersonRepository = RoomPersonRepository(database.personDao())
+    val groups: GroupRepository = RoomGroupRepository(database.groupDao(), database.personDao())
+    val sharedExpenses: SharedExpenseRepository =
+        RoomSharedExpenseRepository(database.sharedExpenseDao(), database.personDao())
+    val settlements: SettlementRepository = RoomSettlementRepository(database.settlementDao())
+    val budgets: BudgetRepository = RoomBudgetRepository(database)
+    val recurring: RecurringRepository = RoomRecurringRepository(database) { n ->
+        settings.localizedContext().getString(R.string.msg_recurring_added, n)
+    }
+    val bookmarks: BookmarkRepository = RoomBookmarkRepository(database)
+    val comments: CommentRepository = RoomCommentRepository(database)
+    val activity: ActivityRepository = RoomActivityRepository(database)
+
+    /** Live snapshot of all local data; re-emits whenever any table changes. */
+    val ledger: Flow<Ledger> = combine(
+        combine(
+            accounts.observeAccounts(includeArchived = true),
+            categories.observeCategories(),
+            transactions.observeTransactions(),
+        ) { a, c, t -> Triple(a, c, t) },
+        combine(
+            people.observePeople(includeArchived = true),
+            groups.observeGroups(includeArchived = true),
+            sharedExpenses.observeExpenses(),
+            settlements.observeSettlements(),
+        ) { p, g, e, s -> Ledger(people = p, groups = g, expenses = e, settlements = s) },
+    ) { (a, c, t), rest -> rest.copy(accounts = a, categories = c, transactions = t) }
 }

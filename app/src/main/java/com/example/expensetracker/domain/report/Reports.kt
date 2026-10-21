@@ -1,0 +1,178 @@
+package com.example.expensetracker.domain.report
+
+import com.example.expensetracker.domain.balance.BalanceEngine
+import com.example.expensetracker.domain.model.Account
+import com.example.expensetracker.domain.model.Category
+import com.example.expensetracker.domain.model.CategoryKind
+import com.example.expensetracker.domain.model.FriendGroup
+import com.example.expensetracker.domain.model.Person
+import com.example.expensetracker.domain.model.Settlement
+import com.example.expensetracker.domain.model.SharedExpense
+import com.example.expensetracker.domain.model.Transaction
+import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.money.CurrencyConverter
+import com.example.expensetracker.domain.money.ExchangeRate
+import com.example.expensetracker.domain.money.allocate
+
+/** A full, consistent snapshot of the local data. Deleted ledger records are already excluded. */
+data class Ledger(
+    val accounts: List<Account> = emptyList(),
+    val categories: List<Category> = emptyList(),
+    val transactions: List<Transaction> = emptyList(),
+    val people: List<Person> = emptyList(),
+    val groups: List<FriendGroup> = emptyList(),
+    val expenses: List<SharedExpense> = emptyList(),
+    val settlements: List<Settlement> = emptyList(),
+) {
+    val selfId: String get() = people.firstOrNull { it.isSelf }?.id.orEmpty()
+    fun person(id: String?) = people.firstOrNull { it.id == id }
+    fun account(id: String?) = accounts.firstOrNull { it.id == id }
+    fun category(id: String?) = categories.firstOrNull { it.id == id }
+    fun group(id: String?) = groups.firstOrNull { it.id == id }
+
+    /** Main category of [id] (itself when it is already a main category). */
+    fun rootCategory(id: String?): Category? {
+        val c = category(id) ?: return null
+        return if (c.parentId == null) c else category(c.parentId) ?: c
+    }
+
+    fun accountBalances(): Map<String, Long> =
+        BalanceEngine.accountBalances(accounts, transactions, expenses, settlements, selfId)
+
+    fun balancesWithSelf(): Map<String, Map<String, Long>> =
+        BalanceEngine.balancesWithSelf(selfId, expenses, settlements)
+}
+
+/** One row in the combined Money Manager + Splitwise history. */
+sealed interface Entry {
+    val id: String
+    val date: Long
+    val currency: String
+
+    data class Personal(val transaction: Transaction) : Entry {
+        override val id get() = transaction.id
+        override val date get() = transaction.date
+        override val currency get() = transaction.currency
+    }
+
+    /** A shared expense the owner takes part in. [selfShareMinor] is what counts as their spending. */
+    data class Shared(val expense: SharedExpense, val selfShareMinor: Long, val selfPaidMinor: Long) : Entry {
+        override val id get() = expense.id
+        override val date get() = expense.date
+        override val currency get() = expense.currency
+    }
+
+    /** A repayment; it moves money but is neither income nor expense. */
+    data class Payment(val settlement: Settlement) : Entry {
+        override val id get() = settlement.id
+        override val date get() = settlement.date
+        override val currency get() = settlement.currency
+    }
+}
+
+data class Totals(val incomeMinor: Long, val expenseMinor: Long, val unconverted: Int) {
+    val netMinor get() = incomeMinor - expenseMinor
+}
+
+data class CategoryTotal(val category: Category?, val amountMinor: Long, val percentBp: Int)
+
+object Reports {
+
+    /** Entries dated in [from, to), newest first. */
+    fun entries(ledger: Ledger, from: Long = Long.MIN_VALUE, to: Long = Long.MAX_VALUE): List<Entry> {
+        val selfId = ledger.selfId
+        val personal = ledger.transactions.filter { it.date in from until to }.map { Entry.Personal(it) }
+        val shared = ledger.expenses.filter { it.date in from until to }.mapNotNull { e ->
+            val share = BalanceEngine.selfShare(e, selfId)
+            val paid = BalanceEngine.selfPaid(e, selfId)
+            if (share == 0L && paid == 0L) null else Entry.Shared(e, share, paid)
+        }
+        val payments = ledger.settlements
+            .filter { it.date in from until to && (it.fromPersonId == selfId || it.toPersonId == selfId) }
+            .map { Entry.Payment(it) }
+        return (personal + shared + payments).sortedByDescending { it.date }
+    }
+
+    /** Income and spending of the owner, converted to [currency] where a manual rate exists. */
+    fun totals(entries: List<Entry>, currency: String, rates: List<ExchangeRate>): Totals {
+        var income = 0L
+        var expense = 0L
+        var unconverted = 0
+        fun conv(minor: Long, from: String): Long =
+            CurrencyConverter.convert(minor, from, currency, rates) ?: run { unconverted++; 0L }
+        for (e in entries) {
+            when (e) {
+                is Entry.Personal -> when (e.transaction.type) {
+                    TransactionType.INCOME -> income += conv(e.transaction.amountMinor, e.currency)
+                    TransactionType.EXPENSE -> expense += conv(e.transaction.amountMinor, e.currency)
+                    TransactionType.TRANSFER -> Unit
+                }
+                is Entry.Shared -> expense += conv(e.selfShareMinor, e.currency)
+                is Entry.Payment -> Unit
+            }
+        }
+        return Totals(income, expense, unconverted)
+    }
+
+    /** Totals per main category for [kind], largest first, with percentages adding up to 100 %. */
+    fun categoryTotals(
+        ledger: Ledger,
+        entries: List<Entry>,
+        kind: CategoryKind,
+        currency: String,
+        rates: List<ExchangeRate>,
+    ): List<CategoryTotal> {
+        val sums = linkedMapOf<String?, Long>()
+        fun add(categoryId: String?, minor: Long, from: String) {
+            val converted = CurrencyConverter.convert(minor, from, currency, rates) ?: return
+            val key = ledger.rootCategory(categoryId)?.id
+            sums[key] = (sums[key] ?: 0L) + converted
+        }
+        for (e in entries) {
+            when {
+                e is Entry.Personal && kind == CategoryKind.INCOME && e.transaction.type == TransactionType.INCOME ->
+                    add(e.transaction.categoryId, e.transaction.amountMinor, e.currency)
+                e is Entry.Personal && kind == CategoryKind.EXPENSE && e.transaction.type == TransactionType.EXPENSE ->
+                    add(e.transaction.categoryId, e.transaction.amountMinor, e.currency)
+                e is Entry.Shared && kind == CategoryKind.EXPENSE && e.selfShareMinor > 0 ->
+                    add(e.expense.categoryId, e.selfShareMinor, e.currency)
+            }
+        }
+        val sorted = sums.entries.filter { it.value > 0 }.sortedByDescending { it.value }
+        if (sorted.isEmpty()) return emptyList()
+        val percents = allocate(10_000, sorted.map { it.value })
+        return sorted.mapIndexed { i, (id, amount) -> CategoryTotal(ledger.category(id), amount, percents[i].toInt()) }
+    }
+
+    /** Case-insensitive search over notes, descriptions, category, account and people names, and amounts. */
+    fun search(ledger: Ledger, query: String): List<Entry> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return emptyList()
+        val digits = q.filter { it.isDigit() }
+        return entries(ledger).filter { e ->
+            val texts = when (e) {
+                is Entry.Personal -> listOf(
+                    e.transaction.note, e.transaction.description,
+                    ledger.category(e.transaction.categoryId)?.name, ledger.rootCategory(e.transaction.categoryId)?.name,
+                    ledger.account(e.transaction.accountId)?.name,
+                )
+                is Entry.Shared -> listOf(e.expense.description, e.expense.notes, ledger.category(e.expense.categoryId)?.name) +
+                    ledger.group(e.expense.groupId)?.name +
+                    (e.expense.payers.map { it.personId } + e.expense.shares.map { it.personId }).map { ledger.person(it)?.name }
+                is Entry.Payment -> listOf(
+                    e.settlement.note,
+                    ledger.person(e.settlement.fromPersonId)?.name,
+                    ledger.person(e.settlement.toPersonId)?.name,
+                )
+            }
+            val amount = when (e) {
+                is Entry.Personal -> e.transaction.amountMinor
+                is Entry.Shared -> e.expense.totalMinor
+                is Entry.Payment -> e.settlement.amountMinor
+            }
+            texts.any { it?.lowercase()?.contains(q) == true } ||
+                (digits.isNotEmpty() && digits == q.replace(".", "").replace(",", "") &&
+                    amount.toString().contains(digits))
+        }
+    }
+}

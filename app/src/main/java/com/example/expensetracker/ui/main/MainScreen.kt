@@ -1,66 +1,55 @@
 package com.example.expensetracker.ui.main
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
-import com.example.expensetracker.theme.ExpenseTrackerTheme
+import com.example.expensetracker.R
+import com.example.expensetracker.ui.AppViewModel
+import com.example.expensetracker.ui.accounts.AccountsTab
+import com.example.expensetracker.ui.settings.SettingsTab
+import com.example.expensetracker.ui.split.SplitTab
 import com.example.expensetracker.ui.stats.StatsScreen
-import com.example.expensetracker.ui.transaction.TransactionScreen
+import com.example.expensetracker.ui.transaction.TransactionsTab
+
+private val tabs = listOf("📋" to R.string.tab_trans, "📊" to R.string.tab_stats, "💳" to R.string.tab_accounts, "👥" to R.string.tab_split, "⋯" to R.string.tab_more)
 
 @Composable
-fun MainScreen(
-    onItemClick: (NavKey) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var selectedItem by remember { mutableStateOf(0) }
-    val items = listOf("Transactions", "Stats", "Accounts", "Settings")
+fun MainScreen(vm: AppViewModel, open: (NavKey) -> Unit) {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                items.forEachIndexed { index, item ->
-                    val iconText = when (item) {
-                        "Transactions" -> "📋"
-                        "Stats" -> "📊"
-                        "Accounts" -> "💳"
-                        "Settings" -> "⚙️"
-                        else -> "📁"
-                    }
+                tabs.forEachIndexed { index, (icon, label) ->
                     NavigationBarItem(
-                        icon = { Text(iconText, fontSize = 20.sp) },
-                        label = { Text(item, fontSize = 11.sp) },
-                        selected = selectedItem == index,
-                        onClick = { selectedItem = index }
+                        icon = { Text(icon, fontSize = 20.sp) },
+                        label = { Text(stringResource(label), fontSize = 11.sp) },
+                        selected = selected == index,
+                        onClick = { selected = index },
                     )
                 }
             }
         }
     ) { innerPadding ->
-        when (selectedItem) {
-            0 -> TransactionScreen(modifier = Modifier.padding(innerPadding))
-            1 -> StatsScreen(modifier = Modifier.padding(innerPadding))
-            else -> {
-                Text(
-                    text = "Coming Soon: ${items[selectedItem]}",
-                    modifier = Modifier.padding(innerPadding),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.Gray
-                )
-            }
+        val modifier = Modifier.padding(innerPadding)
+        when (selected) {
+            0 -> TransactionsTab(vm, open, modifier)
+            1 -> StatsScreen(vm, modifier)
+            2 -> AccountsTab(vm, open, modifier)
+            3 -> SplitTab(vm, open, modifier)
+            else -> SettingsTab(vm, open, modifier)
         }
     }
 }
-
-@Preview(showBackground = true)
-@Composable
-fun MainScreenPreview() {
-    ExpenseTrackerTheme { MainScreen(onItemClick = {}) }
-}
-

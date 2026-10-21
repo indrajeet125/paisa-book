@@ -1,222 +1,358 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.example.expensetracker.ui.transaction
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.expensetracker.R
+import com.example.expensetracker.EditTransaction
+import com.example.expensetracker.domain.model.Bookmark
+import com.example.expensetracker.domain.model.Category
+import com.example.expensetracker.domain.model.Frequency
+import com.example.expensetracker.domain.model.RecurringRule
+import com.example.expensetracker.domain.model.RecurringTemplate
+import com.example.expensetracker.ui.common.ReceiptField
+import com.example.expensetracker.ui.common.RepeatField
+import com.example.expensetracker.domain.model.CategoryKind
+import com.example.expensetracker.domain.model.Transaction
+import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.model.newId
+import com.example.expensetracker.domain.money.Currencies
+import com.example.expensetracker.domain.money.Money
+import com.example.expensetracker.domain.report.Ledger
+import com.example.expensetracker.ui.AppViewModel
+import com.example.expensetracker.ui.common.BackTopBar
+import com.example.expensetracker.ui.common.ChoiceDialog
+import com.example.expensetracker.ui.common.ConfirmDialog
+import com.example.expensetracker.ui.common.DatePickDialog
+import com.example.expensetracker.ui.common.Dates
+import com.example.expensetracker.ui.common.EmptyState
+import com.example.expensetracker.ui.common.ExpenseColor
+import com.example.expensetracker.ui.common.IncomeColor
+import com.example.expensetracker.ui.common.TransferColor
+import com.example.expensetracker.ui.common.WithLedger
 
-enum class TransactionType { INCOME, EXPENSE, TRANSFER }
-
+/** Add (id == null, optionally from a template) or edit a personal income, expense or transfer. */
 @Composable
-fun TransactionScreen(modifier: Modifier = Modifier) {
-    var selectedType by remember { mutableStateOf(TransactionType.EXPENSE) }
-    var amount by remember { mutableStateOf("0") }
-    var selectedDate by remember { mutableStateOf("2026/10/04 (Sun)") }
-    var selectedAccount by remember { mutableStateOf("Cash") }
-    var selectedCategory by remember { mutableStateOf("Food/Eating out") }
-    var noteText by remember { mutableStateOf("") }
-    var showCategoryDialog by remember { mutableStateOf(false) }
-    var showAccountDialog by remember { mutableStateOf(false) }
-
-    val incomeColor = Color(0xFF2196F3)
-    val expenseColor = Color(0xFFE53935)
-    val transferColor = Color(0xFF4CAF50)
-
-    val accentColor by animateColorAsState(
-        targetValue = when (selectedType) {
-            TransactionType.INCOME -> incomeColor
-            TransactionType.EXPENSE -> expenseColor
-            TransactionType.TRANSFER -> transferColor
-        },
-        animationSpec = tween(300), label = "accentColor"
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color(0xFFF5F5F5))
-    ) {
-        // Header
-        TransactionHeader(
-            selectedType = selectedType,
-            onTypeSelected = { selectedType = it },
-            accentColor = accentColor
-        )
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Form Card
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    // Amount display
-                    Text(
-                        text = "$ $amount",
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = accentColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        textAlign = TextAlign.End
-                    )
-
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Date Row
-                    TransactionFieldRow(
-                        label = "Date",
-                        value = selectedDate,
-                        icon = "📅",
-                        accentColor = accentColor
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                    // Account Row
-                    TransactionFieldRow(
-                        label = "Account",
-                        value = selectedAccount,
-                        icon = "💳",
-                        accentColor = accentColor,
-                        onClick = { showAccountDialog = true }
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                    // Category Row (hidden for Transfer)
-                    if (selectedType != TransactionType.TRANSFER) {
-                        TransactionFieldRow(
-                            label = "Category",
-                            value = selectedCategory,
-                            icon = "🍽️",
-                            accentColor = accentColor,
-                            onClick = { showCategoryDialog = true }
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    } else {
-                        // To Account for Transfer
-                        TransactionFieldRow(
-                            label = "To Account",
-                            value = "Bank Account",
-                            icon = "🏦",
-                            accentColor = accentColor,
-                            onClick = { showAccountDialog = true }
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    }
-
-                    // Note Row
-                    OutlinedTextField(
-                        value = noteText,
-                        onValueChange = { noteText = it },
-                        label = { Text("Note") },
-                        placeholder = { Text("Add a note...") },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = accentColor,
-                            focusedLabelColor = accentColor
-                        ),
-                        singleLine = true
-                    )
-                }
+fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, onBack: () -> Unit) {
+    val id = key.id
+    val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
+    val prefill = key.templateId?.let { t -> bookmarks.firstOrNull { it.id == t } }?.template
+    val title = stringResource(if (id == null) R.string.add_transaction else R.string.edit_transaction)
+    var confirmDelete by remember { mutableStateOf(false) }
+    Scaffold(
+        topBar = {
+            BackTopBar(title, onBack) {
+                if (id != null) TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Numpad
-            NumPad(
-                onDigit = { digit ->
-                    if (amount == "0") {
-                        if (digit != "0") amount = digit
-                    } else {
-                        if (amount.replace(".", "").length < 9) {
-                            amount += digit
-                        }
-                    }
-                },
-                onDot = {
-                    if (!amount.contains(".")) amount += "."
-                },
-                onDelete = {
-                    if (amount.length > 1) amount = amount.dropLast(1)
-                    else amount = "0"
-                },
-                onSave = {
-                    // TODO: Save transaction to Room DB
-                    amount = "0"
-                    noteText = ""
-                },
-                accentColor = accentColor,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
+        }
+    ) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val existing = id?.let { tid -> ledger.transactions.firstOrNull { it.id == tid } }
+            when {
+                id != null && existing == null -> EmptyState(stringResource(R.string.not_found), stringResource(R.string.not_found_hint), Modifier.padding(padding))
+                ledger.accounts.none { !it.archived } -> EmptyState(
+                    stringResource(R.string.add_account_first),
+                    stringResource(R.string.add_account_first_hint),
+                    Modifier.padding(padding),
+                )
+                // Wait for the template to load so the form starts with its values.
+                key.templateId != null && prefill == null -> EmptyState(stringResource(R.string.loading), "", Modifier.padding(padding))
+                else -> TransactionForm(vm, ledger, existing, prefill, onBack, Modifier.padding(padding))
+            }
         }
     }
-
-    // Category Selection Dialog
-    if (showCategoryDialog) {
-        CategoryPickerDialog(
-            selectedType = selectedType,
-            onCategorySelected = { selectedCategory = it; showCategoryDialog = false },
-            onDismiss = { showCategoryDialog = false }
-        )
-    }
-
-    // Account Selection Dialog
-    if (showAccountDialog) {
-        AccountPickerDialog(
-            onAccountSelected = { selectedAccount = it; showAccountDialog = false },
-            onDismiss = { showAccountDialog = false }
+    if (confirmDelete && id != null) {
+        ConfirmDialog(
+            stringResource(R.string.delete_transaction_q), stringResource(R.string.delete_recalc_hint), stringResource(R.string.delete),
+            onConfirm = { vm.deleteTransaction(id, onBack) }, onDismiss = { confirmDelete = false },
         )
     }
 }
 
 @Composable
-fun TransactionHeader(
-    selectedType: TransactionType,
-    onTypeSelected: (TransactionType) -> Unit,
-    accentColor: Color
+private fun TransactionForm(
+    vm: AppViewModel,
+    ledger: Ledger,
+    existing: Transaction?,
+    prefill: Transaction?,
+    onDone: () -> Unit,
+    modifier: Modifier,
 ) {
-    val types = listOf(
-        Triple(TransactionType.INCOME, "Income", Color(0xFF2196F3)),
-        Triple(TransactionType.EXPENSE, "Expense", Color(0xFFE53935)),
-        Triple(TransactionType.TRANSFER, "Transfer", Color(0xFF4CAF50))
+    // Initial values come from the entry being edited, else from a template.
+    val res = LocalContext.current
+    val start = existing ?: prefill?.takeIf { p -> ledger.account(p.accountId)?.archived == false }
+    val activeAccounts = ledger.accounts.filter { !it.archived || it.id == existing?.accountId || it.id == existing?.toAccountId }
+    var type by rememberSaveable { mutableStateOf(start?.type ?: TransactionType.EXPENSE) }
+    var amount by rememberSaveable { mutableStateOf(start?.let { Money.toPlain(it.amountMinor, it.currency) } ?: "0") }
+    var date by rememberSaveable { mutableLongStateOf(existing?.date ?: System.currentTimeMillis()) }
+    var accountId by rememberSaveable { mutableStateOf(start?.accountId ?: activeAccounts.first().id) }
+    var toAccountId by rememberSaveable { mutableStateOf(start?.toAccountId) }
+    var toAmount by rememberSaveable {
+        mutableStateOf(
+            start?.let { e -> e.toAmountMinor?.let { Money.toPlain(it, ledger.account(e.toAccountId)?.currency ?: "INR") } } ?: ""
+        )
+    }
+    var categoryId by rememberSaveable { mutableStateOf(start?.categoryId) }
+    var note by rememberSaveable { mutableStateOf(start?.note.orEmpty()) }
+    var description by rememberSaveable { mutableStateOf(start?.description.orEmpty()) }
+    var receiptPath by rememberSaveable { mutableStateOf(existing?.receiptPath) }
+    var repeat by rememberSaveable { mutableStateOf<Frequency?>(null) }
+    var picker by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var templateName by remember { mutableStateOf<String?>(null) }
+
+    val account = ledger.account(accountId)
+    val currency = account?.currency ?: "INR"
+    val toAccount = ledger.account(toAccountId)
+    val crossCurrency = type == TransactionType.TRANSFER && toAccount != null && toAccount.currency != currency
+    val kind = if (type == TransactionType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
+    LaunchedEffect(type) {
+        // Switching between income and expense invalidates the chosen category.
+        if (categoryId != null && ledger.category(categoryId)?.kind != kind) categoryId = null
+    }
+
+    val accentColor by animateColorAsState(
+        when (type) {
+            TransactionType.INCOME -> IncomeColor
+            TransactionType.EXPENSE -> ExpenseColor
+            TransactionType.TRANSFER -> TransferColor
+        },
+        animationSpec = tween(300), label = "accentColor",
     )
 
+    /** Builds the entry from the form, or sets [error] and returns null. */
+    fun build(): Transaction? {
+        val minor = Money.parse(amount, currency)
+        error = when {
+            minor == null || minor <= 0 -> res.getString(R.string.err_amount)
+            type == TransactionType.TRANSFER && toAccountId == null -> res.getString(R.string.err_choose_to_account)
+            type == TransactionType.TRANSFER && toAccountId == accountId -> res.getString(R.string.err_same_account)
+            type != TransactionType.TRANSFER && categoryId == null -> res.getString(R.string.err_choose_category)
+            crossCurrency && (Money.parse(toAmount, toAccount!!.currency) ?: 0L) <= 0L -> res.getString(R.string.err_received_amount, toAccount.currency)
+            else -> null
+        }
+        if (error != null) return null
+        val transfer = type == TransactionType.TRANSFER
+        return Transaction(
+            id = existing?.id ?: newId(),
+            type = type,
+            amountMinor = minor!!,
+            currency = currency,
+            date = date,
+            accountId = accountId,
+            toAccountId = if (transfer) toAccountId else null,
+            toAmountMinor = if (crossCurrency) Money.parse(toAmount, toAccount!!.currency) else null,
+            categoryId = if (transfer) null else categoryId,
+            note = note.trim(),
+            description = description.trim(),
+            createdAt = existing?.createdAt ?: 0,
+            receiptPath = receiptPath,
+        )
+    }
+
+    fun save() {
+        val t = build() ?: return
+        val rule = repeat?.let { RecurringRule(template = RecurringTemplate.OfTransaction(t.copy(receiptPath = null)), frequency = it, startAt = t.date) }
+        vm.saveTransaction(t, repeat = rule, onSuccess = onDone)
+    }
+
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))) {
+        TransactionHeader(selectedType = type, onTypeSelected = { type = it; error = null })
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(
+                        text = "${Currencies.symbol(currency)} $amount",
+                        fontSize = 32.sp, fontWeight = FontWeight.Bold, color = accentColor,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = TextAlign.End,
+                    )
+                    HorizontalDivider()
+                    TransactionFieldRow(stringResource(R.string.date), Dates.format(date, "yyyy/MM/dd (EEE)"), "📅", accentColor) { picker = "date" }
+                    HorizontalDivider()
+                    TransactionFieldRow(stringResource(if (type == TransactionType.TRANSFER) R.string.from else R.string.account), account?.name ?: stringResource(R.string.choose), "💳", accentColor) {
+                        picker = "account"
+                    }
+                    HorizontalDivider()
+                    if (type == TransactionType.TRANSFER) {
+                        TransactionFieldRow(stringResource(R.string.to), toAccount?.name ?: stringResource(R.string.choose), "🏦", accentColor) { picker = "toAccount" }
+                        if (crossCurrency) {
+                            OutlinedTextField(
+                                value = toAmount, onValueChange = { toAmount = it },
+                                label = { Text(stringResource(R.string.amount_received, toAccount!!.currency)) },
+                                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            )
+                        }
+                    } else {
+                        val sub = ledger.category(categoryId)
+                        val root = ledger.rootCategory(categoryId)
+                        val label = when {
+                            root == null -> stringResource(R.string.choose)
+                            sub != null && sub.id != root.id -> "${root.icon} ${root.name} / ${sub.name}"
+                            else -> "${root.icon} ${root.name}"
+                        }
+                        TransactionFieldRow(stringResource(R.string.category), label, "🏷️", accentColor) { picker = "category" }
+                    }
+                    HorizontalDivider()
+                    OutlinedTextField(
+                        value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.note)) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.description)) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    ReceiptField(vm, receiptPath) { receiptPath = it }
+                    if (existing == null) RepeatField(repeat) { repeat = it }
+                    TextButton(onClick = { if (build() != null) templateName = note.ifBlank { description } }) {
+                        Text("☆ " + stringResource(R.string.save_as_template))
+                    }
+                    error?.let { Text(it, color = ExpenseColor, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+                }
+            }
+            val digits = Currencies.minorDigits(currency)
+            NumPad(
+                onDigit = { digit ->
+                    val decimals = amount.substringAfter('.', "")
+                    when {
+                        amount == "0" -> amount = digit
+                        amount.contains('.') && decimals.length >= digits -> Unit
+                        amount.replace(".", "").length < 12 -> amount += digit
+                    }
+                },
+                onDot = { if (digits > 0 && !amount.contains(".")) amount += "." },
+                onDelete = { amount = if (amount.length > 1) amount.dropLast(1) else "0" },
+                onSave = ::save,
+                accentColor = accentColor,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    when (picker) {
+        "date" -> DatePickDialog(date, { date = it }, { picker = null })
+        "account", "toAccount" -> ChoiceDialog(
+            title = stringResource(R.string.select_account),
+            options = ledger.accounts.filter { !it.archived },
+            label = { "${it.icon} ${it.name} (${it.currency})" },
+            onPick = { if (picker == "account") { accountId = it.id } else { toAccountId = it.id } },
+            onDismiss = { picker = null },
+        )
+        "category" -> CategoryPicker(vm, ledger, kind, onPick = { categoryId = it }, onDismiss = { picker = null })
+    }
+
+    templateName?.let { initial ->
+        var name by remember { mutableStateOf(initial) }
+        AlertDialog(
+            onDismissRequest = { templateName = null },
+            title = { Text(stringResource(R.string.save_as_template)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.template_hint), fontSize = 13.sp, color = Color.Gray)
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    build()?.let { t ->
+                        vm.saveBookmark(Bookmark(name = name.trim(), template = t.copy(id = newId(), receiptPath = null, createdAt = 0)))
+                    }
+                    templateName = null
+                }) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { templateName = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** Two-step picker: main category, then (optionally) a subcategory. Allows adding a new category. */
+@Composable
+fun CategoryPicker(vm: AppViewModel, ledger: Ledger, kind: CategoryKind, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val res = LocalContext.current
+    var parent by remember { mutableStateOf<Category?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var newName by remember { mutableStateOf("") }
+    val mains = ledger.categories.filter { it.kind == kind && it.parentId == null }
+    val current = parent
+
+    when {
+        adding -> AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text(if (current == null) stringResource(R.string.new_category) else stringResource(R.string.new_subcategory_of, current.name)) },
+            text = { OutlinedTextField(newName, { newName = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true) },
+            confirmButton = {
+                TextButton(
+                    enabled = newName.isNotBlank(),
+                    onClick = {
+                        val category = Category(name = newName.trim(), kind = kind, parentId = current?.id, icon = current?.icon ?: "🏷️")
+                        vm.saveCategory(category) { onPick(category.id); onDismiss() }
+                    },
+                ) { Text(stringResource(R.string.add)) }
+            },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+        current == null -> ChoiceDialog(
+            title = stringResource(R.string.select_category),
+            options = mains,
+            label = { "${it.icon} ${it.name}" },
+            onPick = { main ->
+                if (ledger.categories.any { it.parentId == main.id }) {
+                    parent = main
+                } else {
+                    onPick(main.id)
+                    onDismiss()
+                }
+            },
+            onDismiss = onDismiss,
+            footer = { TextButton(onClick = { adding = true }) { Text("+ " + stringResource(R.string.new_category)) } },
+            closeOnPick = false,
+        )
+        else -> ChoiceDialog(
+            title = "${current.icon} ${current.name}",
+            options = listOf(current) + ledger.categories.filter { it.parentId == current.id },
+            label = { if (it.id == current.id) res.getString(R.string.no_subcategory, it.name) else it.name },
+            onPick = { onPick(it.id); onDismiss() },
+            onDismiss = onDismiss,
+            footer = { TextButton(onClick = { adding = true }) { Text("+ " + stringResource(R.string.new_subcategory)) } },
+        )
+    }
+}
+
+@Composable
+fun TransactionHeader(selectedType: TransactionType, onTypeSelected: (TransactionType) -> Unit) {
+    val types = listOf(
+        Triple(TransactionType.INCOME, stringResource(R.string.income), IncomeColor),
+        Triple(TransactionType.EXPENSE, stringResource(R.string.expense), ExpenseColor),
+        Triple(TransactionType.TRANSFER, stringResource(R.string.transfer), TransferColor),
+    )
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.White)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         types.forEach { (type, label, color) ->
             val isSelected = selectedType == type
@@ -225,36 +361,25 @@ fun TransactionHeader(
                     .weight(1f)
                     .clip(RoundedCornerShape(24.dp))
                     .background(if (isSelected) color else color.copy(alpha = 0.1f))
-                    .clickable { onTypeSelected(type) }
+                    .clickable(role = Role.Tab) { onTypeSelected(type) }
                     .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = label,
-                    color = if (isSelected) Color.White else color,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
+                Text(text = label, color = if (isSelected) Color.White else color, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
     }
 }
 
 @Composable
-fun TransactionFieldRow(
-    label: String,
-    value: String,
-    icon: String,
-    accentColor: Color,
-    onClick: (() -> Unit)? = null
-) {
+fun TransactionFieldRow(label: String, value: String, icon: String, accentColor: Color, onClick: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(vertical = 4.dp),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button) { onClick() } else Modifier)
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(icon, fontSize = 18.sp)
@@ -263,9 +388,7 @@ fun TransactionFieldRow(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(value, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = accentColor)
-            if (onClick != null) {
-                Text(" ›", fontSize = 18.sp, color = Color.LightGray)
-            }
+            if (onClick != null) Text(" ›", fontSize = 18.sp, color = Color.LightGray)
         }
     }
 }
@@ -277,28 +400,20 @@ fun NumPad(
     onDelete: () -> Unit,
     onSave: () -> Unit,
     accentColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val keys = listOf(
         listOf("7", "8", "9"),
         listOf("4", "5", "6"),
         listOf("1", "2", "3"),
-        listOf(".", "0", "⌫")
+        listOf(".", "0", "⌫"),
     )
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier.fillMaxWidth()
-    ) {
+    Card(shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
             keys.forEach { row ->
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     row.forEach { key ->
                         Box(
@@ -306,143 +421,30 @@ fun NumPad(
                                 .weight(1f)
                                 .aspectRatio(2f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (key == "⌫") Color(0xFFFFEBEE)
-                                    else Color(0xFFF8F8F8)
-                                )
-                                .clickable {
+                                .background(if (key == "⌫") ExpenseColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable(role = Role.Button) {
                                     when (key) {
                                         "⌫" -> onDelete()
                                         "." -> onDot()
                                         else -> onDigit(key)
                                     }
                                 },
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                text = key,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (key == "⌫") Color(0xFFE53935) else Color.DarkGray
-                            )
+                            Text(text = key, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = if (key == "⌫") ExpenseColor else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
-
             Spacer(modifier = Modifier.height(8.dp))
-
-            // Save button
             Button(
                 onClick = onSave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor)
+                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
             ) {
-                Text("✓  Save", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text("✓  " + stringResource(R.string.save), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }
-}
-
-@Composable
-fun CategoryPickerDialog(
-    selectedType: TransactionType,
-    onCategorySelected: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val expenseCategories = listOf(
-        "🍽️" to "Food/Eating out",
-        "🏠" to "Household",
-        "👕" to "Apparel",
-        "🚗" to "Transportation",
-        "🏥" to "Health",
-        "🎓" to "Education",
-        "🎁" to "Gift",
-        "🎭" to "Culture",
-        "💊" to "Medicine",
-        "🛒" to "Groceries",
-        "📱" to "Electronics",
-        "✈️" to "Travel"
-    )
-    val incomeCategories = listOf(
-        "💼" to "Salary",
-        "🏢" to "Business",
-        "📈" to "Investments",
-        "🎁" to "Gift Received",
-        "💰" to "Freelance",
-        "🏠" to "Rental Income"
-    )
-    val categories = if (selectedType == TransactionType.INCOME) incomeCategories else expenseCategories
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Select Category", fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                categories.forEach { (emoji, name) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onCategorySelected("$emoji $name") }
-                            .padding(vertical = 10.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(emoji, fontSize = 22.sp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(name, fontSize = 15.sp)
-                    }
-                    HorizontalDivider()
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
-}
-
-@Composable
-fun AccountPickerDialog(
-    onAccountSelected: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val accounts = listOf(
-        "💵" to "Cash",
-        "🏦" to "Bank Account",
-        "💳" to "Credit Card",
-        "💳" to "Debit Card",
-        "💰" to "Savings",
-        "👛" to "Pocket Money"
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Select Account", fontWeight = FontWeight.Bold) },
-        text = {
-            Column {
-                accounts.forEach { (emoji, name) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onAccountSelected("$emoji $name") }
-                            .padding(vertical = 10.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(emoji, fontSize = 22.sp)
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(name, fontSize = 15.sp)
-                    }
-                    HorizontalDivider()
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
 }

@@ -1,0 +1,216 @@
+package com.example.expensetracker.ui.settings
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.expensetracker.R
+import com.example.expensetracker.domain.model.Category
+import com.example.expensetracker.domain.model.CategoryKind
+import com.example.expensetracker.domain.report.Ledger
+import com.example.expensetracker.ui.AppViewModel
+import com.example.expensetracker.ui.common.AUTO_COLOR
+import com.example.expensetracker.ui.common.BackTopBar
+import com.example.expensetracker.ui.common.ConfirmDialog
+import com.example.expensetracker.ui.common.ExpenseColor
+import com.example.expensetracker.ui.common.WithLedger
+import com.example.expensetracker.ui.common.rememberCategoryColors
+import com.example.expensetracker.ui.components.ChartColors
+import com.example.expensetracker.ui.components.ColorDot
+
+/** What the edit dialog is doing: editing [category], or adding under [parent] (null = main). */
+private sealed interface CategoryEdit {
+    data class Existing(val category: Category) : CategoryEdit
+    data class New(val kind: CategoryKind, val parent: Category?) : CategoryEdit
+}
+
+/** List, add, edit (name, icon, colour) and delete categories and subcategories. */
+@Composable
+fun CategoriesScreen(vm: AppViewModel, onBack: () -> Unit) {
+    var kind by rememberSaveable { mutableStateOf(CategoryKind.EXPENSE) }
+    var editing by remember { mutableStateOf<CategoryEdit?>(null) }
+
+    Scaffold(topBar = { BackTopBar(stringResource(R.string.categories), onBack) }) { padding ->
+        WithLedger(vm, Modifier.padding(padding)) { ledger ->
+            val colorOf = rememberCategoryColors(ledger)
+            val mains = ledger.categories.filter { it.kind == kind && it.parentId == null }
+            Column(Modifier.padding(padding).fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    listOf(CategoryKind.EXPENSE to R.string.expense, CategoryKind.INCOME to R.string.income).forEach { (k, label) ->
+                        FilterChip(kind == k, { kind = k }, label = { Text(stringResource(label)) }, modifier = Modifier.padding(end = 8.dp))
+                    }
+                }
+                Text(
+                    stringResource(R.string.categories_hint), fontSize = 12.sp, color = Color.Gray,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+                LazyColumn(Modifier.weight(1f)) {
+                    mains.forEach { main ->
+                        item(key = main.id) {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { editing = CategoryEdit.Existing(main) }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ColorDot(colorOf(main), size = 16)
+                                Text("${main.icon} ${main.name}", fontSize = 16.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                                TextButton(onClick = { editing = CategoryEdit.New(kind, main) }) {
+                                    Text("+ " + stringResource(R.string.new_subcategory), fontSize = 12.sp)
+                                }
+                            }
+                        }
+                        items(ledger.categories.filter { it.parentId == main.id }, key = { it.id }) { sub ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable { editing = CategoryEdit.Existing(sub) }
+                                    .padding(start = 52.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                            ) {
+                                Text(sub.name, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        item(key = "div-${main.id}") { HorizontalDivider() }
+                    }
+                }
+                Button(
+                    onClick = { editing = CategoryEdit.New(kind, null) },
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                ) { Text("+ " + stringResource(R.string.new_category)) }
+            }
+            editing?.let { edit -> CategoryDialog(vm, ledger, edit, colorOf) { editing = null } }
+        }
+    }
+}
+
+@Composable
+private fun CategoryDialog(
+    vm: AppViewModel,
+    ledger: Ledger,
+    edit: CategoryEdit,
+    colorOf: (Category) -> Color,
+    onDismiss: () -> Unit,
+) {
+    val existing = (edit as? CategoryEdit.Existing)?.category
+    val parent = when (edit) {
+        is CategoryEdit.Existing -> edit.category.parentId?.let(ledger::category)
+        is CategoryEdit.New -> edit.parent
+    }
+    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
+    var icon by remember { mutableStateOf(existing?.icon ?: parent?.icon ?: "🏷️") }
+    var color by remember { mutableIntStateOf(existing?.color ?: AUTO_COLOR) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    // Subcategories share their main category's colour, so only main categories get the picker.
+    val isMain = parent == null
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                when {
+                    existing != null -> stringResource(R.string.edit_x, existing.name)
+                    parent != null -> stringResource(R.string.new_subcategory_of, parent.name)
+                    else -> stringResource(R.string.new_category)
+                }
+            )
+        },
+        text = {
+            Column {
+                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
+                OutlinedTextField(
+                    icon, { icon = it.take(4) }, label = { Text(stringResource(R.string.icon_emoji)) }, singleLine = true,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                if (isMain) {
+                    Text(stringResource(R.string.colour), fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                    ColorPicker(
+                        selected = color,
+                        automaticPreview = existing?.let { colorOf(it.copy(color = AUTO_COLOR)) } ?: ChartColors.neutral(),
+                        onPick = { color = it },
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = {
+                if (existing != null) {
+                    vm.updateCategory(existing.id, existing.name, name, icon, color, onDismiss)
+                } else {
+                    val kind = (edit as CategoryEdit.New).kind
+                    val siblings = ledger.categories.count { it.kind == kind && it.parentId == parent?.id }
+                    vm.saveCategory(
+                        Category(name = name.trim(), kind = kind, parentId = parent?.id, icon = icon.ifBlank { "🏷️" }, color = color, sortOrder = siblings),
+                        onDismiss,
+                    )
+                }
+            }) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = {
+            Row {
+                if (existing != null) {
+                    TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
+    if (confirmDelete && existing != null) {
+        ConfirmDialog(
+            stringResource(R.string.delete_category_q), stringResource(R.string.delete_category_hint), stringResource(R.string.delete),
+            onConfirm = { vm.deleteCategory(existing.id, onDismiss) }, onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+/** "Automatic" plus a grid of swatches; the chosen one gets a ring. */
+@Composable
+private fun ColorPicker(selected: Int, automaticPreview: Color, onPick: (Int) -> Unit) {
+    val ring = MaterialTheme.colorScheme.onSurface
+    val autoLabel = stringResource(R.string.colour_automatic)
+    Column {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.RadioButton) { onPick(AUTO_COLOR) }
+                .semantics { this.selected = selected == AUTO_COLOR }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Swatch(automaticPreview, selected == AUTO_COLOR, ring)
+            Text(autoLabel, modifier = Modifier.padding(start = 8.dp))
+        }
+        ChartColors.swatches.chunked(7).forEach { row ->
+            Row(Modifier.padding(top = 6.dp)) {
+                row.forEach { argb ->
+                    val label = stringResource(R.string.colour_n, ChartColors.swatches.indexOf(argb) + 1)
+                    Box(
+                        Modifier.padding(end = 6.dp)
+                            .clickable(role = Role.RadioButton) { onPick(argb) }
+                            .semantics { contentDescription = label; this.selected = selected == argb },
+                    ) { Swatch(Color(argb), selected == argb, ring) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Swatch(color: Color, isSelected: Boolean, ring: Color) {
+    Box(
+        Modifier.size(30.dp)
+            .then(if (isSelected) Modifier.border(2.dp, ring, CircleShape) else Modifier)
+            .padding(4.dp),
+        contentAlignment = Alignment.Center,
+    ) { ColorDot(color, size = 22) }
+}
