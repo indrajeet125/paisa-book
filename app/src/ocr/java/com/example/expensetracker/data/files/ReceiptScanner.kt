@@ -14,8 +14,11 @@ import kotlin.math.abs
 /**
  * Reads the text on a receipt photo entirely on the phone (ML Kit's bundled model; the app's
  * manifest removes the internet permission, so nothing can be uploaded).
+ * The lite build (`-Plite`) replaces this file with a stub from `src/lite`.
  */
 class ReceiptScanner(private val context: Context) {
+
+    val isAvailable = true
 
     /** Recognised text as receipt rows, top to bottom, each row's pieces left to right. */
     suspend fun readLines(uri: Uri): List<String> {

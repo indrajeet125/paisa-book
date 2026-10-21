@@ -345,8 +345,10 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
                 fontSize = 12.sp, color = Color.Gray,
             )
         }
-        OutlinedButton(onClick = { scanPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-            Text("📷 " + stringResource(R.string.scan_receipt))
+        if (vm.canScanReceipts) {
+            OutlinedButton(onClick = { scanPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                Text("📷 " + stringResource(R.string.scan_receipt))
+            }
         }
         if (preview is SplitResult.Error && total > 0) {
             Text(splitErrorText(res, preview.error, preview.differenceMinor, currency), color = ExpenseColor, fontSize = 13.sp)

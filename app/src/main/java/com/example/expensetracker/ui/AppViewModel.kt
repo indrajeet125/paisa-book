@@ -241,6 +241,9 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     suspend fun receiptPreview(name: String): Bitmap? = c.receipts.loadPreview(name)
 
+    /** False in the lite build, which has no text recognition. */
+    val canScanReceipts: Boolean get() = c.scanner.isAvailable
+
     /** Reads a receipt photo on the phone and suggests items, extras and total. */
     fun scanReceipt(uri: Uri, currency: String, onDone: (ParsedReceipt) -> Unit) {
         viewModelScope.launch {

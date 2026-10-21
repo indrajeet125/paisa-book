@@ -15,6 +15,16 @@ val versionMinor = versionProps.getProperty("VERSION_MINOR").toInt()
 val versionPatch = versionProps.getProperty("VERSION_PATCH").toInt()
 val appVersionName = "$versionMajor.$versionMinor.$versionPatch"
 
+// --- Size options ---
+// Receipt scanning bundles ~11 MB of native code per CPU type. `-Plite` builds without it
+// (src/lite stub instead of src/ocr; the scan button is hidden): ./gradlew assembleRelease -Plite
+val liteBuild = providers.gradleProperty("lite").isPresent
+
+// Release signing: your own key from keystore.properties (git-ignored), with
+// storeFile, storePassword, keyAlias, keyPassword. Without it the debug key is used, so a
+// release APK installs over a debug one and keeps the data (fine for personal use only).
+val keystoreFile = rootProject.file("keystore.properties")
+
 android {
     namespace = "com.example.expensetracker"
     compileSdk = 36
@@ -26,10 +36,41 @@ android {
         versionName = appVersionName
     }
 
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                val keys = Properties().apply { keystoreFile.inputStream().use { load(it) } }
+                storeFile = rootProject.file(keys.getProperty("storeFile"))
+                storePassword = keys.getProperty("storePassword")
+                keyAlias = keys.getProperty("keyAlias")
+                keyPassword = keys.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 removes unused code and resources: the bulk of the debug APK's size.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
+    // One APK per phone CPU type plus a universal one. x86 (emulators only) is left out.
+    splits {
+        abi {
+            isEnable = !liteBuild // the lite build has no native code to split
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = true
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            java.srcDir(if (liteBuild) "src/lite/java" else "src/ocr/java")
         }
     }
     compileOptions {
@@ -101,8 +142,8 @@ dependencies {
   // Fingerprint / face unlock
   implementation(libs.androidx.biometric)
 
-  // On-device receipt text recognition (bundled model, works offline)
-  implementation(libs.mlkit.text.recognition)
+  // On-device receipt text recognition (bundled model, works offline); left out with -Plite
+  if (!liteBuild) implementation(libs.mlkit.text.recognition)
 
   // Local tests: jUnit, coroutines, Robolectric for Room on the JVM
   testImplementation(libs.junit)
@@ -126,17 +167,19 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
 }
 
-// --- Versioned APK copies: apk/v<version>/ExpenseTracker-v<version>-<type>.apk ---
+// --- Versioned APK copies: apk/v<version>/ExpenseTracker-v<version>-<type>[-lite][-<cpu>].apk ---
 listOf("debug", "release").forEach { type ->
   val capitalized = type.replaceFirstChar { it.uppercase() }
   // Plain strings computed now: the configuration cache cannot store references to this script.
-  val apkName = "ExpenseTracker-v$appVersionName-$type.apk"
+  val prefix = "ExpenseTracker-v$appVersionName-$type" + if (liteBuild) "-lite" else ""
+  val splitPattern = """app-(.+)-$type\.apk"""
   val targetDir = "apk/v$appVersionName"
   val copyApk = tasks.register<Copy>("copy${capitalized}Apk") {
-    description = "Copies the $type APK to $targetDir with the version in its name."
+    description = "Copies the $type APKs to $targetDir with the version in their names."
     from(layout.buildDirectory.dir("outputs/apk/$type")) { include("*.apk") }
     into(rootProject.layout.projectDirectory.dir(targetDir))
-    rename { apkName }
+    // app-arm64-v8a-release.apk -> ...-release-arm64-v8a.apk; app-release.apk -> ...-release.apk
+    rename { name -> Regex(splitPattern).find(name)?.let { "$prefix-${it.groupValues[1]}.apk" } ?: "$prefix.apk" }
   }
   tasks.matching { it.name == "assemble$capitalized" }.configureEach { finalizedBy(copyApk) }
 }
