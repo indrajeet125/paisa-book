@@ -70,7 +70,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir(if (liteBuild) "src/lite/java" else "src/ocr/java")
+            kotlin.directories.add(if (liteBuild) "src/lite/java" else "src/ocr/java")
         }
     }
     compileOptions {
