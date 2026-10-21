@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,7 +49,12 @@ import com.example.expensetracker.ui.components.LineSeries
 import com.example.expensetracker.domain.report.Trends
 
 
-private enum class StatsMode { INCOME, EXPENSE, BUDGET, TRENDS }
+private enum class StatsMode {
+    INCOME, EXPENSE, BUDGET, TRENDS;
+
+    /** Budgets and trends are always monthly; the category views can switch to a whole year. */
+    val canBeAnnual get() = this == INCOME || this == EXPENSE
+}
 
 /**
  * Income or spending by category for a month or a year, and monthly budgets.
@@ -56,14 +64,21 @@ private enum class StatsMode { INCOME, EXPENSE, BUDGET, TRENDS }
 fun StatsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
     var start by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
     var yearly by rememberSaveable { mutableStateOf(false) }
-    var mode by rememberSaveable { mutableStateOf(StatsMode.EXPENSE) }
+    // One page per mode; swipe or tap a tab. Opens on spending, and the page survives rotation.
+    val pager = rememberPagerState(initialPage = StatsMode.EXPENSE.ordinal, pageCount = { StatsMode.entries.size })
+    val scope = rememberCoroutineScope()
+    val mode = StatsMode.entries[pager.currentPage]
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()
     val rates by vm.rates.collectAsStateWithLifecycle()
 
     WithLedger(vm, modifier) { ledger ->
-        val annual = yearly && mode != StatsMode.BUDGET && mode != StatsMode.TRENDS // budgets and trends are monthly
-        val from = if (annual) Dates.yearStart(start) else Dates.monthStart(start)
-        val to = if (annual) Dates.addYears(from, 1) else Dates.addMonths(from, 1)
+        fun periodFor(m: StatsMode): Pair<Long, Long> {
+            val annual = yearly && m.canBeAnnual
+            val from = if (annual) Dates.yearStart(start) else Dates.monthStart(start)
+            return from to (if (annual) Dates.addYears(from, 1) else Dates.addMonths(from, 1))
+        }
+        val annual = yearly && mode.canBeAnnual
+        val (from, to) = periodFor(mode)
         val entries = remember(ledger, from, to) { Reports.entries(ledger, from, to) }
         val totals = Reports.totals(entries, currency, rates)
 
@@ -75,7 +90,7 @@ fun StatsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                     { start = if (annual) Dates.addYears(from, 1) else Dates.addMonths(from, 1) },
                 )
                 Spacer(Modifier.weight(1f))
-                if (mode != StatsMode.BUDGET && mode != StatsMode.TRENDS) {
+                if (mode.canBeAnnual) {
                     OutlinedButton(onClick = { yearly = !yearly }, modifier = Modifier.padding(end = 12.dp)) {
                         Text(stringResource(if (yearly) R.string.annually else R.string.monthly))
                     }
@@ -89,17 +104,28 @@ fun StatsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                     Triple(StatsMode.TRENDS, stringResource(R.string.trends), MaterialTheme.colorScheme.primary),
                 ).forEach { (m, label, color) ->
                     Column(Modifier.weight(1f)) {
-                        TextButton(onClick = { mode = m }, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = { scope.launch { pager.animateScrollToPage(m.ordinal) } }, modifier = Modifier.fillMaxWidth()) {
                             Text(label, color = if (mode == m) MaterialTheme.colorScheme.onSurface else Color.Gray, fontSize = 13.sp)
                         }
                         HorizontalDivider(thickness = 3.dp, color = if (mode == m) color else Color.Transparent)
                     }
                 }
             }
-            when (mode) {
-                StatsMode.BUDGET -> BudgetView(vm, ledger, entries, currency)
-                StatsMode.TRENDS -> TrendsView(vm, ledger, from, currency)
-                else -> CategoryView(ledger, entries, if (mode == StatsMode.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE, currency, totals.unconverted, vm)
+            HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
+                // Each page uses its own period, so a page sliding in shows the right data.
+                val pageMode = StatsMode.entries[page]
+                val (pageFrom, pageTo) = periodFor(pageMode)
+                val pageEntries = remember(ledger, pageFrom, pageTo) { Reports.entries(ledger, pageFrom, pageTo) }
+                Column(Modifier.fillMaxSize()) {
+                    when (pageMode) {
+                        StatsMode.BUDGET -> BudgetView(vm, ledger, pageEntries, currency)
+                        StatsMode.TRENDS -> TrendsView(vm, ledger, pageFrom, currency)
+                        else -> CategoryView(
+                            ledger, pageEntries, if (pageMode == StatsMode.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE,
+                            currency, Reports.totals(pageEntries, currency, rates).unconverted, vm,
+                        )
+                    }
+                }
             }
         }
     }

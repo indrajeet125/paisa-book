@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.R
+import kotlinx.coroutines.launch
 import com.example.expensetracker.EditTransaction
 import com.example.expensetracker.Search
 import com.example.expensetracker.domain.money.ExchangeRate
@@ -63,7 +67,10 @@ private enum class TransView(val label: Int) { DAILY(R.string.daily), CALENDAR(R
 @Composable
 fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     var month by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
-    var view by rememberSaveable { mutableStateOf(TransView.DAILY) }
+    // One page per view; swipe or tap a tab. The pager state survives rotation.
+    val pager = rememberPagerState(pageCount = { TransView.entries.size })
+    val scope = rememberCoroutineScope()
+    val view = TransView.entries[pager.currentPage]
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()
     val rates by vm.rates.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
@@ -101,7 +108,7 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     TransView.entries.forEach { v ->
-                        TextButton(onClick = { view = v }) {
+                        TextButton(onClick = { scope.launch { pager.animateScrollToPage(v.ordinal) } }) {
                             Text(
                                 stringResource(v.label),
                                 color = if (v == view) ExpenseColor else Color.Gray,
@@ -111,12 +118,16 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
                     }
                 }
                 HorizontalDivider()
-                when (view) {
-                    TransView.DAILY -> DailyView(ledger, month, currency, rates, open)
-                    TransView.CALENDAR -> CalendarView(ledger, month, currency, rates, open)
-                    TransView.MONTHLY -> MonthlyView(ledger, month, currency, rates) {
-                        month = it
-                        view = TransView.DAILY
+                HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
+                    Column(Modifier.fillMaxSize()) {
+                        when (TransView.entries[page]) {
+                            TransView.DAILY -> DailyView(ledger, month, currency, rates, open)
+                            TransView.CALENDAR -> CalendarView(ledger, month, currency, rates, open)
+                            TransView.MONTHLY -> MonthlyView(ledger, month, currency, rates) {
+                                month = it
+                                scope.launch { pager.animateScrollToPage(TransView.DAILY.ordinal) }
+                            }
+                        }
                     }
                 }
             }
