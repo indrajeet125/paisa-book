@@ -16,7 +16,7 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - Database schema v4 (itemized split items).
 
 ### Status
-- Being built and tested; see [docs/progress.md](docs/progress.md).
+- Being built and tested.
 
 ## 2026-10-22
 

@@ -72,13 +72,11 @@ app/src/main/java/com/example/expensetracker/
 ├── i18n/     translatable text helpers and built-in name translation
 └── work/     daily background job (recurring entries, reminders)
 app/schemas/  exported Room schemas (one JSON per version, used to review migrations)
-docs/         architecture, feature inventory, implementation plan, progress
+docs/         architecture, feature inventory, implementation plan
 ```
 
 ## Documentation
 
-- **[STATUS.md](STATUS.md): one-page status of every feature (start here)**
-- [docs/progress.md](docs/progress.md): what is verified, what is unverified, and what is pending
 - [docs/architecture.md](docs/architecture.md): data model, migrations, money rules, backup format
 - [docs/feature-inventory.md](docs/feature-inventory.md): features and acceptance criteria
 - [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md) · [LICENSE.md](LICENSE.md)

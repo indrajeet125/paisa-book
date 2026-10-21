@@ -1,19 +1,62 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
+# ---------- Secrets: never commit ----------
+# App signing keys and their passwords
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+release-signing.properties
+# Local config that can hold SDK paths, tokens or keys
+local.properties
+secrets.properties
+*.secrets
+.env
+.env.*
+# Service config files (not used by this offline app; ignored in case one is added by mistake)
+google-services.json
+GoogleService-Info.plist
+
+# ---------- Personal / local-only files ----------
+# Project status and progress notes stay on the owner's PC
+STATUS.md
+progress.md
+docs/progress.md
+# App backups and exports made while testing may contain real financial data
+*.mmbackup
+money-history*.csv
+
+# ---------- Build output ----------
 /build
-/captures
+/app/build
+.gradle
+.kotlin
 .externalNativeBuild
 .cxx
-local.properties
-.kotlin
-
-# Versioned APK copies (build output, not source)
+/captures
+# Versioned APK copies
 /apk/
+*.apk
+*.aab
+*.ap_
+*.dex
+# Release mapping files (can reveal code structure)
+/app/release/
+mapping.txt
+
+# ---------- IDE / OS ----------
+*.iml
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Logs and temporary files ----------
+*.log
+*.tmp
+hs_err_pid*
+replay_pid*
