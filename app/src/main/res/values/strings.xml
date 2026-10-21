@@ -1,3 +1,68 @@
 <resources>
-    <string name="app_name">ExpenseTracker</string>
+    <string name="app_name">Expense Tracker</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_stats">Stats</string>
+    <string name="nav_accounts">Accounts</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Transaction Types -->
+    <string name="income">Income</string>
+    <string name="expense">Expense</string>
+    <string name="transfer">Transfer</string>
+    <string name="loan_given">Loan Given</string>
+    <string name="loan_taken">Loan Taken</string>
+
+    <!-- Transaction Form -->
+    <string name="date">Date</string>
+    <string name="account">Account</string>
+    <string name="to_account">To Account</string>
+    <string name="category">Category</string>
+    <string name="note">Note</string>
+    <string name="save">Save</string>
+    <string name="add_note">Add a note…</string>
+    <string name="select_category">Select Category</string>
+    <string name="select_account">Select Account</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="amount">Amount</string>
+
+    <!-- Transaction List -->
+    <string name="daily">Daily</string>
+    <string name="calendar">Calendar</string>
+    <string name="monthly">Monthly</string>
+    <string name="total">Total</string>
+    <string name="no_transactions">No transactions this month</string>
+    <string name="add_first">Tap + to add your first transaction</string>
+
+    <!-- Stats -->
+    <string name="stats_title">Statistics</string>
+    <string name="budget">Budget</string>
+    <string name="summary">Summary</string>
+    <string name="total_income">Total Income</string>
+    <string name="total_expense">Total Expense</string>
+    <string name="balance">Balance</string>
+
+    <!-- Accounts -->
+    <string name="accounts">Accounts</string>
+    <string name="assets">Assets</string>
+    <string name="liabilities">Liabilities</string>
+    <string name="add_account">Add Account</string>
+    <string name="cash">Cash</string>
+    <string name="bank">Bank</string>
+    <string name="card">Card</string>
+    <string name="savings">Savings</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="language">Language</string>
+    <string name="currency">Currency</string>
+    <string name="hindi">हिन्दी</string>
+    <string name="english">English</string>
+    <string name="theme">Theme</string>
+    <string name="dark_mode">Dark Mode</string>
+    <string name="light_mode">Light Mode</string>
+    <string name="backup">Backup to Google Drive</string>
+    <string name="restore">Restore from Google Drive</string>
 </resources>

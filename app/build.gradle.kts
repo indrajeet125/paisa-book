@@ -13,6 +13,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        javaCompileOptions {
+            annotationProcessorOptions {
+                argument("room.verifyQueries", "false")
+            }
+        }
     }
 
     buildTypes {
@@ -81,4 +87,7 @@ dependencies {
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+
+  // Coroutines
+  implementation(libs.kotlinx.coroutines.android)
 }

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">खर्च ट्रैकर</string>
+
+    <!-- Bottom Nav -->
+    <string name="nav_transactions">लेन-देन</string>
+    <string name="nav_stats">आँकड़े</string>
+    <string name="nav_accounts">खाते</string>
+    <string name="nav_settings">सेटिंग्स</string>
+
+    <!-- Transaction Types -->
+    <string name="income">आय</string>
+    <string name="expense">खर्च</string>
+    <string name="transfer">स्थानांतरण</string>
+    <string name="loan_given">दिया गया कर्ज़</string>
+    <string name="loan_taken">लिया गया कर्ज़</string>
+
+    <!-- Transaction Form -->
+    <string name="date">तारीख</string>
+    <string name="account">खाता</string>
+    <string name="to_account">किस खाते में</string>
+    <string name="category">श्रेणी</string>
+    <string name="note">नोट</string>
+    <string name="save">सहेजें</string>
+    <string name="add_note">नोट जोड़ें…</string>
+    <string name="select_category">श्रेणी चुनें</string>
+    <string name="select_account">खाता चुनें</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="delete">हटाएं</string>
+    <string name="amount">राशि</string>
+
+    <!-- Transaction List -->
+    <string name="daily">दैनिक</string>
+    <string name="calendar">कैलेंडर</string>
+    <string name="monthly">मासिक</string>
+    <string name="total">कुल</string>
+    <string name="no_transactions">इस महीने कोई लेन-देन नहीं</string>
+    <string name="add_first">पहला लेन-देन जोड़ने के लिए + दबाएं</string>
+
+    <!-- Stats -->
+    <string name="stats_title">आँकड़े</string>
+    <string name="budget">बजट</string>
+    <string name="summary">सारांश</string>
+    <string name="total_income">कुल आय</string>
+    <string name="total_expense">कुल खर्च</string>
+    <string name="balance">शेष</string>
+
+    <!-- Accounts -->
+    <string name="accounts">खाते</string>
+    <string name="assets">संपत्ति</string>
+    <string name="liabilities">देनदारी</string>
+    <string name="add_account">खाता जोड़ें</string>
+    <string name="cash">नकद</string>
+    <string name="bank">बैंक</string>
+    <string name="card">कार्ड</string>
+    <string name="savings">बचत</string>
+
+    <!-- Settings -->
+    <string name="settings">सेटिंग्स</string>
+    <string name="language">भाषा</string>
+    <string name="currency">मुद्रा</string>
+    <string name="hindi">हिन्दी</string>
+    <string name="english">English</string>
+    <string name="theme">थीम</string>
+    <string name="dark_mode">डार्क मोड</string>
+    <string name="light_mode">लाइट मोड</string>
+    <string name="backup">Google Drive पर बैकअप</string>
+    <string name="restore">Google Drive से पुनर्स्थापित करें</string>
+</resources>
