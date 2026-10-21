@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import com.example.expensetracker.R
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.EditTransaction
@@ -40,7 +41,7 @@ fun entryTarget(ledger: Ledger, entry: Entry): NavKey? = when (entry) {
 /** One history row: category | note & account | amount, in the Money Manager layout. */
 @Composable
 fun EntryRow(ledger: Ledger, entry: Entry, onClick: () -> Unit, showDate: Boolean = false) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     val title: String
     val subtitle: String
     val middle: String

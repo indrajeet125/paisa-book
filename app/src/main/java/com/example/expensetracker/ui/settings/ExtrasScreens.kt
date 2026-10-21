@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.R
@@ -53,7 +54,7 @@ fun ActivityScreen(vm: AppViewModel, onBack: () -> Unit) {
 /** Manage recurring rules (pause, resume, delete) and transaction templates. */
 @Composable
 fun RecurringScreen(vm: AppViewModel, open: (NavKey) -> Unit, onBack: () -> Unit) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     val rules by vm.recurringRules.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
     var deletingRule by remember { mutableStateOf<RecurringRule?>(null) }

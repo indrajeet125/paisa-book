@@ -58,7 +58,7 @@ import com.example.expensetracker.ui.transaction.EntryRow
 import com.example.expensetracker.ui.transaction.entryTarget
 
 /** "₹ 250.00 owes you" style text for a balance with the owner. */
-private fun balanceText(res: android.content.Context, name: String, amount: Long, currency: String): String = when {
+private fun balanceText(res: android.content.res.Resources, name: String, amount: Long, currency: String): String = when {
     amount > 0 -> res.getString(R.string.x_owes_you, name, Money.format(amount, currency))
     amount < 0 -> res.getString(R.string.you_owe_x, name, Money.format(-amount, currency))
     else -> res.getString(R.string.settled_up)
@@ -263,7 +263,7 @@ fun PersonDialog(existing: Person?, onSave: (Person) -> Unit, onDismiss: () -> U
 
 @Composable
 fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onBack: () -> Unit) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     var editing by remember { mutableStateOf(false) }
     var deletingPayment by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -505,7 +505,7 @@ private fun GroupForm(vm: AppViewModel, ledger: Ledger, existing: FriendGroup?, 
 
 @Composable
 fun ExpenseDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onBack: () -> Unit) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     var confirmDelete by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
@@ -626,7 +626,7 @@ private fun CommentsSection(vm: AppViewModel, expenseId: String) {
 /** Record a full or partial payment between two people. */
 @Composable
 fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     Scaffold(topBar = { BackTopBar(stringResource(R.string.settle_up), onBack) }) { padding ->
         WithLedger(vm, Modifier.padding(padding)) { ledger ->
             val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
@@ -698,7 +698,7 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
     }
 }
 
-fun splitTypeLabel(context: android.content.Context, type: com.example.expensetracker.domain.model.SplitType): String = context.getString(
+fun splitTypeLabel(res: android.content.res.Resources, type: com.example.expensetracker.domain.model.SplitType): String = res.getString(
     when (type) {
         com.example.expensetracker.domain.model.SplitType.EQUAL -> R.string.split_equal
         com.example.expensetracker.domain.model.SplitType.EXACT -> R.string.split_exact

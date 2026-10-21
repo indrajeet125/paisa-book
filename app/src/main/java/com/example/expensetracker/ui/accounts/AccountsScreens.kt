@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
@@ -219,7 +220,7 @@ fun EditAccountScreen(vm: AppViewModel, id: String?, onBack: () -> Unit) {
 
 @Composable
 private fun AccountForm(vm: AppViewModel, existing: Account?, count: Int, onDone: () -> Unit, modifier: Modifier) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     fun defaultGroup(t: AccountType) = DefaultNames.accountGroup(res, Account.defaultGroupName(t))
     val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
@@ -299,7 +300,7 @@ private fun AccountForm(vm: AppViewModel, existing: Account?, count: Int, onDone
     }
 }
 
-private fun accountTypeLabel(context: android.content.Context, type: AccountType): String = context.getString(
+private fun accountTypeLabel(res: android.content.res.Resources, type: AccountType): String = res.getString(
     when (type) {
         AccountType.CASH -> R.string.type_cash
         AccountType.BANK -> R.string.type_bank

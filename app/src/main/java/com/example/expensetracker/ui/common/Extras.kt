@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import android.content.Context
+import android.content.res.Resources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.expensetracker.R
 import com.example.expensetracker.data.security.BiometricOutcome
@@ -35,7 +37,7 @@ import com.example.expensetracker.domain.model.Frequency
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.ui.AppViewModel
 
-fun frequencyLabel(context: Context, f: Frequency?): String = context.getString(
+fun frequencyLabel(res: Resources, f: Frequency?): String = res.getString(
     when (f) {
         null -> R.string.repeat_never
         Frequency.DAILY -> R.string.repeat_daily
@@ -48,13 +50,13 @@ fun frequencyLabel(context: Context, f: Frequency?): String = context.getString(
 /** "Repeat" row that picks a frequency (null = does not repeat). */
 @Composable
 fun RepeatField(value: Frequency?, onChange: (Frequency?) -> Unit) {
-    val context = LocalContext.current
+    val res = LocalResources.current
     var picking by remember { mutableStateOf(false) }
-    FieldRow(stringResource(R.string.repeat), frequencyLabel(context, value), { picking = true })
+    FieldRow(stringResource(R.string.repeat), frequencyLabel(res, value), { picking = true })
     if (picking) {
         ChoiceDialog(
             stringResource(R.string.repeat), listOf<Frequency?>(null) + Frequency.entries,
-            { frequencyLabel(context, it) }, onChange, { picking = false },
+            { frequencyLabel(res, it) }, onChange, { picking = false },
         )
     }
 }

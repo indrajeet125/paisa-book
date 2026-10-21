@@ -1,6 +1,7 @@
 package com.example.expensetracker.i18n
 
 import android.content.Context
+import android.content.res.Resources
 import com.example.expensetracker.R
 import com.example.expensetracker.domain.report.Ledger
 
@@ -45,19 +46,19 @@ object DefaultNames {
         "other" to R.string.group_other,
     )
 
-    fun category(context: Context, name: String): String =
-        categories[name.trim().lowercase()]?.let(context::getString) ?: name
+    fun category(res: Resources, name: String): String =
+        categories[name.trim().lowercase()]?.let(res::getString) ?: name
 
-    fun accountGroup(context: Context, name: String): String =
-        accountGroups[name.trim().lowercase()]?.let(context::getString) ?: name
+    fun accountGroup(res: Resources, name: String): String =
+        accountGroups[name.trim().lowercase()]?.let(res::getString) ?: name
 
     /** A copy of [ledger] with built-in names shown in the language of [context]. */
     fun localize(ledger: Ledger, context: Context): Ledger {
         val you = context.getString(R.string.you)
         return ledger.copy(
             people = ledger.people.map { if (it.isSelf) it.copy(name = you) else it },
-            categories = ledger.categories.map { it.copy(name = category(context, it.name)) },
-            accounts = ledger.accounts.map { it.copy(groupName = accountGroup(context, it.groupName)) },
+            categories = ledger.categories.map { it.copy(name = category(context.resources, it.name)) },
+            accounts = ledger.accounts.map { it.copy(groupName = accountGroup(context.resources, it.groupName)) },
         )
     }
 }

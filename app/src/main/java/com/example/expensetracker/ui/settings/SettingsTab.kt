@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,6 +54,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()
     val language by vm.language.collectAsStateWithLifecycle()
     val rates by vm.rates.collectAsStateWithLifecycle()
@@ -84,7 +86,7 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         if (!granted) vm.message(text(R.string.reminders_need_permission))
     }
 
-    fun languageName(l: AppLanguage) = if (l == AppLanguage.SYSTEM) context.getString(R.string.language_system) else l.displayName
+    fun languageName(l: AppLanguage) = if (l == AppLanguage.SYSTEM) resources.getString(R.string.language_system) else l.displayName
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(stringResource(R.string.tab_more), fontSize = 22.sp)

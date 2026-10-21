@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
@@ -101,7 +102,7 @@ private fun TransactionForm(
     modifier: Modifier,
 ) {
     // Initial values come from the entry being edited, else from a template.
-    val res = LocalContext.current
+    val res = LocalResources.current
     val start = existing ?: prefill?.takeIf { p -> ledger.account(p.accountId)?.archived == false }
     val activeAccounts = ledger.accounts.filter { !it.archived || it.id == existing?.accountId || it.id == existing?.toAccountId }
     var type by rememberSaveable { mutableStateOf(start?.type ?: TransactionType.EXPENSE) }
@@ -293,7 +294,7 @@ private fun TransactionForm(
 /** Two-step picker: main category, then (optionally) a subcategory. Allows adding a new category. */
 @Composable
 fun CategoryPicker(vm: AppViewModel, ledger: Ledger, kind: CategoryKind, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     var parent by remember { mutableStateOf<Category?>(null) }
     var adding by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }

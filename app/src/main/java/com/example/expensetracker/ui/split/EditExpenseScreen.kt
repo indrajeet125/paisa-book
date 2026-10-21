@@ -17,7 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.content.Context
+import android.content.res.Resources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
@@ -62,7 +64,7 @@ fun EditExpenseScreen(vm: AppViewModel, key: EditExpense, onBack: () -> Unit) {
     }
 }
 
-private fun splitErrorText(res: Context, error: SplitError, diff: Long, currency: String): String = when (error) {
+private fun splitErrorText(res: Resources, error: SplitError, diff: Long, currency: String): String = when (error) {
     SplitError.NON_POSITIVE_TOTAL -> res.getString(R.string.err_amount)
     SplitError.NO_PARTICIPANTS -> res.getString(R.string.err_no_participants)
     SplitError.DUPLICATE_PARTICIPANT -> res.getString(R.string.err_duplicate_person)
@@ -81,7 +83,7 @@ private fun splitErrorText(res: Context, error: SplitError, diff: Long, currency
         else res.getString(R.string.too_much_assigned, Money.format(-diff, currency))
 }
 
-private fun expenseErrorText(res: Context, error: ExpenseError): String = res.getString(
+private fun expenseErrorText(res: Resources, error: ExpenseError): String = res.getString(
     when (error) {
         ExpenseError.EMPTY_DESCRIPTION -> R.string.err_description
         ExpenseError.NON_POSITIVE_TOTAL -> R.string.err_amount
@@ -97,7 +99,7 @@ private fun expenseErrorText(res: Context, error: ExpenseError): String = res.ge
 
 @Composable
 private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, existing: SharedExpense?, onDone: () -> Unit, modifier: Modifier) {
-    val res = LocalContext.current
+    val res = LocalResources.current
     val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
     val selfId = ledger.selfId
     val initialGroup = existing?.groupId ?: key.groupId
