@@ -5,6 +5,8 @@
     <!-- The receipt scanner library asks for internet access (usage telemetry). Recognition runs
          on the phone with a bundled model, so the permission is removed: the app stays offline. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- Added by WorkManager/ML Kit; the app never uses network constraints or connectivity. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!-- Only for the optional local reminder. The app has no INTERNET permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
