@@ -177,6 +177,8 @@
     <string name="settled_up">हिसाब बराबर</string>
     <string name="you_are_owed">आपको %1$s मिलने हैं</string>
     <string name="you_owe">आपको %1$s देने हैं</string>
+    <string name="owed_to_you">आपको मिलना है</string>
+    <string name="you_owe_label">आपको देना है</string>
     <string name="x_owes_you">%1$s को आपको %2$s देने हैं</string>
     <string name="you_owe_x">आपको %1$s को %2$s देने हैं</string>
     <string name="local_only_hint">दोस्त और समूह सिर्फ़ इसी फ़ोन पर हैं। उन्हें ये प्रविष्टियाँ नहीं मिलतीं; सारांश खुद उनके साथ साझा करें।</string>

@@ -177,6 +177,8 @@
     <string name="settled_up">Settled up</string>
     <string name="you_are_owed">You are owed %1$s</string>
     <string name="you_owe">You owe %1$s</string>
+    <string name="owed_to_you">Owed to you</string>
+    <string name="you_owe_label">You owe</string>
     <string name="x_owes_you">%1$s owes you %2$s</string>
     <string name="you_owe_x">You owe %1$s %2$s</string>
     <string name="local_only_hint">Friends and groups live only on this phone. They don\'t receive these entries; share a summary with them yourself.</string>

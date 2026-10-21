@@ -177,6 +177,8 @@
     <string name="settled_up">হিসাব মিটেছে</string>
     <string name="you_are_owed">আপনি %1$s পাবেন</string>
     <string name="you_owe">আপনার %1$s দেওয়ার আছে</string>
+    <string name="owed_to_you">আপনি পাবেন</string>
+    <string name="you_owe_label">আপনি দেবেন</string>
     <string name="x_owes_you">%1$s আপনাকে %2$s দেবেন</string>
     <string name="you_owe_x">আপনি %1$s-কে %2$s দেবেন</string>
     <string name="local_only_hint">বন্ধু ও দল শুধু এই ফোনেই আছে। তাঁরা এই এন্ট্রিগুলো পান না; সারসংক্ষেপ নিজে তাঁদের সঙ্গে শেয়ার করুন।</string>

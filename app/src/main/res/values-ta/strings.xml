@@ -177,6 +177,8 @@
     <string name="settled_up">கணக்கு தீர்ந்தது</string>
     <string name="you_are_owed">உங்களுக்கு %1$s வர வேண்டும்</string>
     <string name="you_owe">நீங்கள் %1$s தர வேண்டும்</string>
+    <string name="owed_to_you">உங்களுக்கு வர வேண்டியது</string>
+    <string name="you_owe_label">நீங்கள் தர வேண்டியது</string>
     <string name="x_owes_you">%1$s உங்களுக்கு %2$s தர வேண்டும்</string>
     <string name="you_owe_x">நீங்கள் %1$s க்கு %2$s தர வேண்டும்</string>
     <string name="local_only_hint">நண்பர்களும் குழுக்களும் இந்தத் தொலைபேசியில் மட்டுமே உள்ளன. அவர்களுக்கு இந்தப் பதிவுகள் கிடைக்காது; சுருக்கத்தை நீங்களே அவர்களுடன் பகிருங்கள்.</string>

@@ -177,6 +177,8 @@
     <string name="settled_up">हिशोब पूर्ण</string>
     <string name="you_are_owed">तुम्हाला %1$s मिळायचे आहेत</string>
     <string name="you_owe">तुम्हाला %1$s द्यायचे आहेत</string>
+    <string name="owed_to_you">तुम्हाला मिळणार</string>
+    <string name="you_owe_label">तुम्हाला द्यायचे</string>
     <string name="x_owes_you">%1$s यांनी तुम्हाला %2$s द्यायचे आहेत</string>
     <string name="you_owe_x">तुम्ही %1$s यांना %2$s द्यायचे आहेत</string>
     <string name="local_only_hint">मित्र आणि गट फक्त याच फोनवर आहेत. त्यांना या नोंदी मिळत नाहीत; सारांश तुम्हीच त्यांच्याशी शेअर करा.</string>

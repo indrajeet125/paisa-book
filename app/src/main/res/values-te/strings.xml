@@ -177,6 +177,8 @@
     <string name="settled_up">లెక్క సరిపోయింది</string>
     <string name="you_are_owed">మీకు %1$s రావాలి</string>
     <string name="you_owe">మీరు %1$s ఇవ్వాలి</string>
+    <string name="owed_to_you">మీకు రావాలి</string>
+    <string name="you_owe_label">మీరు ఇవ్వాలి</string>
     <string name="x_owes_you">%1$s మీకు %2$s ఇవ్వాలి</string>
     <string name="you_owe_x">మీరు %1$s కు %2$s ఇవ్వాలి</string>
     <string name="local_only_hint">స్నేహితులు, గుంపులు ఈ ఫోన్‌లోనే ఉంటాయి. వారికి ఈ ఎంట్రీలు అందవు; సారాంశాన్ని మీరే వారితో పంచుకోండి.</string>

@@ -3,13 +3,19 @@
 package com.example.expensetracker.ui.split
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.example.expensetracker.ActivityFeed
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -22,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
@@ -57,104 +64,129 @@ private fun balanceText(res: android.content.Context, name: String, amount: Long
     else -> res.getString(R.string.settled_up)
 }
 
-/** Splitwise-style tab: overall balance, friends and groups. */
+/** Splitwise-style tab laid out like the money-manager screens: totals strip, friends and groups. */
 @Composable
 fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
-    val res = LocalContext.current
-    var showGroups by rememberSaveable { mutableStateOf(false) }
+    val res = LocalResources.current
+    // Page 0 = friends, 1 = groups; swipe or tap a tab. The pager state survives rotation.
+    val pager = rememberPagerState(pageCount = { 2 })
+    val scope = rememberCoroutineScope()
     var addFriend by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { open(EditExpense()) }) { Text("+ " + stringResource(R.string.add_expense)) }
+            FloatingActionButton(onClick = { open(EditExpense()) }, containerColor = ExpenseColor) {
+                Text("+", fontSize = 28.sp, color = Color.White)
+            }
         },
     ) { padding ->
         WithLedger(vm, Modifier.padding(padding)) { ledger ->
             val withSelf = remember(ledger) { ledger.balancesWithSelf() }
             val overall = remember(withSelf) { BalanceEngine.overall(withSelf) }
-            LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-                item {
-                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        if (overall.isEmpty() || overall.values.all { it.first == 0L && it.second == 0L }) {
-                            Text(stringResource(R.string.all_settled), fontSize = 18.sp)
-                        }
-                        overall.forEach { (currency, owedOwe) ->
-                            val (owed, owe) = owedOwe
-                            if (owed > 0) Text(stringResource(R.string.you_are_owed, Money.format(owed, currency)), color = IncomeColor, fontSize = 18.sp)
-                            if (owe > 0) Text(stringResource(R.string.you_owe, Money.format(owe, currency)), color = ExpenseColor, fontSize = 18.sp)
-                        }
-                        Text(
-                            stringResource(R.string.local_only_hint),
-                            fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 8.dp),
-                        )
-                        TextButton(onClick = { open(ActivityFeed) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.activity_feed) + " ›") }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        listOf(false to stringResource(R.string.friends), true to stringResource(R.string.groups)).forEach { (groups, label) ->
-                            TextButton(onClick = { showGroups = groups }) {
-                                Text(label, fontWeight = if (showGroups == groups) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (showGroups == groups) MaterialTheme.colorScheme.primary else Color.Gray)
-                            }
-                        }
-                    }
-                    HorizontalDivider()
+            Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.split), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { open(ActivityFeed) }) { Text(stringResource(R.string.activity_feed)) }
                 }
-                if (!showGroups) {
-                    val friends = ledger.people.filter { !it.isSelf && !it.archived }
-                    // Who owes whom at a glance (main currency): right = owes you, left = you owe.
-                    val chartItems = friends.mapNotNull { f ->
-                        withSelf[f.id]?.get(mainCurrency)?.takeIf { it != 0L }?.let { DivergingItem(f.name, it) }
-                    }.sortedByDescending { it.value }
-                    if (chartItems.size >= 2) {
-                        item {
-                            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(stringResource(R.string.chart_friend_balances), fontWeight = FontWeight.Bold)
-                                    Text(stringResource(R.string.chart_friend_balances_hint), fontSize = 12.sp, color = Color.Gray)
-                                    Spacer(Modifier.height(8.dp))
-                                    DivergingBarChart(
-                                        chartItems, positive = ChartColors.income(), negative = ChartColors.expense(),
-                                        formatValue = { Money.compact(it, mainCurrency) },
-                                    )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    listOf(stringResource(R.string.friends), stringResource(R.string.groups)).forEachIndexed { index, label ->
+                        val selected = pager.currentPage == index
+                        TextButton(onClick = { scope.launch { pager.animateScrollToPage(index) } }) {
+                            Text(
+                                label,
+                                color = if (selected) ExpenseColor else Color.Gray,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider()
+                SplitTotals(overall, mainCurrency)
+                HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        if (page == 0) {
+                            val friends = ledger.people.filter { !it.isSelf && !it.archived }
+                            // Who owes whom at a glance (main currency): right = owes you, left = you owe.
+                            val chartItems = friends.mapNotNull { f ->
+                                withSelf[f.id]?.get(mainCurrency)?.takeIf { it != 0L }?.let { DivergingItem(f.name, it) }
+                            }.sortedByDescending { it.value }
+                            if (chartItems.size >= 2) {
+                                item {
+                                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                        Text(stringResource(R.string.chart_friend_balances), fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.chart_friend_balances_hint), fontSize = 12.sp, color = Color.Gray)
+                                        Spacer(Modifier.height(8.dp))
+                                        DivergingBarChart(
+                                            chartItems, positive = ChartColors.income(), negative = ChartColors.expense(),
+                                            formatValue = { Money.compact(it, mainCurrency) },
+                                        )
+                                    }
+                                    SectionDivider()
                                 }
                             }
+                            if (friends.isEmpty()) item { EmptyState(stringResource(R.string.no_friends), stringResource(R.string.no_friends_hint)) }
+                            items(friends, key = { it.id }) { friend ->
+                                BalanceRow(
+                                    title = friend.name,
+                                    subtitle = friend.phone?.takeIf { it.isNotBlank() } ?: friend.email.orEmpty(),
+                                    balances = withSelf[friend.id].orEmpty(),
+                                    onClick = { open(FriendDetail(friend.id)) },
+                                )
+                            }
+                            item { TextButton(onClick = { addFriend = true }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.add_friend)) } }
+                            item {
+                                Text(
+                                    stringResource(R.string.local_only_hint),
+                                    fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                            }
+                        } else {
+                            val groups = ledger.groups.filter { !it.archived }
+                            if (groups.isEmpty()) item { EmptyState(stringResource(R.string.no_groups), stringResource(R.string.no_groups_hint)) }
+                            items(groups, key = { it.id }) { group ->
+                                val net = groupNet(ledger, group.id)
+                                BalanceRow(
+                                    title = group.name,
+                                    subtitle = res.getString(R.string.n_members, group.memberIds.size),
+                                    balances = net.mapNotNull { (cur, people) -> people[ledger.selfId]?.let { cur to it } }.toMap(),
+                                    onClick = { open(GroupDetail(group.id)) },
+                                )
+                            }
+                            item { TextButton(onClick = { open(EditGroup()) }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.new_group)) } }
                         }
+                        item { Spacer(Modifier.height(80.dp)) }
                     }
-                    if (friends.isEmpty()) item { EmptyState(stringResource(R.string.no_friends), stringResource(R.string.no_friends_hint)) }
-                    items(friends, key = { it.id }) { friend ->
-                        val balances = withSelf[friend.id].orEmpty().filter { it.value != 0L }
-                        ListRow(
-                            title = friend.name,
-                            lines = if (balances.isEmpty()) listOf(res.getString(R.string.settled_up) to Color.Gray)
-                            else balances.map { (cur, amount) -> balanceText(res, friend.name, amount, cur) to balanceColor(amount) },
-                            onClick = { open(FriendDetail(friend.id)) },
-                        )
-                    }
-                    item { TextButton(onClick = { addFriend = true }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.add_friend)) } }
-                } else {
-                    val groups = ledger.groups.filter { !it.archived }
-                    if (groups.isEmpty()) item { EmptyState(stringResource(R.string.no_groups), stringResource(R.string.no_groups_hint)) }
-                    items(groups, key = { it.id }) { group ->
-                        val net = groupNet(ledger, group.id)
-                        val mine = net.mapNotNull { (cur, people) -> people[ledger.selfId]?.takeIf { it != 0L }?.let { cur to it } }
-                        ListRow(
-                            title = group.name,
-                            lines = listOf(res.getString(R.string.n_members, group.memberIds.size) to Color.Gray) + mine.map { (cur, amount) ->
-                                (if (amount > 0) res.getString(R.string.you_are_owed, Money.format(amount, cur)) else res.getString(R.string.you_owe, Money.format(-amount, cur))) to balanceColor(amount)
-                            },
-                            onClick = { open(GroupDetail(group.id)) },
-                        )
-                    }
-                    item { TextButton(onClick = { open(EditGroup()) }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.new_group)) } }
                 }
-                item { Spacer(Modifier.height(80.dp)) }
             }
         }
     }
     if (addFriend) PersonDialog(null, onSave = { vm.savePerson(it) }, onDismiss = { addFriend = false })
+}
+
+/** Owed / owe / net strip for the main currency, like the income / expenses / total strip. */
+@Composable
+private fun SplitTotals(overall: Map<String, Pair<Long, Long>>, mainCurrency: String) {
+    val (owed, owe) = overall[mainCurrency] ?: (0L to 0L)
+    TotalsStrip(
+        listOf(
+            Triple(stringResource(R.string.owed_to_you), Money.format(owed, mainCurrency, withSymbol = false), IncomeColor),
+            Triple(stringResource(R.string.you_owe_label), Money.format(owe, mainCurrency, withSymbol = false), ExpenseColor),
+            Triple(stringResource(R.string.total), Money.format(owed - owe, mainCurrency, withSymbol = false), MaterialTheme.colorScheme.onSurface),
+        )
+    )
+    // Balances in other currencies are not converted; list them under the strip.
+    overall.filterKeys { it != mainCurrency }.forEach { (currency, owedOwe) ->
+        val (o, w) = owedOwe
+        if (o > 0) Text(stringResource(R.string.you_are_owed, Money.format(o, currency)), color = IncomeColor, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+        if (w > 0) Text(stringResource(R.string.you_owe, Money.format(w, currency)), color = ExpenseColor, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+    }
 }
 
 private fun groupNet(ledger: Ledger, groupId: String) = BalanceEngine.netBalances(
@@ -163,10 +195,39 @@ private fun groupNet(ledger: Ledger, groupId: String) = BalanceEngine.netBalance
 )
 
 @Composable
-private fun ListRow(title: String, lines: List<Pair<String, Color>>, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text(title, fontSize = 17.sp)
-        lines.forEach { (text, color) -> Text(text, fontSize = 13.sp, color = color) }
+private fun SectionDivider() = HorizontalDivider(thickness = 6.dp, color = MaterialTheme.colorScheme.surfaceVariant)
+
+/** Initial in a circle, name and detail on the left, balance per currency on the right. */
+@Composable
+private fun BalanceRow(title: String, subtitle: String, balances: Map<String, Long>, onClick: () -> Unit) {
+    val open = balances.filterValues { it != 0L }
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(title.trim().take(1).uppercase(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            if (open.isEmpty()) {
+                Text(stringResource(R.string.settled_up), fontSize = 13.sp, color = Color.Gray)
+            } else {
+                open.forEach { (currency, amount) ->
+                    Text(
+                        stringResource(if (amount > 0) R.string.owed_to_you else R.string.you_owe_label),
+                        fontSize = 11.sp, color = Color.Gray,
+                    )
+                    Text(Money.format(kotlin.math.abs(amount), currency), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = balanceColor(amount))
+                }
+            }
+        }
     }
     HorizontalDivider()
 }
