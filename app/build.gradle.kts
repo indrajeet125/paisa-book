@@ -1,9 +1,19 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ksp)
 }
+
+// --- Versioning: single source of truth in /version.properties ---
+val versionFile = rootProject.file("version.properties")
+val versionProps = Properties().apply { versionFile.inputStream().use { load(it) } }
+val versionMajor = versionProps.getProperty("VERSION_MAJOR").toInt()
+val versionMinor = versionProps.getProperty("VERSION_MINOR").toInt()
+val versionPatch = versionProps.getProperty("VERSION_PATCH").toInt()
+val appVersionName = "$versionMajor.$versionMinor.$versionPatch"
 
 android {
     namespace = "com.example.expensetracker"
@@ -12,8 +22,8 @@ android {
         applicationId = "com.example.expensetracker"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
+        versionName = appVersionName
     }
 
     buildTypes {
@@ -115,3 +125,48 @@ dependencies {
   // Coroutines
   implementation(libs.kotlinx.coroutines.android)
 }
+
+// --- Versioned APK copies: apk/v<version>/ExpenseTracker-v<version>-<type>.apk ---
+listOf("debug", "release").forEach { type ->
+  val capitalized = type.replaceFirstChar { it.uppercase() }
+  // Plain strings computed now: the configuration cache cannot store references to this script.
+  val apkName = "ExpenseTracker-v$appVersionName-$type.apk"
+  val targetDir = "apk/v$appVersionName"
+  val copyApk = tasks.register<Copy>("copy${capitalized}Apk") {
+    description = "Copies the $type APK to $targetDir with the version in its name."
+    from(layout.buildDirectory.dir("outputs/apk/$type")) { include("*.apk") }
+    into(rootProject.layout.projectDirectory.dir(targetDir))
+    rename { apkName }
+  }
+  tasks.matching { it.name == "assemble$capitalized" }.configureEach { finalizedBy(copyApk) }
+}
+
+// --- Version bump tasks: ./gradlew bumpMajor | bumpMinor | bumpPatch ---
+fun registerBump(taskName: String, part: String) {
+  val file = versionFile
+  tasks.register(taskName) {
+    group = "versioning"
+    description = "Increments the $part version in version.properties."
+    doLast {
+      val props = Properties().apply { file.inputStream().use { load(it) } }
+      var major = props.getProperty("VERSION_MAJOR").toInt()
+      var minor = props.getProperty("VERSION_MINOR").toInt()
+      var patch = props.getProperty("VERSION_PATCH").toInt()
+      when (part) {
+        "major" -> { major++; minor = 0; patch = 0 }
+        "minor" -> { minor++; patch = 0 }
+        else -> patch++
+      }
+      // Rewrite only the three values so the explanatory comments stay intact.
+      val text = file.readText()
+        .replace(Regex("""VERSION_MAJOR=\d+"""), "VERSION_MAJOR=$major")
+        .replace(Regex("""VERSION_MINOR=\d+"""), "VERSION_MINOR=$minor")
+        .replace(Regex("""VERSION_PATCH=\d+"""), "VERSION_PATCH=$patch")
+      file.writeText(text)
+      println("Version is now $major.$minor.$patch")
+    }
+  }
+}
+registerBump("bumpMajor", "major")
+registerBump("bumpMinor", "minor")
+registerBump("bumpPatch", "patch")

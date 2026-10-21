@@ -14,3 +14,6 @@
 .cxx
 local.properties
 .kotlin
+
+# Versioned APK copies (build output, not source)
+/apk/

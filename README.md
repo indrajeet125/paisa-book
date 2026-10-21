@@ -1,8 +1,18 @@
 # Expense Tracker
 
-A private, offline Android app that combines a personal money manager (accounts, income,
-expenses, budgets, stats) with Splitwise-style expense sharing (friends, groups, splits,
-settle up). All data stays on the phone.
+![Version](https://img.shields.io/badge/version-2.0.0-2a78d6)
+![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024)-3ddc84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7f52ff?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285f4)
+![Offline](https://img.shields.io/badge/data-100%25%20on%20device-555555)
+![Languages](https://img.shields.io/badge/languages-6-eb6834)
+![License](https://img.shields.io/badge/license-private-lightgrey)
+
+Expense Tracker is a private Android app that combines a personal money manager (accounts,
+income, expenses, budgets, stats) with Splitwise-style expense sharing (friends, groups, splits,
+settle up). It works fully offline: no account, no server, and your data never leaves the phone.
+
+**Move to a new phone** with one backup file · **Six languages** · **PIN and fingerprint lock**
 
 ## Features
 
@@ -37,6 +47,21 @@ Requirements: JDK 17+, Android SDK (compileSdk 36). On a slow PC, run one Gradle
 ./gradlew assembleDebug testDebugUnitTest --no-daemon   # both, frees memory afterwards
 ```
 
+## Versions and APKs
+
+The version lives in [version.properties](version.properties) as `MAJOR.MINOR.PATCH`:
+
+| Bump | Command | When |
+|---|---|---|
+| Major | `./gradlew bumpMajor` | big or incompatible change (e.g. data older versions cannot read) |
+| Minor | `./gradlew bumpMinor` | new feature |
+| Patch | `./gradlew bumpPatch` | bug fix |
+
+`versionCode` is computed as `MAJOR × 10000 + MINOR × 100 + PATCH`, so Android always sees a newer
+number. Every `assembleDebug` / `assembleRelease` also copies the APK to
+`apk/v<version>/ExpenseTracker-v<version>-<debug|release>.apk`, so older builds stay available
+side by side (the `apk/` folder is not committed). Note each version in [CHANGELOG.md](CHANGELOG.md).
+
 ## Project structure
 
 ```
@@ -52,6 +77,7 @@ docs/         architecture, feature inventory, implementation plan, progress
 
 ## Documentation
 
+- **[STATUS.md](STATUS.md): one-page status of every feature (start here)**
 - [docs/progress.md](docs/progress.md): what is verified, what is unverified, and what is pending
 - [docs/architecture.md](docs/architecture.md): data model, migrations, money rules, backup format
 - [docs/feature-inventory.md](docs/feature-inventory.md): features and acceptance criteria

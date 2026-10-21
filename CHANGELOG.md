@@ -2,9 +2,12 @@
 
 All notable changes to this project. Dates are when the change was committed.
 
-## [Unreleased]
+Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
+
+## [2.0.0] — unreleased (being tested)
 
 ### Added
+- Versioned builds: `bumpMajor` / `bumpMinor` / `bumpPatch` tasks; APKs copied to `apk/v<version>/`.
 - Charts: category donut, income vs expenses, spending pace with budget line, account balances
   over 12 months, friend balances.
 - Category management with custom colours.

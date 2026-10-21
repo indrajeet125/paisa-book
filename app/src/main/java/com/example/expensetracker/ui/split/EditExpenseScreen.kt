@@ -153,19 +153,6 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
     }
     var picker by remember { mutableStateOf<String?>(null) }
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
-    // Receipt scan: read on the phone, then fill the items for review. The photo is attached too.
-    val scanPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            vm.scanReceipt(uri, currency) { parsed ->
-                items.clear()
-                parsed.items.forEach { (name, minor) -> items.add(ItemRow(name, Money.toPlain(minor, currency), participants.toList())) }
-                extraText = if (parsed.extraMinor != 0L) Money.toPlain(parsed.extraMinor, currency) else ""
-                if (description.isBlank()) description = parsed.merchant.orEmpty()
-                splitType = SplitType.ITEMIZED
-            }
-            if (receiptPath == null) vm.importReceipt(uri) { receiptPath = it }
-        }
-    }
 
     // Itemized bills: one row per item, shared by the people ticked on it.
     val items = remember {
@@ -181,24 +168,39 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
     val extraMinor = parseSigned(extraText, currency)
     // For itemized bills the total is the items plus extras; otherwise the amount typed in.
     val total = if (itemized) itemAmounts.sumOf { it ?: 0L } + (extraMinor ?: 0L) else Money.parse(amount, currency) ?: 0L
+    // Receipt scan: read on the phone, then fill the items for review. The photo is attached too.
+    val scanPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            vm.scanReceipt(uri, currency) { parsed ->
+                items.clear()
+                parsed.items.forEach { (name, minor) -> items.add(ItemRow(name, Money.toPlain(minor, currency), participants.toList())) }
+                extraText = if (parsed.extraMinor != 0L) Money.toPlain(parsed.extraMinor, currency) else ""
+                if (description.isBlank()) description = parsed.merchant.orEmpty()
+                splitType = SplitType.ITEMIZED
+            }
+            if (receiptPath == null) vm.importReceipt(uri) { receiptPath = it }
+        }
+    }
     val groupMembers = ledger.group(groupId)?.memberIds
     val candidates = if (groupMembers != null) groupMembers.mapNotNull(ledger::person) else ledger.people.filter { !it.archived || it.id in participants }
 
-    fun splitInput(): SplitInput? = when (splitType) {
-        SplitType.EQUAL -> SplitInput.Equal(participants.toList())
-        SplitType.EXACT -> SplitInput.Exact(participants.map { it to (Money.parse(splitInputs[it].orEmpty().ifBlank { "0" }, currency) ?: return null) })
-        SplitType.PERCENT -> SplitInput.Percent(participants.map { p ->
-            val bp = splitInputs[p].orEmpty().ifBlank { "0" }.toBigDecimalOrNull()?.movePointRight(2)
-            if (bp == null || bp.stripTrailingZeros().scale() > 0) return null
-            p to bp.toInt()
-        })
-        SplitType.SHARES -> SplitInput.Shares(participants.map { it to (splitInputs[it].orEmpty().ifBlank { "1" }.toIntOrNull() ?: return null) })
-        SplitType.ADJUSTMENT -> SplitInput.Adjustment(participants.map { it to (Money.parse(splitInputs[it].orEmpty().ifBlank { "0" }, currency) ?: return null) })
-        SplitType.ITEMIZED -> SplitInput.Itemized(
-            items.mapIndexed { i, row -> SplitItem(row.name.trim(), itemAmounts[i] ?: return null, row.people.filter { it in participants }) },
-            extraMinor ?: return null,
-            participants.toList(),
-        )
+    fun splitInput(): SplitInput? {
+        return when (splitType) {
+            SplitType.EQUAL -> SplitInput.Equal(participants.toList())
+            SplitType.EXACT -> SplitInput.Exact(participants.map { it to (Money.parse(splitInputs[it].orEmpty().ifBlank { "0" }, currency) ?: return null) })
+            SplitType.PERCENT -> SplitInput.Percent(participants.map { p ->
+                val bp = splitInputs[p].orEmpty().ifBlank { "0" }.toBigDecimalOrNull()?.movePointRight(2)
+                if (bp == null || bp.stripTrailingZeros().scale() > 0) return null
+                p to bp.toInt()
+            })
+            SplitType.SHARES -> SplitInput.Shares(participants.map { it to (splitInputs[it].orEmpty().ifBlank { "1" }.toIntOrNull() ?: return null) })
+            SplitType.ADJUSTMENT -> SplitInput.Adjustment(participants.map { it to (Money.parse(splitInputs[it].orEmpty().ifBlank { "0" }, currency) ?: return null) })
+            SplitType.ITEMIZED -> SplitInput.Itemized(
+                items.mapIndexed { i, row -> SplitItem(row.name.trim(), itemAmounts[i] ?: return null, row.people.filter { it in participants }) },
+                extraMinor ?: return null,
+                participants.toList(),
+            )
+        }
     }
     val input = splitInput()
     val preview = input?.let { SplitCalculator.split(total, it) }
