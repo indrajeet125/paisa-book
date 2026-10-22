@@ -512,4 +512,5 @@
     <string name="loan_note">Loan</string>
     <string name="loan_hint">Records money you lend or borrow. The friend\'s balance shows it until it is repaid with Settle up.</string>
     <string name="swap_accounts">Swap</string>
+    <string name="close">Close</string>
 </resources>

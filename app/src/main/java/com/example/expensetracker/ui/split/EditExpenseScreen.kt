@@ -369,7 +369,7 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
     when (picker) {
         "currency" -> ChoiceDialog(stringResource(R.string.currency), Currencies.common, { it }, { currency = it; accountId = null }, { picker = null })
         "date" -> DatePickDialog(date, { date = it }, { picker = null })
-        "category" -> CategoryPicker(vm, ledger, CategoryKind.EXPENSE, onPick = { categoryId = it }, onDismiss = { picker = null })
+        "category" -> CategoryPicker(vm, ledger, CategoryKind.EXPENSE, onPick = { categoryId = it }, onDismiss = { picker = null }, selectedId = categoryId)
         "group" -> ChoiceDialog(
             stringResource(R.string.group), listOf<String?>(null) + ledger.groups.filter { !it.archived }.map { it.id },
             { ledger.group(it)?.name ?: res.getString(R.string.no_group) },

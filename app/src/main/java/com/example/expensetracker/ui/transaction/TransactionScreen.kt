@@ -303,7 +303,7 @@ private fun TransactionForm(
             onPick = { if (picker == "account") { accountId = it.id } else { toAccountId = it.id } },
             onDismiss = { picker = null },
         )
-        "category" -> CategoryPicker(vm, ledger, kind, onPick = { categoryId = it }, onDismiss = { picker = null })
+        "category" -> CategoryPicker(vm, ledger, kind, onPick = { categoryId = it }, onDismiss = { picker = null }, selectedId = categoryId)
     }
 
     templateName?.let { initial ->
@@ -331,58 +331,6 @@ private fun TransactionForm(
 }
 
 /** Two-step picker: main category, then (optionally) a subcategory. Allows adding a new category. */
-@Composable
-fun CategoryPicker(vm: AppViewModel, ledger: Ledger, kind: CategoryKind, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    val res = LocalResources.current
-    var parent by remember { mutableStateOf<Category?>(null) }
-    var adding by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
-    val mains = ledger.categories.filter { it.kind == kind && it.parentId == null }
-    val current = parent
-
-    when {
-        adding -> AlertDialog(
-            onDismissRequest = { adding = false },
-            title = { Text(if (current == null) stringResource(R.string.new_category) else stringResource(R.string.new_subcategory_of, current.name)) },
-            text = { OutlinedTextField(newName, { newName = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true) },
-            confirmButton = {
-                TextButton(
-                    enabled = newName.isNotBlank(),
-                    onClick = {
-                        val category = Category(name = newName.trim(), kind = kind, parentId = current?.id, icon = current?.icon ?: "🏷️")
-                        vm.saveCategory(category) { onPick(category.id); onDismiss() }
-                    },
-                ) { Text(stringResource(R.string.add)) }
-            },
-            dismissButton = { TextButton(onClick = { adding = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-        current == null -> ChoiceDialog(
-            title = stringResource(R.string.select_category),
-            options = mains,
-            label = { "${it.icon} ${it.name}" },
-            onPick = { main ->
-                if (ledger.categories.any { it.parentId == main.id }) {
-                    parent = main
-                } else {
-                    onPick(main.id)
-                    onDismiss()
-                }
-            },
-            onDismiss = onDismiss,
-            footer = { TextButton(onClick = { adding = true }) { Text("+ " + stringResource(R.string.new_category)) } },
-            closeOnPick = false,
-        )
-        else -> ChoiceDialog(
-            title = "${current.icon} ${current.name}",
-            options = listOf(current) + ledger.categories.filter { it.parentId == current.id },
-            label = { if (it.id == current.id) res.getString(R.string.no_subcategory, it.name) else it.name },
-            onPick = { onPick(it.id); onDismiss() },
-            onDismiss = onDismiss,
-            footer = { TextButton(onClick = { adding = true }) { Text("+ " + stringResource(R.string.new_subcategory)) } },
-        )
-    }
-}
-
 @Composable
 fun TransactionHeader(selectedType: TransactionType, onTypeSelected: (TransactionType) -> Unit) {
     val types = listOf(

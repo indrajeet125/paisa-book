@@ -23,6 +23,10 @@ val appVersionName = "$versionMajor.$versionMinor.$versionPatch"
 // (src/lite stub instead of src/ocr; the scan button is hidden): ./gradlew assembleRelease -Plite
 val liteBuild = providers.gradleProperty("lite").isPresent
 
+// One APK that works on every phone by default. `-Psplit` also makes smaller per-phone-type
+// APKs (64bit / 32bit) when they are needed: ./gradlew assembleRelease -Psplit
+val splitApks = providers.gradleProperty("split").isPresent && !liteBuild
+
 // Release signing: your own key from keystore.properties (git-ignored), with
 // storeFile, storePassword, keyAlias, keyPassword. Without it the debug key is used, so a
 // release APK installs over a debug one and keeps the data (fine for personal use only).
@@ -37,6 +41,8 @@ android {
         targetSdk = 36
         versionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
         versionName = appVersionName
+        // Phones only (ARM); x86 is for PC emulators. With -Psplit the ABI splits below decide instead.
+        if (!splitApks) ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {
@@ -61,10 +67,10 @@ android {
         }
     }
 
-    // One APK per phone CPU type plus a universal one. x86 (emulators only) is left out.
+    // With -Psplit: one APK per phone CPU type plus a universal one. x86 (emulators only) is left out.
     splits {
         abi {
-            isEnable = !liteBuild // the lite build has no native code to split
+            isEnable = splitApks
             reset()
             include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = true
@@ -171,7 +177,7 @@ dependencies {
 }
 
 // --- Versioned APK copies: apk/v<version>/ExpenseTracker-v<version>-<type>[-lite][-<phones>]-<yyyy-MM-dd_HH-mm>.apk ---
-// <phones> is 64bit (most phones since 2017), 32bit (older phones) or all-phones (works everywhere,
+// <phones> appears only with -Psplit: 64bit (most phones since 2017), 32bit (older phones) or all-phones (works everywhere,
 // biggest). The time is when that APK was built, so new builds never overwrite older ones.
 listOf("debug", "release").forEach { type ->
   val capitalized = type.replaceFirstChar { it.uppercase() }

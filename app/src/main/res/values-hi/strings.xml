@@ -512,4 +512,5 @@
     <string name="loan_note">उधार</string>
     <string name="loan_hint">आपके दिए या लिए गए उधार को दर्ज करता है। चुकाए जाने (सेटल अप) तक यह दोस्त के बैलेंस में दिखेगा।</string>
     <string name="swap_accounts">अदला-बदली करें</string>
+    <string name="close">बंद करें</string>
 </resources>
