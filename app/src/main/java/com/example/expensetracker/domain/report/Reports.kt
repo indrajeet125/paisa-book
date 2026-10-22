@@ -76,6 +76,9 @@ data class Totals(val incomeMinor: Long, val expenseMinor: Long, val unconverted
 
 data class CategoryTotal(val category: Category?, val amountMinor: Long, val percentBp: Int)
 
+/** Spending or income for one note text; [note] is "" for entries without a note. */
+data class NoteTotal(val note: String, val amountMinor: Long, val percentBp: Int)
+
 object Reports {
 
     /** Entries dated in [from, to), newest first. */
@@ -142,6 +145,37 @@ object Reports {
         if (sorted.isEmpty()) return emptyList()
         val percents = allocate(10_000, sorted.map { it.value })
         return sorted.mapIndexed { i, (id, amount) -> CategoryTotal(ledger.category(id), amount, percents[i].toInt()) }
+    }
+
+    /**
+     * Totals grouped by note text for [kind], largest first, with percentages adding up to 100 %.
+     * A personal entry's note (else its description) and a shared expense's description are used;
+     * notes differing only in case or spaces are merged; entries without one share the "" key.
+     */
+    fun noteTotals(entries: List<Entry>, kind: CategoryKind, currency: String, rates: List<ExchangeRate>): List<NoteTotal> {
+        val labels = linkedMapOf<String, String>() // key -> first spelling seen
+        val sums = linkedMapOf<String, Long>()
+        fun add(text: String, minor: Long, from: String) {
+            val converted = CurrencyConverter.convert(minor, from, currency, rates) ?: return
+            val label = text.trim().replace(Regex("\\s+"), " ")
+            val key = label.lowercase()
+            labels.getOrPut(key) { label }
+            sums[key] = (sums[key] ?: 0L) + converted
+        }
+        for (e in entries) {
+            when {
+                e is Entry.Personal && kind == CategoryKind.INCOME && e.transaction.type == TransactionType.INCOME ->
+                    add(e.transaction.note.ifBlank { e.transaction.description }, e.transaction.amountMinor, e.currency)
+                e is Entry.Personal && kind == CategoryKind.EXPENSE && e.transaction.type == TransactionType.EXPENSE ->
+                    add(e.transaction.note.ifBlank { e.transaction.description }, e.transaction.amountMinor, e.currency)
+                e is Entry.Shared && kind == CategoryKind.EXPENSE && e.selfShareMinor > 0 ->
+                    add(e.expense.description, e.selfShareMinor, e.currency)
+            }
+        }
+        val sorted = sums.entries.filter { it.value > 0 }.sortedByDescending { it.value }
+        if (sorted.isEmpty()) return emptyList()
+        val percents = allocate(10_000, sorted.map { it.value })
+        return sorted.mapIndexed { i, (key, amount) -> NoteTotal(labels.getValue(key), amount, percents[i].toInt()) }
     }
 
     /** Case-insensitive search over notes, descriptions, category, account and people names, and amounts. */
