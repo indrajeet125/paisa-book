@@ -1,3 +1,6 @@
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.Properties
 
 plugins {
@@ -167,7 +170,9 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
 }
 
-// --- Versioned APK copies: apk/v<version>/ExpenseTracker-v<version>-<type>[-lite][-<cpu>].apk ---
+// --- Versioned APK copies: apk/v<version>/ExpenseTracker-v<version>-<type>[-lite][-<phones>]-<yyyy-MM-dd_HH-mm>.apk ---
+// <phones> is 64bit (most phones since 2017), 32bit (older phones) or all-phones (works everywhere,
+// biggest). The time is when that APK was built, so new builds never overwrite older ones.
 listOf("debug", "release").forEach { type ->
   val capitalized = type.replaceFirstChar { it.uppercase() }
   // Plain strings computed now: the configuration cache cannot store references to this script.
@@ -175,11 +180,21 @@ listOf("debug", "release").forEach { type ->
   val splitPattern = """app-(.+)-$type\.apk"""
   val targetDir = "apk/v$appVersionName"
   val copyApk = tasks.register<Copy>("copy${capitalized}Apk") {
-    description = "Copies the $type APKs to $targetDir with the version in their names."
+    description = "Copies the $type APKs to $targetDir with version, phone type and build time in their names."
     from(layout.buildDirectory.dir("outputs/apk/$type")) { include("*.apk") }
     into(rootProject.layout.projectDirectory.dir(targetDir))
-    // app-arm64-v8a-release.apk -> ...-release-arm64-v8a.apk; app-release.apk -> ...-release.apk
-    rename { name -> Regex(splitPattern).find(name)?.let { "$prefix-${it.groupValues[1]}.apk" } ?: "$prefix.apk" }
+    // app-arm64-v8a-release.apk -> ExpenseTracker-v2.0.0-release-64bit-2026-10-22_23-50.apk
+    eachFile {
+      val phones = when (val cpu = Regex(splitPattern).find(name)?.groupValues?.get(1)) {
+        null -> null
+        "arm64-v8a" -> "64bit"
+        "armeabi-v7a" -> "32bit"
+        "universal" -> "all-phones"
+        else -> cpu
+      }
+      val built = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ROOT).format(Date(lastModified))
+      name = listOfNotNull(prefix, phones, built).joinToString("-") + ".apk"
+    }
   }
   tasks.matching { it.name == "assemble$capitalized" }.configureEach { finalizedBy(copyApk) }
 }
