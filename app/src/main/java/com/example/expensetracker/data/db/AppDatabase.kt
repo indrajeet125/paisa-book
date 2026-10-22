@@ -23,6 +23,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BookmarkEntity::class,
         CommentEntity::class,
         ActivityEntity::class,
+        // Schema v5
+        SavingsGoalEntity::class,
+        GoalContributionEntity::class,
+        ShoppingListEntity::class,
+        ShoppingItemEntity::class,
     ],
     version = AppDatabase.VERSION,
     exportSchema = true,
@@ -40,10 +45,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun bookmarkDao(): BookmarkDao
     abstract fun commentDao(): CommentDao
     abstract fun activityDao(): ActivityDao
+    abstract fun savingsGoalDao(): SavingsGoalDao
+    abstract fun shoppingDao(): ShoppingDao
     abstract fun backupDao(): BackupDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
 
         /** Same file the pre-Room (v1) app used, so its data is migrated in place. */
         const val NAME = "expense_tracker.db"
@@ -52,7 +59,7 @@ abstract class AppDatabase : RoomDatabase() {
             val appContext = context.applicationContext
             LegacyDatabaseBackup.preserveV1Copy(appContext.getDatabasePath(name))
             return Room.databaseBuilder(appContext, AppDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(SeedOnCreate)
                 .build()
         }

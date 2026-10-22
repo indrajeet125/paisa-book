@@ -39,6 +39,31 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/**
+ * v5 only adds: savings goals, shopping lists, loan fields on payments, "worth it" on
+ * transactions and a budget group on categories. Existing rows keep their values (new columns
+ * are NULL or 0).
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        V5_ADDITIONS.forEach(db::execSQL)
+    }
+}
+
+private val V5_ADDITIONS = listOf(
+    "ALTER TABLE `settlement` ADD COLUMN `isLoan` INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE `settlement` ADD COLUMN `dueAt` INTEGER",
+    "ALTER TABLE `settlement` ADD COLUMN `interestBp` INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE `txn` ADD COLUMN `worth` TEXT",
+    "ALTER TABLE `category` ADD COLUMN `budgetGroup` TEXT",
+    "CREATE TABLE IF NOT EXISTS `savings_goal` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `targetMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `deadline` INTEGER, `icon` TEXT NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `goal_contribution` (`id` TEXT NOT NULL, `goalId` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `date` INTEGER NOT NULL, `note` TEXT NOT NULL, `accountId` TEXT, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`goalId`) REFERENCES `savings_goal`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+    "CREATE INDEX IF NOT EXISTS `index_goal_contribution_goalId` ON `goal_contribution` (`goalId`)",
+    "CREATE TABLE IF NOT EXISTS `shopping_list` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `budgetMinor` INTEGER, `currency` TEXT NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    "CREATE TABLE IF NOT EXISTS `shopping_item` (`id` TEXT NOT NULL, `listId` TEXT NOT NULL, `name` TEXT NOT NULL, `quantity` INTEGER NOT NULL, `priceMinor` INTEGER, `done` INTEGER NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`listId`) REFERENCES `shopping_list`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+    "CREATE INDEX IF NOT EXISTS `index_shopping_item_listId` ON `shopping_item` (`listId`)",
+)
+
 private val V3_ADDITIONS = listOf(
     "ALTER TABLE `txn` ADD COLUMN `receiptPath` TEXT",
     "CREATE TABLE IF NOT EXISTS `budget` (`id` TEXT NOT NULL, `categoryId` TEXT, `amountMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`categoryId`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",

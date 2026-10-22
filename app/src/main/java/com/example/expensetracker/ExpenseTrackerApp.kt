@@ -11,6 +11,8 @@ import com.example.expensetracker.data.repository.RoomAccountRepository
 import com.example.expensetracker.data.repository.RoomActivityRepository
 import com.example.expensetracker.data.repository.RoomBookmarkRepository
 import com.example.expensetracker.data.repository.RoomBudgetRepository
+import com.example.expensetracker.data.repository.RoomSavingsGoalRepository
+import com.example.expensetracker.data.repository.RoomShoppingRepository
 import com.example.expensetracker.data.repository.RoomCategoryRepository
 import com.example.expensetracker.data.repository.RoomCommentRepository
 import com.example.expensetracker.data.repository.RoomGroupRepository
@@ -25,6 +27,8 @@ import com.example.expensetracker.domain.repository.AccountRepository
 import com.example.expensetracker.domain.repository.ActivityRepository
 import com.example.expensetracker.domain.repository.BookmarkRepository
 import com.example.expensetracker.domain.repository.BudgetRepository
+import com.example.expensetracker.domain.repository.SavingsGoalRepository
+import com.example.expensetracker.domain.repository.ShoppingRepository
 import com.example.expensetracker.domain.repository.CategoryRepository
 import com.example.expensetracker.domain.repository.CommentRepository
 import com.example.expensetracker.domain.repository.GroupRepository
@@ -64,6 +68,8 @@ class AppContainer(context: Context) {
         RoomSharedExpenseRepository(database.sharedExpenseDao(), database.personDao())
     val settlements: SettlementRepository = RoomSettlementRepository(database.settlementDao())
     val budgets: BudgetRepository = RoomBudgetRepository(database)
+    val goals: SavingsGoalRepository = RoomSavingsGoalRepository(database)
+    val shopping: ShoppingRepository = RoomShoppingRepository(database)
     val recurring: RecurringRepository = RoomRecurringRepository(database) { n ->
         settings.localizedContext().getString(R.string.msg_recurring_added, n)
     }

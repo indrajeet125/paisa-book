@@ -1,5 +1,6 @@
 package com.example.expensetracker.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.ForeignKey.Companion.CASCADE
@@ -7,10 +8,12 @@ import androidx.room.ForeignKey.Companion.RESTRICT
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.example.expensetracker.domain.model.AccountType
+import com.example.expensetracker.domain.model.BudgetGroup
 import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.model.Frequency
 import com.example.expensetracker.domain.model.SplitType
 import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.model.Worth
 import kotlinx.serialization.Serializable
 
 // Ledger rows reference accounts, categories and people with RESTRICT so money can never be
@@ -48,6 +51,8 @@ data class CategoryEntity(
     val icon: String,
     val color: Int,
     val sortOrder: Int,
+    // Added in schema v5.
+    val budgetGroup: BudgetGroup? = null,
 )
 
 @Entity(tableName = "person")
@@ -118,6 +123,8 @@ data class TransactionEntity(
     val deletedAt: Long?,
     // Added in schema v3.
     val receiptPath: String? = null,
+    // Added in schema v5.
+    val worth: Worth? = null,
 )
 
 @Entity(
@@ -208,6 +215,10 @@ data class SettlementEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long?,
+    // Added in schema v5.
+    @ColumnInfo(defaultValue = "0") val isLoan: Boolean = false,
+    val dueAt: Long? = null,
+    @ColumnInfo(defaultValue = "0") val interestBp: Int = 0,
 )
 
 // --- Schema v3 ---
@@ -274,6 +285,66 @@ data class ActivityEntity(
     val at: Long,
     val summary: String,
     val entityId: String?,
+)
+
+// --- Schema v5 ---
+
+@Entity(tableName = "savings_goal")
+@Serializable
+data class SavingsGoalEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val targetMinor: Long,
+    val currency: String,
+    val deadline: Long?,
+    val icon: String,
+    val archived: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "goal_contribution",
+    foreignKeys = [ForeignKey(SavingsGoalEntity::class, ["id"], ["goalId"], onDelete = CASCADE)],
+    indices = [Index("goalId")],
+)
+@Serializable
+data class GoalContributionEntity(
+    @PrimaryKey val id: String,
+    val goalId: String,
+    val amountMinor: Long,
+    val date: Long,
+    val note: String,
+    val accountId: String?,
+    val createdAt: Long,
+)
+
+@Entity(tableName = "shopping_list")
+@Serializable
+data class ShoppingListEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val budgetMinor: Long?,
+    val currency: String,
+    val archived: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Entity(
+    tableName = "shopping_item",
+    foreignKeys = [ForeignKey(ShoppingListEntity::class, ["id"], ["listId"], onDelete = CASCADE)],
+    indices = [Index("listId")],
+)
+@Serializable
+data class ShoppingItemEntity(
+    @PrimaryKey val id: String,
+    val listId: String,
+    val name: String,
+    val quantity: Int,
+    val priceMinor: Long?,
+    val done: Boolean,
+    val position: Int,
 )
 
 /** Stored form of a recurring rule's template: exactly one of the two is set. */

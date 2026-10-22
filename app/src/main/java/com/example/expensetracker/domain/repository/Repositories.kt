@@ -8,6 +8,10 @@ import com.example.expensetracker.domain.model.ExpenseComment
 import com.example.expensetracker.domain.model.RecurringRule
 import com.example.expensetracker.domain.model.Category
 import com.example.expensetracker.domain.model.FriendGroup
+import com.example.expensetracker.domain.model.GoalContribution
+import com.example.expensetracker.domain.model.SavingsGoal
+import com.example.expensetracker.domain.model.ShoppingItem
+import com.example.expensetracker.domain.model.ShoppingList
 import com.example.expensetracker.domain.model.Person
 import com.example.expensetracker.domain.model.Settlement
 import com.example.expensetracker.domain.model.SharedExpense
@@ -111,4 +115,25 @@ interface CommentRepository {
 interface ActivityRepository {
     fun observeRecent(limit: Int = 200): Flow<List<ActivityEntry>>
     suspend fun log(summary: String, entityId: String? = null)
+}
+
+interface SavingsGoalRepository {
+    fun observeGoals(): Flow<List<SavingsGoal>>
+    fun observeContributions(): Flow<List<GoalContribution>>
+    suspend fun saveGoal(goal: SavingsGoal)
+    /** Deletes the goal and its contributions. */
+    suspend fun deleteGoal(id: String)
+    /** Positive adds money to the goal, negative takes money out. */
+    suspend fun addContribution(contribution: GoalContribution)
+    suspend fun deleteContribution(id: String)
+}
+
+interface ShoppingRepository {
+    fun observeLists(): Flow<List<ShoppingList>>
+    fun observeItems(): Flow<List<ShoppingItem>>
+    suspend fun saveList(list: ShoppingList)
+    /** Deletes the list and its items. */
+    suspend fun deleteList(id: String)
+    suspend fun saveItem(item: ShoppingItem)
+    suspend fun deleteItem(id: String)
 }

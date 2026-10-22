@@ -75,3 +75,52 @@ interface ActivityDao {
     @Query("DELETE FROM activity WHERE id NOT IN (SELECT id FROM activity ORDER BY at DESC LIMIT :keep)")
     suspend fun trim(keep: Int)
 }
+
+// --- Schema v5 ---
+
+@Dao
+interface SavingsGoalDao {
+    @Query("SELECT * FROM savings_goal ORDER BY archived, createdAt")
+    fun observeGoals(): Flow<List<SavingsGoalEntity>>
+
+    @Query("SELECT * FROM goal_contribution ORDER BY date DESC")
+    fun observeContributions(): Flow<List<GoalContributionEntity>>
+
+    @Upsert
+    suspend fun upsertGoal(goal: SavingsGoalEntity)
+
+    /** Contributions go with it (ON DELETE CASCADE). */
+    @Query("DELETE FROM savings_goal WHERE id = :id")
+    suspend fun deleteGoal(id: String)
+
+    @Insert
+    suspend fun insertContribution(contribution: GoalContributionEntity)
+
+    @Query("DELETE FROM goal_contribution WHERE id = :id")
+    suspend fun deleteContribution(id: String)
+}
+
+@Dao
+interface ShoppingDao {
+    @Query("SELECT * FROM shopping_list ORDER BY archived, createdAt DESC")
+    fun observeLists(): Flow<List<ShoppingListEntity>>
+
+    @Query("SELECT * FROM shopping_item ORDER BY listId, done, position")
+    fun observeItems(): Flow<List<ShoppingItemEntity>>
+
+    @Upsert
+    suspend fun upsertList(list: ShoppingListEntity)
+
+    /** Items go with it (ON DELETE CASCADE). */
+    @Query("DELETE FROM shopping_list WHERE id = :id")
+    suspend fun deleteList(id: String)
+
+    @Upsert
+    suspend fun upsertItem(item: ShoppingItemEntity)
+
+    @Query("DELETE FROM shopping_item WHERE id = :id")
+    suspend fun deleteItem(id: String)
+
+    @Query("UPDATE shopping_list SET updatedAt = :at WHERE id = :listId")
+    suspend fun touchList(listId: String, at: Long)
+}

@@ -70,6 +70,18 @@ object BackupRules {
             ref(b.amountMinor > 0, "A budget has a non-positive amount")
         }
         data.comments.forEach { ref(it.expenseId in expenses, "A comment points to a missing expense") }
+        val goals = data.savingsGoals.map { it.id }.toSet()
+        data.savingsGoals.forEach { ref(it.targetMinor > 0, "Savings goal ${it.name} has a non-positive target") }
+        data.goalContributions.forEach { c ->
+            ref(c.goalId in goals, "A savings contribution points to a missing goal")
+            ref(c.accountId == null || c.accountId in accounts, "A savings contribution uses a missing account")
+        }
+        val lists = data.shoppingLists.map { it.id }.toSet()
+        data.shoppingItems.forEach { i ->
+            ref(i.listId in lists, "A shopping item points to a missing list")
+            ref(i.quantity >= 1, "Shopping item ${i.name} has a quantity below 1")
+        }
+        data.settlements.forEach { s -> ref(s.interestBp >= 0, "Loan ${s.id} has negative interest") }
         data.recurringRules.forEach { r ->
             val t = runCatching { json.decodeFromString(RecurringTemplateData.serializer(), r.templateJson) }.getOrNull()
             when {
@@ -125,6 +137,8 @@ object BackupRules {
         val (transactions, _) = pick(local.transactions, inc.transactions, { it.id }, { it.updatedAt })
         val (expenses, expensesFromIncoming) = pick(local.expenses, inc.expenses, { it.id }, { it.updatedAt })
         val (settlements, _) = pick(local.settlements, inc.settlements, { it.id }, { it.updatedAt })
+        val (savingsGoals, _) = pick(local.savingsGoals, inc.savingsGoals, { it.id }, { it.updatedAt })
+        val (shoppingLists, listsFromIncoming) = pick(local.shoppingLists, inc.shoppingLists, { it.id }, { it.updatedAt })
         // Categories have no timestamp: keep local ones, add the new ones.
         val localCategoryIds = local.categories.map { it.id }.toSet()
         val categories = local.categories + inc.categories.filterNot { it.id in localCategoryIds }
@@ -150,6 +164,12 @@ object BackupRules {
             // Comments and activity are never edited: keep the union.
             comments = (local.comments + inc.comments).distinctBy { it.id }.filter { c -> expenses.any { it.id == c.expenseId } },
             activity = (local.activity + inc.activity).distinctBy { it.id },
+            savingsGoals = savingsGoals,
+            // Contributions are never edited: keep the union for goals that exist.
+            goalContributions = (local.goalContributions + inc.goalContributions).distinctBy { it.id }
+                .filter { c -> savingsGoals.any { it.id == c.goalId } },
+            shoppingLists = shoppingLists,
+            shoppingItems = children(local.shoppingItems, inc.shoppingItems, { it.listId }, listsFromIncoming),
         )
     }
 

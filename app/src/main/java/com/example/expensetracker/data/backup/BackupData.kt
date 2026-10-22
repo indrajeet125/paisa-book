@@ -8,12 +8,16 @@ import com.example.expensetracker.data.db.CategoryEntity
 import com.example.expensetracker.data.db.CommentEntity
 import com.example.expensetracker.data.db.ExpensePayerEntity
 import com.example.expensetracker.data.db.ExpenseShareEntity
+import com.example.expensetracker.data.db.GoalContributionEntity
 import com.example.expensetracker.data.db.GroupEntity
 import com.example.expensetracker.data.db.GroupMemberEntity
 import com.example.expensetracker.data.db.PersonEntity
 import com.example.expensetracker.data.db.RecurringRuleEntity
+import com.example.expensetracker.data.db.SavingsGoalEntity
 import com.example.expensetracker.data.db.SettlementEntity
 import com.example.expensetracker.data.db.SharedExpenseEntity
+import com.example.expensetracker.data.db.ShoppingItemEntity
+import com.example.expensetracker.data.db.ShoppingListEntity
 import com.example.expensetracker.data.db.TransactionEntity
 import kotlinx.serialization.Serializable
 
@@ -39,6 +43,11 @@ data class BackupData(
     val bookmarks: List<BookmarkEntity> = emptyList(),
     val comments: List<CommentEntity> = emptyList(),
     val activity: List<ActivityEntity> = emptyList(),
+    // Schema v5
+    val savingsGoals: List<SavingsGoalEntity> = emptyList(),
+    val goalContributions: List<GoalContributionEntity> = emptyList(),
+    val shoppingLists: List<ShoppingListEntity> = emptyList(),
+    val shoppingItems: List<ShoppingItemEntity> = emptyList(),
 ) {
     fun counts(): Map<String, Int> = linkedMapOf(
         "accounts" to accounts.size,
@@ -51,6 +60,8 @@ data class BackupData(
         "budgets" to budgets.size,
         "recurringRules" to recurringRules.size,
         "templates" to bookmarks.size,
+        "savingsGoals" to savingsGoals.size,
+        "shoppingLists" to shoppingLists.size,
     )
 
     /** File names of receipt photos referenced by any entry. */
