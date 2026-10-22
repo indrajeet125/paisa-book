@@ -1,5 +1,14 @@
 package com.example.expensetracker
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -41,6 +50,17 @@ import com.example.expensetracker.ui.split.GroupDetailScreen
 import com.example.expensetracker.ui.split.SettleUpScreen
 import com.example.expensetracker.ui.transaction.EditTransactionScreen
 
+private object ScreenTransitions {
+  private const val DURATION = 300
+  private val slide = tween<IntOffset>(DURATION, easing = FastOutSlowInEasing)
+  private val fade = tween<Float>(DURATION)
+
+  val forward: ContentTransform =
+    (slideInHorizontally(slide) { it } + fadeIn(fade)) togetherWith (slideOutHorizontally(slide) { -it / 4 } + fadeOut(fade))
+  val back: ContentTransform =
+    (slideInHorizontally(slide) { -it / 4 } + fadeIn(fade)) togetherWith (slideOutHorizontally(slide) { it } + fadeOut(fade))
+}
+
 @Composable
 fun MainNavigation() {
   val backStack = rememberNavBackStack(Main)
@@ -74,6 +94,11 @@ fun MainNavigation() {
     NavDisplay(
       backStack = backStack,
       onBack = { backStack.removeLastOrNull() },
+      // Smooth page swaps: a new screen slides in from the right over a slightly receding one;
+      // going back (button or the swipe-back gesture) reverses it.
+      transitionSpec = { ScreenTransitions.forward },
+      popTransitionSpec = { ScreenTransitions.back },
+      predictivePopTransitionSpec = { ScreenTransitions.back },
       entryProvider =
         entryProvider {
           entry<Main> { MainScreen(vm, open) }
