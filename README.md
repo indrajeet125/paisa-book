@@ -60,7 +60,7 @@ The version lives in [version.properties](version.properties) as `MAJOR.MINOR.PA
 `versionCode` is computed as `MAJOR × 10000 + MINOR × 100 + PATCH`, so Android always sees a newer
 number. Every `assembleDebug` / `assembleRelease` also copies the APK to
 `apk/v<version>/ExpenseTracker-v<version>-<debug|release>.apk`, so older builds stay available
-side by side (the `apk/` folder is not committed). Note each version in [CHANGELOG.md](CHANGELOG.md).
+side by side (the `apk/` folder is not committed). Note each version in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Project structure
 
@@ -79,4 +79,6 @@ docs/         architecture, feature inventory, implementation plan
 
 - [docs/architecture.md](docs/architecture.md): data model, migrations, money rules, backup format
 - [docs/feature-inventory.md](docs/feature-inventory.md): features and acceptance criteria
-- [CHANGELOG.md](CHANGELOG.md) · [SECURITY.md](SECURITY.md) · [LICENSE.md](LICENSE.md)
+- [docs/FEATURES.md](docs/FEATURES.md): every feature and its status
+- [docs/release-roadmap.md](docs/release-roadmap.md): milestones and development phases
+- [docs/CHANGELOG.md](docs/CHANGELOG.md) · [docs/SECURITY.md](docs/SECURITY.md) · [LICENSE.md](LICENSE.md)
