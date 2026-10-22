@@ -221,6 +221,19 @@ private fun TransactionForm(
                     }
                     HorizontalDivider()
                     if (type == TransactionType.TRANSFER) {
+                        // Swap From and To (and, between currencies, the two amounts).
+                        val target = toAccountId
+                        TextButton(
+                            onClick = {
+                                if (target != null) {
+                                    toAccountId = accountId
+                                    accountId = target
+                                    if (crossCurrency && toAmount.isNotBlank()) toAmount = amount.also { amount = toAmount }
+                                }
+                            },
+                            enabled = target != null,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        ) { Text("⇅ " + stringResource(R.string.swap_accounts), fontSize = TextSize.body) }
                         TransactionFieldRow(stringResource(R.string.to), toAccount?.name ?: stringResource(R.string.choose), "🏦", accentColor) { picker = "toAccount" }
                         if (crossCurrency) {
                             OutlinedTextField(

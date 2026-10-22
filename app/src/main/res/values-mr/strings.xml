@@ -511,4 +511,5 @@
     <string name="borrow_title">पैसे उसने घ्या</string>
     <string name="loan_note">उसनवारी</string>
     <string name="loan_hint">तुम्ही दिलेले किंवा घेतलेले उसने पैसे नोंदवते. परतफेड (सेटल अप) होईपर्यंत ते मित्राच्या शिलकीत दिसेल.</string>
+    <string name="swap_accounts">अदलाबदल करा</string>
 </resources>

@@ -511,4 +511,5 @@
     <string name="borrow_title">డబ్బు అప్పు తీసుకోండి</string>
     <string name="loan_note">అప్పు</string>
     <string name="loan_hint">మీరు ఇచ్చిన లేదా తీసుకున్న అప్పును నమోదు చేస్తుంది. సెటిల్ అప్‌తో తీర్చే వరకు స్నేహితుడి బ్యాలెన్స్‌లో కనిపిస్తుంది.</string>
+    <string name="swap_accounts">మార్చు</string>
 </resources>
