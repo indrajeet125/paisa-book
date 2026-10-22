@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui.settings
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -57,7 +58,7 @@ fun CategoriesScreen(vm: AppViewModel, onBack: () -> Unit) {
                     }
                 }
                 Text(
-                    stringResource(R.string.categories_hint), fontSize = 12.sp, color = Color.Gray,
+                    stringResource(R.string.categories_hint), fontSize = TextSize.caption, color = Color.Gray,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 LazyColumn(Modifier.weight(1f)) {
@@ -69,9 +70,9 @@ fun CategoriesScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 ColorDot(colorOf(main), size = 16)
-                                Text("${main.icon} ${main.name}", fontSize = 16.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                                Text("${main.icon} ${main.name}", fontSize = TextSize.item, modifier = Modifier.weight(1f).padding(start = 12.dp))
                                 TextButton(onClick = { editing = CategoryEdit.New(kind, main) }) {
-                                    Text("+ " + stringResource(R.string.new_subcategory), fontSize = 12.sp)
+                                    Text("+ " + stringResource(R.string.new_subcategory), fontSize = TextSize.caption)
                                 }
                             }
                         }
@@ -80,7 +81,7 @@ fun CategoriesScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 Modifier.fillMaxWidth().clickable { editing = CategoryEdit.Existing(sub) }
                                     .padding(start = 52.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                             ) {
-                                Text(sub.name, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(sub.name, fontSize = TextSize.body, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                         item(key = "div-${main.id}") { HorizontalDivider() }

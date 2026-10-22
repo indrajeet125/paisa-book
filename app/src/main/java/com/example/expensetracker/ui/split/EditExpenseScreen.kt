@@ -2,6 +2,7 @@
 
 package com.example.expensetracker.ui.split
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -15,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import android.content.Context
 import android.content.res.Resources
@@ -259,6 +262,7 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
             OutlinedTextField(
                 if (itemized) Money.toPlain(total, currency) else amount, { amount = it },
                 label = { Text(stringResource(R.string.amount)) }, singleLine = true, enabled = !itemized, modifier = Modifier.weight(1f),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         }
         FieldRow(stringResource(R.string.date), Dates.format(date, "dd MMM yyyy"), { picker = "date" })
@@ -291,11 +295,11 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
             participants.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(ledger.person(p)?.name.orEmpty(), Modifier.weight(1f))
-                    OutlinedTextField(paidInputs[p].orEmpty(), { paidInputs[p] = it }, singleLine = true, modifier = Modifier.width(140.dp), placeholder = { Text("0") })
+                    OutlinedTextField(paidInputs[p].orEmpty(), { paidInputs[p] = it }, singleLine = true, modifier = Modifier.width(140.dp), placeholder = { Text("0") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),)
                 }
             }
             val paidSum = participants.sumOf { Money.parse(paidInputs[it].orEmpty(), currency) ?: 0L }
-            if (paidSum != total) Text(stringResource(R.string.paid_so_far, Money.format(paidSum, currency), Money.format(total, currency)), fontSize = 12.sp, color = ExpenseColor)
+            if (paidSum != total) Text(stringResource(R.string.paid_so_far, Money.format(paidSum, currency), Money.format(total, currency)), fontSize = TextSize.caption, color = ExpenseColor)
         }
         val selfPays = if (multiplePayers) (paidInputs[selfId].orEmpty().isNotBlank()) else singlePayer == selfId
         if (selfPays) {
@@ -319,11 +323,12 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
                 if (splitType != SplitType.EQUAL && !itemized) {
                     OutlinedTextField(
                         splitInputs[p].orEmpty(), { splitInputs[p] = it }, singleLine = true, modifier = Modifier.width(110.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = if (splitType == SplitType.ADJUSTMENT) KeyboardType.Text else KeyboardType.Decimal),
                         placeholder = { Text(if (splitType == SplitType.SHARES) "1" else "0") },
                         suffix = { if (splitType == SplitType.PERCENT) Text("%") },
                     )
                 }
-                Text(computed[p]?.let { Money.format(it, currency) } ?: "—", Modifier.width(110.dp).padding(start = 8.dp), fontSize = 14.sp)
+                Text(computed[p]?.let { Money.format(it, currency) } ?: "—", Modifier.width(110.dp).padding(start = 8.dp), fontSize = TextSize.body)
             }
         }
         if (itemized) {
@@ -342,7 +347,7 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
                     Money.format(extraMinor ?: 0L, currency),
                     Money.format(total, currency),
                 ),
-                fontSize = 12.sp, color = Color.Gray,
+                fontSize = TextSize.caption, color = Color.Gray,
             )
         }
         if (vm.canScanReceipts) {
@@ -351,13 +356,13 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
             }
         }
         if (preview is SplitResult.Error && total > 0) {
-            Text(splitErrorText(res, preview.error, preview.differenceMinor, currency), color = ExpenseColor, fontSize = 13.sp)
+            Text(splitErrorText(res, preview.error, preview.differenceMinor, currency), color = ExpenseColor, fontSize = TextSize.body)
         }
 
         OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.notes)) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
         ReceiptField(vm, receiptPath) { receiptPath = it }
         if (existing == null) RepeatField(repeat) { repeat = it }
-        errors.forEach { Text(it, color = ExpenseColor, fontSize = 13.sp) }
+        errors.forEach { Text(it, color = ExpenseColor, fontSize = TextSize.body) }
         Button(onClick = ::save, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Text(stringResource(R.string.save)) }
     }
 
@@ -427,6 +432,7 @@ private fun ItemsEditor(
                     )
                     OutlinedTextField(
                         row.amount, { items[index] = row.copy(amount = it) }, label = { Text(currency) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true, modifier = Modifier.width(100.dp).padding(start = 6.dp),
                     )
                     TextButton(onClick = { items.removeAt(index) }) { Text("✕") }

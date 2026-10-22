@@ -1,8 +1,10 @@
 package com.example.expensetracker.ui.transaction
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +54,9 @@ import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Entry
 import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.Reports
+import com.example.expensetracker.domain.report.EntryFilter
+import com.example.expensetracker.domain.report.filteredBy
+import com.example.expensetracker.ui.common.rememberSaveableStringList
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.common.ChoiceDialog
 import com.example.expensetracker.ui.common.Dates
@@ -62,7 +68,9 @@ import com.example.expensetracker.ui.common.TotalsStrip
 import com.example.expensetracker.ui.common.WithLedger
 import com.example.expensetracker.ui.common.balanceColor
 
-private enum class TransView(val label: Int) { DAILY(R.string.daily), CALENDAR(R.string.calendar), MONTHLY(R.string.monthly) }
+private enum class TransView(val label: Int) {
+    DAILY(R.string.daily), CALENDAR(R.string.calendar), WEEKLY(R.string.weekly), MONTHLY(R.string.monthly), SUMMARY(R.string.summary)
+}
 
 @Composable
 fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
@@ -75,13 +83,22 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
     val rates by vm.rates.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
     var showTemplates by remember { mutableStateOf(false) }
+    // Account / category filter, applied to every view; empty lists mean "show everything".
+    val filterAccounts = rememberSaveableStringList { emptyList() }
+    val filterCategories = rememberSaveableStringList { emptyList() }
+    val filter = EntryFilter(filterAccounts.toSet(), filterCategories.toSet())
+    var editingFilter by remember { mutableStateOf(false) }
+    fun setFilter(f: EntryFilter) {
+        filterAccounts.clear(); filterAccounts.addAll(f.accountIds)
+        filterCategories.clear(); filterCategories.addAll(f.categoryIds)
+    }
 
     if (showTemplates) {
         ChoiceDialog(
             stringResource(R.string.templates), bookmarks, { it.name }, { open(EditTransaction(templateId = it.id)) }, { showTemplates = false },
             footer = {
                 if (bookmarks.isEmpty()) {
-                    Text(stringResource(R.string.templates_empty_hint), fontSize = 12.sp, color = Color.Gray)
+                    Text(stringResource(R.string.templates_empty_hint), fontSize = TextSize.caption, color = Color.Gray)
                 }
             },
         )
@@ -92,7 +109,7 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             FloatingActionButton(onClick = { open(EditTransaction()) }, containerColor = ExpenseColor) {
-                Text("+", fontSize = 28.sp, color = Color.White)
+                Text("+", fontSize = TextSize.display, color = Color.White)
             }
         },
     ) { padding ->
@@ -103,40 +120,68 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
                     val step = if (view == TransView.MONTHLY) 12 else 1
                     PeriodNavigator(label, { month = Dates.addMonths(month, -step) }, { month = Dates.addMonths(month, step) })
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { showTemplates = true }) { Text("☆", fontSize = 22.sp) }
-                    TextButton(onClick = { open(Search) }) { Text("🔍", fontSize = 20.sp) }
+                    TextButton(onClick = { showTemplates = true }) { Text("☆", fontSize = TextSize.heading) }
+                    TextButton(onClick = { open(Search) }) { Text("🔍", fontSize = TextSize.title) }
+                    TextButton(onClick = { editingFilter = true }) {
+                        Text(stringResource(R.string.filter), color = if (filter.isActive) ExpenseColor else MaterialTheme.colorScheme.primary)
+                    }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth()) {
                     TransView.entries.forEach { v ->
-                        TextButton(onClick = { scope.launch { pager.animateScrollToPage(v.ordinal) } }) {
+                        TextButton(
+                            onClick = { scope.launch { pager.animateScrollToPage(v.ordinal) } },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp),
+                        ) {
                             Text(
                                 stringResource(v.label),
                                 color = if (v == view) ExpenseColor else Color.Gray,
                                 fontWeight = if (v == view) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = TextSize.body, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
                 }
                 HorizontalDivider()
+                if (filter.isActive) {
+                    Row(
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.filter_on, filter.selectedCount), fontSize = TextSize.body,
+                            modifier = Modifier.weight(1f).clickable { editingFilter = true },
+                        )
+                        TextButton(onClick = { setFilter(EntryFilter()) }) { Text(stringResource(R.string.clear_filter)) }
+                    }
+                }
                 HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
                     Column(Modifier.fillMaxSize()) {
                         when (TransView.entries[page]) {
-                            TransView.DAILY -> DailyView(ledger, month, currency, rates, open)
-                            TransView.CALENDAR -> CalendarView(ledger, month, currency, rates, open)
-                            TransView.MONTHLY -> MonthlyView(ledger, month, currency, rates) {
+                            TransView.DAILY -> DailyView(ledger, month, filter, currency, rates, open)
+                            TransView.CALENDAR -> CalendarView(ledger, month, filter, currency, rates, open)
+                            TransView.WEEKLY -> WeeklyView(ledger, month, filter, currency, rates)
+                            TransView.MONTHLY -> MonthlyView(ledger, month, filter, currency, rates) {
                                 month = it
                                 scope.launch { pager.animateScrollToPage(TransView.DAILY.ordinal) }
                             }
+                            TransView.SUMMARY -> SummaryView(vm, ledger, month, filter, currency, rates)
                         }
                     }
+                }
+                if (editingFilter) {
+                    FilterDialog(ledger, filter, onApply = ::setFilter, onDismiss = { editingFilter = false })
                 }
             }
         }
     }
 }
 
+private fun monthEntries(ledger: Ledger, month: Long, filter: EntryFilter) =
+    Reports.entries(ledger, month, Dates.addMonths(month, 1)).filteredBy(ledger, filter)
+
 @Composable
-private fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<ExchangeRate>) {
+internal fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<ExchangeRate>) {
     val totals = Reports.totals(entries, currency, rates)
     TotalsStrip(
         listOf(
@@ -148,14 +193,14 @@ private fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<Exc
     if (totals.unconverted > 0) {
         Text(
             stringResource(R.string.unconverted_hint, totals.unconverted),
-            fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
     }
 }
 
 @Composable
-private fun DailyView(ledger: Ledger, month: Long, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit) {
-    val entries = remember(ledger, month) { Reports.entries(ledger, month, Dates.addMonths(month, 1)) }
+private fun DailyView(ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit) {
+    val entries = remember(ledger, month, filter) { monthEntries(ledger, month, filter) }
     PeriodTotals(entries, currency, rates)
     if (entries.isEmpty()) {
         EmptyState(stringResource(R.string.no_entries_month), stringResource(R.string.no_entries_month_hint))
@@ -184,27 +229,27 @@ private fun DayHeader(day: Long, entries: List<Entry>, currency: String, rates: 
     Column {
         HorizontalDivider(thickness = 6.dp, color = MaterialTheme.colorScheme.surfaceVariant)
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Dates.format(day, "dd"), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(Dates.format(day, "dd"), fontSize = TextSize.heading, fontWeight = FontWeight.Bold)
             Text(
                 Dates.format(day, "EEE"),
                 color = Color.White,
-                fontSize = 12.sp,
+                fontSize = TextSize.caption,
                 modifier = Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(4.dp)).background(badge)
                     .padding(horizontal = 5.dp, vertical = 1.dp),
             )
-            Text(Dates.format(day, "MM.yyyy"), fontSize = 12.sp, color = Color.Gray)
+            Text(Dates.format(day, "MM.yyyy"), fontSize = TextSize.caption, color = Color.Gray)
             Spacer(Modifier.weight(1f))
-            Text(Money.format(totals.incomeMinor, currency), color = IncomeColor, fontSize = 13.sp)
+            Text(Money.format(totals.incomeMinor, currency), color = IncomeColor, fontSize = TextSize.body)
             Spacer(Modifier.width(12.dp))
-            Text(Money.format(totals.expenseMinor, currency), color = ExpenseColor, fontSize = 13.sp)
+            Text(Money.format(totals.expenseMinor, currency), color = ExpenseColor, fontSize = TextSize.body)
         }
         HorizontalDivider()
     }
 }
 
 @Composable
-private fun CalendarView(ledger: Ledger, month: Long, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit) {
-    val entries = remember(ledger, month) { Reports.entries(ledger, month, Dates.addMonths(month, 1)) }
+private fun CalendarView(ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit) {
+    val entries = remember(ledger, month, filter) { monthEntries(ledger, month, filter) }
     var selectedDay by remember(month) { mutableStateOf<Long?>(null) }
     PeriodTotals(entries, currency, rates)
     val byDay = remember(entries) { entries.groupBy { Dates.dayOfMonth(it.date) } }
@@ -215,7 +260,7 @@ private fun CalendarView(ledger: Ledger, month: Long, currency: String, rates: L
         item {
             Row(Modifier.fillMaxWidth()) {
                 java.text.DateFormatSymbols.getInstance().shortWeekdays.drop(1).take(7).forEach {
-                    Text(it, Modifier.weight(1f).padding(4.dp), fontSize = 12.sp, color = Color.Gray)
+                    Text(it, Modifier.weight(1f).padding(4.dp), fontSize = TextSize.caption, color = Color.Gray)
                 }
             }
         }
@@ -237,12 +282,12 @@ private fun CalendarView(ledger: Ledger, month: Long, currency: String, rates: L
                     ) {
                         if (day != 0) {
                             Column(Modifier.padding(3.dp)) {
-                                Text("$day", fontSize = 12.sp)
+                                Text("$day", fontSize = TextSize.caption)
                                 if (totals != null && totals.incomeMinor > 0) {
-                                    Text(Money.format(totals.incomeMinor, currency, false), fontSize = 9.sp, color = IncomeColor, maxLines = 1)
+                                    Text(Money.format(totals.incomeMinor, currency, false), fontSize = TextSize.tiny, color = IncomeColor, maxLines = 1)
                                 }
                                 if (totals != null && totals.expenseMinor > 0) {
-                                    Text(Money.format(totals.expenseMinor, currency, false), fontSize = 9.sp, color = ExpenseColor, maxLines = 1)
+                                    Text(Money.format(totals.expenseMinor, currency, false), fontSize = TextSize.tiny, color = ExpenseColor, maxLines = 1)
                                 }
                             }
                         }
@@ -259,9 +304,9 @@ private fun CalendarView(ledger: Ledger, month: Long, currency: String, rates: L
 }
 
 @Composable
-private fun MonthlyView(ledger: Ledger, month: Long, currency: String, rates: List<ExchangeRate>, onOpenMonth: (Long) -> Unit) {
+private fun MonthlyView(ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, onOpenMonth: (Long) -> Unit) {
     val year = Dates.yearStart(month)
-    val yearEntries = remember(ledger, year) { Reports.entries(ledger, year, Dates.addYears(year, 1)) }
+    val yearEntries = remember(ledger, year, filter) { Reports.entries(ledger, year, Dates.addYears(year, 1)).filteredBy(ledger, filter) }
     PeriodTotals(yearEntries, currency, rates)
     LazyColumn(Modifier.fillMaxSize()) {
         items((0 until 12).map { Dates.addMonths(year, it) }) { m ->
@@ -270,10 +315,10 @@ private fun MonthlyView(ledger: Ledger, month: Long, currency: String, rates: Li
                 Modifier.fillMaxWidth().clickable { onOpenMonth(m) }.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(Dates.format(m, "MMM"), fontSize = 16.sp, modifier = Modifier.width(60.dp))
-                Text(Money.format(totals.incomeMinor, currency), color = IncomeColor, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(Money.format(totals.expenseMinor, currency), color = ExpenseColor, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                Text(Money.format(totals.netMinor, currency), color = balanceColor(totals.netMinor), fontSize = 13.sp)
+                Text(Dates.format(m, "MMM"), fontSize = TextSize.item, modifier = Modifier.width(60.dp))
+                Text(Money.format(totals.incomeMinor, currency), color = IncomeColor, fontSize = TextSize.body, modifier = Modifier.weight(1f))
+                Text(Money.format(totals.expenseMinor, currency), color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.weight(1f))
+                Text(Money.format(totals.netMinor, currency), color = balanceColor(totals.netMinor), fontSize = TextSize.body)
             }
             HorizontalDivider()
         }

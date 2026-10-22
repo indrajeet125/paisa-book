@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.expensetracker.AppContainer
 import com.example.expensetracker.R
+import com.example.expensetracker.theme.ColorTheme
+import com.example.expensetracker.theme.TextScale
+import com.example.expensetracker.theme.ThemeMode
 import com.example.expensetracker.data.backup.BackupException
 import com.example.expensetracker.data.backup.ImportMode
 import com.example.expensetracker.data.backup.PasswordRequiredException
@@ -84,6 +87,9 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     val pinEnabled: StateFlow<Boolean> = c.settings.pinEnabled
     val biometricEnabled: StateFlow<Boolean> = c.settings.biometricEnabled
     val remindersEnabled: StateFlow<Boolean> = c.settings.remindersEnabled
+    val themeMode = c.settings.themeMode
+    val colorTheme = c.settings.colorTheme
+    val textScale = c.settings.textScale
     val locked: StateFlow<Boolean> = c.lock.locked
 
     val budgets: StateFlow<List<Budget>> = c.budgets.observeBudgets().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -259,6 +265,9 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     // --- Settings, language, lock, reminders ---
     fun setMainCurrency(code: String) = c.settings.setMainCurrency(code)
     fun setLanguage(language: AppLanguage) = c.settings.setLanguage(language)
+    fun setThemeMode(mode: ThemeMode) = c.settings.setThemeMode(mode)
+    fun setColorTheme(theme: ColorTheme) = c.settings.setColorTheme(theme)
+    fun setTextScale(scale: TextScale) = c.settings.setTextScale(scale)
     fun setRate(from: String, to: String, rate: String) = act { c.settings.setRate(from, to, rate) }
     fun removeRate(from: String, to: String) = c.settings.removeRate(from, to)
     fun setPin(pin: String) = act({ message(text(R.string.msg_pin_on)) }) { c.settings.setPin(pin) }

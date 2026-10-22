@@ -2,6 +2,7 @@
 
 package com.example.expensetracker.ui.split
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -39,6 +42,7 @@ import com.example.expensetracker.ExpenseDetail
 import com.example.expensetracker.FriendDetail
 import com.example.expensetracker.GroupDetail
 import com.example.expensetracker.SettleUp
+import com.example.expensetracker.LoanKind
 import com.example.expensetracker.domain.balance.BalanceEngine
 import com.example.expensetracker.domain.model.FriendGroup
 import com.example.expensetracker.domain.model.Person
@@ -79,7 +83,7 @@ fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modi
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             FloatingActionButton(onClick = { open(EditExpense()) }, containerColor = ExpenseColor) {
-                Text("+", fontSize = 28.sp, color = Color.White)
+                Text("+", fontSize = TextSize.display, color = Color.White)
             }
         },
     ) { padding ->
@@ -89,7 +93,7 @@ fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modi
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stringResource(R.string.split), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                        stringResource(R.string.split), fontSize = TextSize.title, fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     )
                     Spacer(Modifier.weight(1f))
@@ -121,7 +125,7 @@ fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modi
                                 item {
                                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                         Text(stringResource(R.string.chart_friend_balances), fontWeight = FontWeight.Bold)
-                                        Text(stringResource(R.string.chart_friend_balances_hint), fontSize = 12.sp, color = Color.Gray)
+                                        Text(stringResource(R.string.chart_friend_balances_hint), fontSize = TextSize.caption, color = Color.Gray)
                                         Spacer(Modifier.height(8.dp))
                                         DivergingBarChart(
                                             chartItems, positive = ChartColors.income(), negative = ChartColors.expense(),
@@ -144,7 +148,7 @@ fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modi
                             item {
                                 Text(
                                     stringResource(R.string.local_only_hint),
-                                    fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp),
+                                    fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp),
                                 )
                             }
                         } else {
@@ -184,8 +188,8 @@ private fun SplitTotals(overall: Map<String, Pair<Long, Long>>, mainCurrency: St
     // Balances in other currencies are not converted; list them under the strip.
     overall.filterKeys { it != mainCurrency }.forEach { (currency, owedOwe) ->
         val (o, w) = owedOwe
-        if (o > 0) Text(stringResource(R.string.you_are_owed, Money.format(o, currency)), color = IncomeColor, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
-        if (w > 0) Text(stringResource(R.string.you_owe, Money.format(w, currency)), color = ExpenseColor, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+        if (o > 0) Text(stringResource(R.string.you_are_owed, Money.format(o, currency)), color = IncomeColor, fontSize = TextSize.body, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+        if (w > 0) Text(stringResource(R.string.you_owe, Money.format(w, currency)), color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
     }
 }
 
@@ -212,19 +216,19 @@ private fun BalanceRow(title: String, subtitle: String, balances: Map<String, Lo
             Text(title.trim().take(1).uppercase(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle.isNotBlank()) Text(subtitle, fontSize = 12.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, fontSize = TextSize.item, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotBlank()) Text(subtitle, fontSize = TextSize.caption, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(horizontalAlignment = Alignment.End) {
             if (open.isEmpty()) {
-                Text(stringResource(R.string.settled_up), fontSize = 13.sp, color = Color.Gray)
+                Text(stringResource(R.string.settled_up), fontSize = TextSize.body, color = Color.Gray)
             } else {
                 open.forEach { (currency, amount) ->
                     Text(
                         stringResource(if (amount > 0) R.string.owed_to_you else R.string.you_owe_label),
-                        fontSize = 11.sp, color = Color.Gray,
+                        fontSize = TextSize.caption, color = Color.Gray,
                     )
-                    Text(Money.format(kotlin.math.abs(amount), currency), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = balanceColor(amount))
+                    Text(Money.format(kotlin.math.abs(amount), currency), fontSize = TextSize.body, fontWeight = FontWeight.Medium, color = balanceColor(amount))
                 }
             }
         }
@@ -295,13 +299,13 @@ fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onB
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                 item {
                     Column(Modifier.padding(16.dp)) {
-                        Text(friend.name, fontSize = 24.sp)
-                        listOfNotNull(friend.phone, friend.email).forEach { Text(it, color = Color.Gray, fontSize = 13.sp) }
+                        Text(friend.name, fontSize = TextSize.heading)
+                        listOfNotNull(friend.phone, friend.email).forEach { Text(it, color = Color.Gray, fontSize = TextSize.body) }
                         Spacer(Modifier.height(8.dp))
-                        if (balances.isEmpty()) Text(stringResource(R.string.settled_up), fontSize = 18.sp, color = Color.Gray)
+                        if (balances.isEmpty()) Text(stringResource(R.string.settled_up), fontSize = TextSize.title, color = Color.Gray)
                         balances.forEach { (cur, amount) ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(balanceText(res, friend.name, amount, cur), color = balanceColor(amount), fontSize = 18.sp, modifier = Modifier.weight(1f))
+                                Text(balanceText(res, friend.name, amount, cur), color = balanceColor(amount), fontSize = TextSize.title, modifier = Modifier.weight(1f))
                                 OutlinedButton(onClick = {
                                     open(
                                         if (amount > 0) SettleUp(fromId = id, toId = ledger.selfId, amountMinor = amount, currency = cur)
@@ -309,6 +313,11 @@ fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onB
                                     )
                                 }) { Text(stringResource(R.string.settle_up)) }
                             }
+                        }
+                        // A loan is a payment with no expense behind it: lending makes the friend owe you.
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { open(SettleUp(fromId = ledger.selfId, toId = id, loan = LoanKind.LEND)) }) { Text("↗ " + stringResource(R.string.lend)) }
+                            OutlinedButton(onClick = { open(SettleUp(fromId = id, toId = ledger.selfId, loan = LoanKind.BORROW)) }) { Text("↙ " + stringResource(R.string.borrow)) }
                         }
                     }
                     HorizontalDivider()
@@ -356,8 +365,8 @@ fun GroupDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onBa
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                 item {
                     Column(Modifier.padding(16.dp)) {
-                        Text(group.name, fontSize = 24.sp)
-                        Text(group.memberIds.mapNotNull { ledger.person(it)?.name }.joinToString(", "), color = Color.Gray, fontSize = 13.sp)
+                        Text(group.name, fontSize = TextSize.heading)
+                        Text(group.memberIds.mapNotNull { ledger.person(it)?.name }.joinToString(", "), color = Color.Gray, fontSize = TextSize.body)
                     }
                     SectionTitle(stringResource(R.string.balances))
                 }
@@ -463,7 +472,7 @@ private fun GroupForm(vm: AppViewModel, ledger: Ledger, existing: FriendGroup?, 
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.simplify_debts))
-                Text(stringResource(R.string.simplify_debts_hint), fontSize = 12.sp, color = Color.Gray)
+                Text(stringResource(R.string.simplify_debts_hint), fontSize = TextSize.caption, color = Color.Gray)
             }
             Switch(simplify, { simplify = it })
         }
@@ -474,7 +483,7 @@ private fun GroupForm(vm: AppViewModel, ledger: Ledger, existing: FriendGroup?, 
             }
         }
         Text(stringResource(R.string.members), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-        Text(stringResource(R.string.always_member), fontSize = 12.sp, color = Color.Gray)
+        Text(stringResource(R.string.always_member), fontSize = TextSize.caption, color = Color.Gray)
         ledger.people.filter { !it.isSelf && (!it.archived || it.id in members) }.forEach { person ->
             Row(
                 Modifier.fillMaxWidth().clickable { if (person.id in members) members.remove(person.id) else members.add(person.id) },
@@ -522,7 +531,7 @@ fun ExpenseDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, on
                 return@WithLedger
             }
             Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Text(e.description, fontSize = 24.sp)
+                Text(e.description, fontSize = TextSize.heading)
                 MoneyText(e.totalMinor, e.currency, fontSize = 28, bold = true)
                 Text(
                     listOfNotNull(
@@ -532,7 +541,7 @@ fun ExpenseDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, on
                     ).joinToString(" · "),
                     color = Color.Gray,
                 )
-                Text(stringResource(R.string.split_label, splitTypeLabel(res, e.splitType)), color = Color.Gray, fontSize = 13.sp)
+                Text(stringResource(R.string.split_label, splitTypeLabel(res, e.splitType)), color = Color.Gray, fontSize = TextSize.body)
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.paid_by), fontWeight = FontWeight.Bold)
                 e.payers.forEach { p ->
@@ -584,7 +593,7 @@ fun ExpenseDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, on
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "Added ${Dates.format(e.createdAt, "dd MMM yyyy HH:mm")} · last changed ${Dates.format(e.updatedAt, "dd MMM yyyy HH:mm")}",
-                    fontSize = 12.sp, color = Color.Gray,
+                    fontSize = TextSize.caption, color = Color.Gray,
                 )
             }
         }
@@ -604,14 +613,14 @@ private fun CommentsSection(vm: AppViewModel, expenseId: String) {
     var text by remember { mutableStateOf("") }
     Spacer(Modifier.height(12.dp))
     Text(stringResource(R.string.comments), fontWeight = FontWeight.Bold)
-    if (comments.isEmpty()) Text(stringResource(R.string.no_comments), color = Color.Gray, fontSize = 13.sp)
+    if (comments.isEmpty()) Text(stringResource(R.string.no_comments), color = Color.Gray, fontSize = TextSize.body)
     comments.forEach { c ->
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(c.text)
-                Text(Dates.format(c.createdAt, "dd MMM yyyy HH:mm"), fontSize = 11.sp, color = Color.Gray)
+                Text(Dates.format(c.createdAt, "dd MMM yyyy HH:mm"), fontSize = TextSize.caption, color = Color.Gray)
             }
-            TextButton(onClick = { vm.deleteComment(c.id) }) { Text(stringResource(R.string.delete), color = ExpenseColor, fontSize = 12.sp) }
+            TextButton(onClick = { vm.deleteComment(c.id) }) { Text(stringResource(R.string.delete), color = ExpenseColor, fontSize = TextSize.caption) }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -627,7 +636,12 @@ private fun CommentsSection(vm: AppViewModel, expenseId: String) {
 @Composable
 fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
     val res = LocalResources.current
-    Scaffold(topBar = { BackTopBar(stringResource(R.string.settle_up), onBack) }) { padding ->
+    val title = when (key.loan) {
+        null -> R.string.settle_up
+        LoanKind.LEND -> R.string.lend_title
+        LoanKind.BORROW -> R.string.borrow_title
+    }
+    Scaffold(topBar = { BackTopBar(stringResource(title), onBack) }) { padding ->
         WithLedger(vm, Modifier.padding(padding)) { ledger ->
             val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
             var from by rememberSaveable { mutableStateOf(key.fromId ?: ledger.selfId) }
@@ -636,7 +650,8 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
             var amount by rememberSaveable { mutableStateOf(if (key.amountMinor > 0) Money.toPlain(key.amountMinor, currency) else "") }
             var accountId by rememberSaveable { mutableStateOf<String?>(null) }
             var date by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
-            var note by rememberSaveable { mutableStateOf("") }
+            val loanNote = stringResource(R.string.loan_note)
+            var note by rememberSaveable { mutableStateOf(if (key.loan != null) loanNote else "") }
             var picker by remember { mutableStateOf<String?>(null) }
             var error by remember { mutableStateOf<String?>(null) }
             val involvesSelf = from == ledger.selfId || to == ledger.selfId
@@ -644,11 +659,12 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
 
             Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 ledger.group(key.groupId)?.let { Text(stringResource(R.string.in_group_x, it.name), color = Color.Gray) }
+                if (key.loan != null) Text(stringResource(R.string.loan_hint), fontSize = TextSize.caption, color = Color.Gray)
                 FieldRow(stringResource(R.string.paid_by), ledger.person(from)?.name ?: stringResource(R.string.choose), { picker = "from" })
                 FieldRow(stringResource(R.string.paid_to), ledger.person(to)?.name ?: stringResource(R.string.choose), { picker = "to" })
                 FieldRow(stringResource(R.string.currency), currency, { picker = "currency" })
-                OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                if (key.amountMinor > 0) Text(stringResource(R.string.full_balance_hint, Money.format(key.amountMinor, key.currency ?: currency)), fontSize = 12.sp, color = Color.Gray)
+                OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),)
+                if (key.amountMinor > 0) Text(stringResource(R.string.full_balance_hint, Money.format(key.amountMinor, key.currency ?: currency)), fontSize = TextSize.caption, color = Color.Gray)
                 if (involvesSelf) {
                     FieldRow(
                         stringResource(if (from == ledger.selfId) R.string.from_your_account else R.string.into_your_account),

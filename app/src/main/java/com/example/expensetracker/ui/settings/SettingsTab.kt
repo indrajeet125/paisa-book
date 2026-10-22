@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui.settings
 
+import com.example.expensetracker.theme.TextSize
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -27,6 +28,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.R
+import com.example.expensetracker.theme.ThemeMode
+import com.example.expensetracker.theme.TextScale
+import com.example.expensetracker.theme.ColorTheme
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
 import com.example.expensetracker.ManageCategories
 import com.example.expensetracker.RecurringAndTemplates
 import com.example.expensetracker.data.backup.ImportMode
@@ -62,6 +72,10 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     val biometricEnabled by vm.biometricEnabled.collectAsStateWithLifecycle()
     val remindersEnabled by vm.remindersEnabled.collectAsStateWithLifecycle()
     val importState by vm.importState.collectAsStateWithLifecycle()
+    val themeMode by vm.themeMode.collectAsStateWithLifecycle()
+    val colorTheme by vm.colorTheme.collectAsStateWithLifecycle()
+    val textScale by vm.textScale.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf<String?>(null) }
     var pickCurrency by remember { mutableStateOf(false) }
     var pickLanguage by remember { mutableStateOf(false) }
     var addRate by remember { mutableStateOf(false) }
@@ -88,84 +102,130 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
 
     fun languageName(l: AppLanguage) = if (l == AppLanguage.SYSTEM) resources.getString(R.string.language_system) else l.displayName
 
+    fun themeName(m: ThemeMode) = resources.getString(
+        when (m) { ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark }
+    )
+    fun colorName(t: ColorTheme) = resources.getString(
+        when (t) {
+            ColorTheme.CLASSIC -> R.string.color_classic; ColorTheme.OCEAN -> R.string.color_ocean; ColorTheme.FOREST -> R.string.color_forest
+            ColorTheme.SUNSET -> R.string.color_sunset; ColorTheme.BERRY -> R.string.color_berry
+        }
+    )
+    fun textSizeName(s: TextScale) = resources.getString(
+        when (s) {
+            TextScale.SMALL -> R.string.text_small; TextScale.DEFAULT -> R.string.text_default
+            TextScale.LARGE -> R.string.text_large; TextScale.EXTRA_LARGE -> R.string.text_extra_large
+        }
+    )
+    fun onOff(on: Boolean) = resources.getString(if (on) R.string.state_on else R.string.state_off)
+
+    // One section open at a time keeps the screen short; the open one survives rotation.
+    var openSection by rememberSaveable { mutableStateOf<String?>(null) }
+    @Composable
+    fun Section(id: String, title: String, summary: String, content: @Composable ColumnScope.() -> Unit) =
+        CollapsibleSection(title, summary, openSection == id, { openSection = if (openSection == id) null else id }, content)
+
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text(stringResource(R.string.tab_more), fontSize = 22.sp)
+        Text(stringResource(R.string.tab_more), fontSize = TextSize.heading, modifier = Modifier.padding(bottom = 8.dp))
 
-        Section(stringResource(R.string.general))
-        FieldRow(stringResource(R.string.language), languageName(language), { pickLanguage = true })
-        FieldRow(stringResource(R.string.main_currency), "$currency (${Currencies.symbol(currency)})", { pickCurrency = true })
-        Text(stringResource(R.string.main_currency_hint), fontSize = 12.sp, color = Color.Gray)
-        FieldRow(stringResource(R.string.categories), "", { open(ManageCategories) })
-        FieldRow(stringResource(R.string.recurring_and_templates), "", { open(RecurringAndTemplates) })
+        Section("general", stringResource(R.string.general), "${languageName(language)} · $currency") {
+            FieldRow(stringResource(R.string.language), languageName(language), { pickLanguage = true })
+            FieldRow(stringResource(R.string.main_currency), "$currency (${Currencies.symbol(currency)})", { pickCurrency = true })
+            Text(stringResource(R.string.main_currency_hint), fontSize = TextSize.caption, color = Color.Gray)
+            FieldRow(stringResource(R.string.categories), "", { open(ManageCategories) })
+            FieldRow(stringResource(R.string.recurring_and_templates), "", { open(RecurringAndTemplates) })
+        }
 
-        Section(stringResource(R.string.manual_rates))
-        Text(stringResource(R.string.manual_rates_hint), fontSize = 12.sp, color = Color.Gray)
-        if (rates.isEmpty()) Text(stringResource(R.string.no_rates), color = Color.Gray, modifier = Modifier.padding(vertical = 8.dp))
-        rates.forEach { r ->
+        Section("appearance", stringResource(R.string.appearance), "${themeName(themeMode)} · ${colorName(colorTheme)} · ${textSizeName(textScale)}") {
+            FieldRow(stringResource(R.string.theme), themeName(themeMode), { picking = "theme" })
+            FieldRow(stringResource(R.string.color_theme), colorName(colorTheme), { picking = "color" })
+            FieldRow(stringResource(R.string.text_size), textSizeName(textScale), { picking = "text" })
+        }
+
+        Section("rates", stringResource(R.string.manual_rates), stringResource(R.string.summary_rates, rates.size)) {
+            Text(stringResource(R.string.manual_rates_hint), fontSize = TextSize.caption, color = Color.Gray)
+            if (rates.isEmpty()) Text(stringResource(R.string.no_rates), color = Color.Gray, modifier = Modifier.padding(vertical = 8.dp))
+            rates.forEach { r ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("1 ${r.from} = ${r.rate} ${r.to}")
+                        Text(stringResource(R.string.manual_rate_entered, Dates.format(r.enteredAt, "dd MMM yyyy")), fontSize = TextSize.caption, color = Color.Gray)
+                    }
+                    TextButton(onClick = { vm.removeRate(r.from, r.to) }) { Text(stringResource(R.string.remove), color = ExpenseColor) }
+                }
+            }
+            TextButton(onClick = { addRate = true }) { Text("+ " + stringResource(R.string.add_rate)) }
+        }
+
+        val biometricAvailable = pinEnabled && BiometricUnlock.isAvailable(context)
+        val securitySummary = listOfNotNull(
+            stringResource(R.string.summary_pin, onOff(pinEnabled)),
+            if (biometricAvailable) stringResource(R.string.summary_fingerprint, onOff(biometricEnabled)) else null,
+            stringResource(R.string.summary_reminder, onOff(remindersEnabled)),
+        ).joinToString(" · ")
+        Section("security", stringResource(R.string.security_reminders), securitySummary) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("1 ${r.from} = ${r.rate} ${r.to}")
-                    Text(stringResource(R.string.manual_rate_entered, Dates.format(r.enteredAt, "dd MMM yyyy")), fontSize = 12.sp, color = Color.Gray)
+                    Text(stringResource(R.string.pin_lock))
+                    Text(stringResource(R.string.pin_lock_hint), fontSize = TextSize.caption, color = Color.Gray)
                 }
-                TextButton(onClick = { vm.removeRate(r.from, r.to) }) { Text(stringResource(R.string.remove), color = ExpenseColor) }
+                Switch(pinEnabled, { on -> if (on) { settingPin = true } else { vm.clearPin() } })
             }
-        }
-        TextButton(onClick = { addRate = true }) { Text("+ " + stringResource(R.string.add_rate)) }
-
-        Section(stringResource(R.string.security_reminders))
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.pin_lock))
-                Text(stringResource(R.string.pin_lock_hint), fontSize = 12.sp, color = Color.Gray)
+            if (pinEnabled) TextButton(onClick = { settingPin = true }) { Text(stringResource(R.string.change_pin)) }
+            if (biometricAvailable) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.biometric_unlock))
+                        Text(stringResource(R.string.biometric_unlock_hint), fontSize = TextSize.caption, color = Color.Gray)
+                    }
+                    Switch(biometricEnabled, vm::setBiometricEnabled)
+                }
             }
-            Switch(pinEnabled, { on -> if (on) { settingPin = true } else { vm.clearPin() } })
-        }
-        if (pinEnabled) TextButton(onClick = { settingPin = true }) { Text(stringResource(R.string.change_pin)) }
-        if (pinEnabled && BiometricUnlock.isAvailable(context)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.biometric_unlock))
-                    Text(stringResource(R.string.biometric_unlock_hint), fontSize = 12.sp, color = Color.Gray)
+                    Text(stringResource(R.string.weekly_reminder))
+                    Text(stringResource(R.string.weekly_reminder_hint), fontSize = TextSize.caption, color = Color.Gray)
                 }
-                Switch(biometricEnabled, vm::setBiometricEnabled)
+                Switch(remindersEnabled, { on ->
+                    if (on && Build.VERSION.SDK_INT >= 33) {
+                        notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        vm.setRemindersEnabled(on)
+                    }
+                })
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.weekly_reminder))
-                Text(stringResource(R.string.weekly_reminder_hint), fontSize = 12.sp, color = Color.Gray)
+
+        Section("backup", stringResource(R.string.backup_section), stringResource(R.string.summary_backup)) {
+            Text(stringResource(R.string.backup_hint), fontSize = TextSize.caption, color = Color.Gray)
+            Button(onClick = { askExportPassword = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(stringResource(R.string.export_backup))
             }
-            Switch(remindersEnabled, { on ->
-                if (on && Build.VERSION.SDK_INT >= 33) {
-                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    vm.setRemindersEnabled(on)
-                }
-            })
+            OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.import_backup))
+            }
+            OutlinedButton(
+                onClick = {
+                    safetyCopies = vm.safetyCopies()
+                    showSafetyCopies = true
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.restore_safety_copy)) }
+            OutlinedButton(onClick = { csvLauncher.launch("money-history.csv") }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.export_csv))
+            }
         }
 
-        Section(stringResource(R.string.backup_section))
-        Text(stringResource(R.string.backup_hint), fontSize = 12.sp, color = Color.Gray)
-        Button(onClick = { askExportPassword = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(stringResource(R.string.export_backup))
+        Section("privacy", stringResource(R.string.privacy), stringResource(R.string.summary_privacy)) {
+            Text(stringResource(R.string.privacy_text), fontSize = TextSize.caption, color = Color.Gray)
         }
-        OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.import_backup))
-        }
-        OutlinedButton(
-            onClick = {
-                safetyCopies = vm.safetyCopies()
-                showSafetyCopies = true
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.restore_safety_copy)) }
-        OutlinedButton(onClick = { csvLauncher.launch("money-history.csv") }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.export_csv))
-        }
-
-        Section(stringResource(R.string.privacy))
-        Text(stringResource(R.string.privacy_text), fontSize = 12.sp, color = Color.Gray)
         Spacer(Modifier.height(32.dp))
+    }
+
+    when (picking) {
+        "theme" -> ChoiceDialog(stringResource(R.string.theme), ThemeMode.entries, ::themeName, vm::setThemeMode, { picking = null })
+        "color" -> ChoiceDialog(stringResource(R.string.color_theme), ColorTheme.entries, ::colorName, vm::setColorTheme, { picking = null })
+        "text" -> ChoiceDialog(stringResource(R.string.text_size), TextScale.entries, ::textSizeName, vm::setTextScale, { picking = null })
     }
 
     if (pickLanguage) {
@@ -212,10 +272,28 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     ImportDialogs(vm, importState)
 }
 
+/** A card whose header shows [title] and a one-line [summary]; tapping it shows or hides [content]. */
 @Composable
-private fun Section(title: String) {
-    Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 24.dp, bottom = 4.dp))
-    HorizontalDivider()
+private fun CollapsibleSection(title: String, summary: String, expanded: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val state = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
+    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onToggle).semantics { stateDescription = state }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                if (!expanded) Text(summary, fontSize = TextSize.caption, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(if (expanded) "▾" else "▸", fontSize = TextSize.title, color = Color.Gray)
+        }
+        AnimatedVisibility(expanded) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                HorizontalDivider(Modifier.padding(bottom = 4.dp))
+                content()
+            }
+        }
+    }
 }
 
 @Composable
@@ -231,7 +309,7 @@ private fun RateDialog(mainCurrency: String, onSave: (String, String, String) ->
             Column {
                 FieldRow(stringResource(R.string.from), from, { picking = "from" })
                 FieldRow(stringResource(R.string.to), to, { picking = "to" })
-                OutlinedTextField(rate, { rate = it }, label = { Text("1 $from = ? $to") }, singleLine = true)
+                OutlinedTextField(rate, { rate = it }, label = { Text("1 $from = ? $to") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),)
             }
         },
         confirmButton = {
@@ -257,7 +335,7 @@ private fun PinSetupDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.set_pin)) },
         text = {
             Column {
-                Text(stringResource(R.string.set_pin_hint), fontSize = 12.sp, color = Color.Gray)
+                Text(stringResource(R.string.set_pin_hint), fontSize = TextSize.caption, color = Color.Gray)
                 OutlinedTextField(
                     pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text(stringResource(R.string.pin)) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
@@ -295,7 +373,7 @@ private fun PasswordDialog(
         title = { Text(title) },
         text = {
             Column {
-                Text(hint, fontSize = 12.sp, color = Color.Gray)
+                Text(hint, fontSize = TextSize.caption, color = Color.Gray)
                 error?.let { Text(it, color = ExpenseColor) }
                 OutlinedTextField(
                     password, { password = it }, label = { Text(stringResource(R.string.password_min)) }, singleLine = true,
@@ -354,13 +432,13 @@ private fun ImportDialogs(vm: AppViewModel, state: ImportState) {
                         Text(
                             stringResource(R.string.app_data_version, m.appVersion, m.schemaVersion) +
                                 if (m.encrypted) " · " + stringResource(R.string.password_protected) else "",
-                            fontSize = 12.sp, color = Color.Gray,
+                            fontSize = TextSize.caption, color = Color.Gray,
                         )
                         Spacer(Modifier.height(8.dp))
                         m.counts.forEach { (name, count) -> Text("$count ${countLabel(name)}") }
                         if (m.receiptCount > 0) Text("${m.receiptCount} ${stringResource(R.string.count_receipts)}")
                         Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.import_modes_hint), fontSize = 12.sp, color = Color.Gray)
+                        Text(stringResource(R.string.import_modes_hint), fontSize = TextSize.caption, color = Color.Gray)
                     }
                 },
                 confirmButton = {

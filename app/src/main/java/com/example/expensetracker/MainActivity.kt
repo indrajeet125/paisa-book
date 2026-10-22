@@ -8,7 +8,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.theme.ExpenseTrackerTheme
 import com.example.expensetracker.utils.LocaleUtils
 
@@ -23,8 +25,14 @@ class MainActivity : FragmentActivity() {
     super.onCreate(savedInstanceState)
 
     enableEdgeToEdge()
+    val settings = (application as ExpenseTrackerApp).container.settings
     setContent {
-      ExpenseTrackerTheme { Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() } }
+      val themeMode by settings.themeMode.collectAsStateWithLifecycle()
+      val colorTheme by settings.colorTheme.collectAsStateWithLifecycle()
+      val textScale by settings.textScale.collectAsStateWithLifecycle()
+      ExpenseTrackerTheme(themeMode, colorTheme, textScale) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() }
+      }
     }
   }
 }

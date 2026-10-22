@@ -41,6 +41,9 @@ object Dates {
     /** 1 = Sunday … 7 = Saturday. */
     fun dayOfWeek(millis: Long) = cal(millis).get(Calendar.DAY_OF_WEEK)
 
+    /** Start of the Sunday-to-Saturday week containing [millis] (same weeks as the calendar grid). */
+    fun weekStart(millis: Long): Long = addDays(dayStart(millis), 1 - dayOfWeek(millis))
+
     fun format(millis: Long, pattern: String): String = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
 
     /** The date picker works in UTC midnights; convert a local time to that form. */

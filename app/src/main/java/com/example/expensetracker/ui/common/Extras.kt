@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui.common
 
+import com.example.expensetracker.theme.TextSize
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -78,7 +79,7 @@ fun ReceiptField(vm: AppViewModel, name: String?, onChange: (String?) -> Unit) {
     val bitmap = rememberReceipt(vm, name)
     var fullScreen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.receipt), color = Color.Gray, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.receipt), color = Color.Gray, fontSize = TextSize.body, modifier = Modifier.weight(1f))
         if (bitmap != null) {
             Image(
                 bitmap.asImageBitmap(), contentDescription = stringResource(R.string.receipt_photo),
@@ -141,8 +142,8 @@ fun LockScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text("🔒", fontSize = 40.sp)
-        Text(stringResource(R.string.enter_pin), fontSize = 20.sp, modifier = Modifier.padding(vertical = 12.dp))
-        Text("●".repeat(pin.length).ifEmpty { " " }, fontSize = 28.sp, letterSpacing = 6.sp)
+        Text(stringResource(R.string.enter_pin), fontSize = TextSize.title, modifier = Modifier.padding(vertical = 12.dp))
+        Text("●".repeat(pin.length).ifEmpty { " " }, fontSize = TextSize.display, letterSpacing = 6.sp)
         if (error) Text(stringResource(R.string.wrong_pin), color = ExpenseColor, modifier = Modifier.padding(top = 8.dp))
         problem?.let { p ->
             Text(
@@ -188,7 +189,7 @@ fun LockScreen(vm: AppViewModel) {
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(key, fontSize = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+                        Text(key, fontSize = TextSize.heading, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
                     }
                 }
             }

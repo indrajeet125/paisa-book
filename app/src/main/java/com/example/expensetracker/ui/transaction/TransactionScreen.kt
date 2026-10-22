@@ -2,6 +2,7 @@
 
 package com.example.expensetracker.ui.transaction
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -18,6 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -123,6 +128,11 @@ private fun TransactionForm(
     var picker by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var templateName by remember { mutableStateOf<String?>(null) }
+    // The number pad shows only while the amount is being entered (open at first for a new entry);
+    // tapping a text field or a picker row closes it so the phone keyboard never stacks on top.
+    var padOpen by rememberSaveable { mutableStateOf(existing == null) }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(picker) { if (picker != null) padOpen = false }
 
     val account = ledger.account(accountId)
     val currency = account?.currency ?: "INR"
@@ -189,10 +199,21 @@ private fun TransactionForm(
                 Column(Modifier.padding(16.dp)) {
                     Text(
                         text = "${Currencies.symbol(currency)} $amount",
-                        fontSize = 32.sp, fontWeight = FontWeight.Bold, color = accentColor,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = TextAlign.End,
+                        fontSize = TextSize.display, fontWeight = FontWeight.Bold, color = accentColor,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) {
+                                focusManager.clearFocus() // hides the phone keyboard
+                                padOpen = true
+                            }
+                            .padding(vertical = 8.dp),
+                        textAlign = TextAlign.End,
                     )
-                    HorizontalDivider()
+                    // Underline in the accent colour while the pad is typing into the amount.
+                    HorizontalDivider(
+                        thickness = if (padOpen) 2.dp else DividerDefaults.Thickness,
+                        color = if (padOpen) accentColor else DividerDefaults.color,
+                    )
                     TransactionFieldRow(stringResource(R.string.date), Dates.format(date, "yyyy/MM/dd (EEE)"), "📅", accentColor) { picker = "date" }
                     HorizontalDivider()
                     TransactionFieldRow(stringResource(if (type == TransactionType.TRANSFER) R.string.from else R.string.account), account?.name ?: stringResource(R.string.choose), "💳", accentColor) {
@@ -205,7 +226,8 @@ private fun TransactionForm(
                             OutlinedTextField(
                                 value = toAmount, onValueChange = { toAmount = it },
                                 label = { Text(stringResource(R.string.amount_received, toAccount!!.currency)) },
-                                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                modifier = Modifier.fillMaxWidth().closesPad { padOpen = false }, singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             )
                         }
                     } else {
@@ -221,20 +243,25 @@ private fun TransactionForm(
                     HorizontalDivider()
                     OutlinedTextField(
                         value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.note)) },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        modifier = Modifier.fillMaxWidth().closesPad { padOpen = false }, singleLine = true,
                     )
                     OutlinedTextField(
                         value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.description)) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().closesPad { padOpen = false },
                     )
                     ReceiptField(vm, receiptPath) { receiptPath = it }
                     if (existing == null) RepeatField(repeat) { repeat = it }
                     TextButton(onClick = { if (build() != null) templateName = note.ifBlank { description } }) {
                         Text("☆ " + stringResource(R.string.save_as_template))
                     }
-                    error?.let { Text(it, color = ExpenseColor, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+                    error?.let { Text(it, color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
+        }
+        // Pinned under the form: the number pad while entering the amount, otherwise just Save.
+        if (!padOpen) {
+            SaveButton(::save, accentColor, Modifier.padding(16.dp))
+        } else {
             val digits = Currencies.minorDigits(currency)
             NumPad(
                 onDigit = { digit ->
@@ -249,9 +276,8 @@ private fun TransactionForm(
                 onDelete = { amount = if (amount.length > 1) amount.dropLast(1) else "0" },
                 onSave = ::save,
                 accentColor = accentColor,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
             )
-            Spacer(Modifier.height(16.dp))
         }
     }
 
@@ -274,7 +300,7 @@ private fun TransactionForm(
             title = { Text(stringResource(R.string.save_as_template)) },
             text = {
                 Column {
-                    Text(stringResource(R.string.template_hint), fontSize = 13.sp, color = Color.Gray)
+                    Text(stringResource(R.string.template_hint), fontSize = TextSize.body, color = Color.Gray)
                     OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.template_name)) }, singleLine = true)
                 }
             },
@@ -366,7 +392,7 @@ fun TransactionHeader(selectedType: TransactionType, onTypeSelected: (Transactio
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = label, color = if (isSelected) Color.White else color, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(text = label, color = if (isSelected) Color.White else color, fontWeight = FontWeight.Bold, fontSize = TextSize.body)
             }
         }
     }
@@ -383,13 +409,13 @@ fun TransactionFieldRow(label: String, value: String, icon: String, accentColor:
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, fontSize = 18.sp)
+            Text(icon, fontSize = TextSize.title)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(label, fontSize = 14.sp, color = Color.Gray)
+            Text(label, fontSize = TextSize.body, color = Color.Gray)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = accentColor)
-            if (onClick != null) Text(" ›", fontSize = 18.sp, color = Color.LightGray)
+            Text(value, fontSize = TextSize.body, fontWeight = FontWeight.Medium, color = accentColor)
+            if (onClick != null) Text(" ›", fontSize = TextSize.title, color = Color.LightGray)
         }
     }
 }
@@ -432,20 +458,28 @@ fun NumPad(
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(text = key, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = if (key == "⌫") ExpenseColor else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(text = key, fontSize = TextSize.title, fontWeight = FontWeight.Medium, color = if (key == "⌫") ExpenseColor else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = onSave,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-            ) {
-                Text("✓  " + stringResource(R.string.save), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            }
+            SaveButton(onSave, accentColor)
         }
     }
 }
+
+@Composable
+private fun SaveButton(onSave: () -> Unit, accentColor: Color, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onSave,
+        modifier = modifier.fillMaxWidth().height(52.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+    ) {
+        Text("✓  " + stringResource(R.string.save), fontSize = TextSize.title, fontWeight = FontWeight.Bold, color = Color.White)
+    }
+}
+
+/** A text field with this modifier closes the number pad when it gets focus. */
+private fun Modifier.closesPad(close: () -> Unit) = onFocusChanged { if (it.isFocused) close() }

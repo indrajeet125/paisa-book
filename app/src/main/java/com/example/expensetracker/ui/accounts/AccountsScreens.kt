@@ -2,6 +2,7 @@
 
 package com.example.expensetracker.ui.accounts
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,7 +64,7 @@ fun AccountsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
 
         Column(modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tab_accounts), fontSize = 22.sp, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.tab_accounts), fontSize = TextSize.heading, modifier = Modifier.weight(1f))
                 TextButton(onClick = { showArchived = !showArchived }) { Text(stringResource(if (showArchived) R.string.hide_archived else R.string.show_archived)) }
                 TextButton(onClick = { open(EditAccount()) }) { Text("+ " + stringResource(R.string.add)) }
             }
@@ -77,7 +78,7 @@ fun AccountsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             if (unconverted > 0) {
                 Text(
                     stringResource(R.string.unconverted_hint, unconverted),
-                    fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
             if (ledger.accounts.isEmpty()) {
@@ -104,9 +105,9 @@ fun AccountsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
                         ) {
                             Text(
                                 account.name + if (account.archived) " (" + stringResource(R.string.archived_label) + ")" else "",
-                                fontSize = 16.sp, color = if (dim) Color.Gray else Color.Unspecified, modifier = Modifier.weight(1f),
+                                fontSize = TextSize.item, color = if (dim) Color.Gray else Color.Unspecified, modifier = Modifier.weight(1f),
                             )
-                            Text(Money.format(balance, account.currency), color = if (dim) Color.Gray else balanceColor(balance), fontSize = 16.sp)
+                            Text(Money.format(balance, account.currency), color = if (dim) Color.Gray else balanceColor(balance), fontSize = TextSize.item)
                         }
                         HorizontalDivider()
                     }
@@ -123,9 +124,9 @@ fun AccountsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
                         ) {
                             Text(
                                 stringResource(if (amount > 0) R.string.x_owes_you_short else R.string.you_owe_x_short, ledger.person(personId)?.name ?: "?"),
-                                fontSize = 16.sp, modifier = Modifier.weight(1f),
+                                fontSize = TextSize.item, modifier = Modifier.weight(1f),
                             )
-                            Text(Money.format(amount, cur), color = balanceColor(amount), fontSize = 16.sp)
+                            Text(Money.format(amount, cur), color = balanceColor(amount), fontSize = TextSize.item)
                         }
                         HorizontalDivider()
                     }
@@ -141,8 +142,8 @@ private fun GroupHeader(title: String, total: String) {
         Modifier.fillMaxWidth().padding(top = 12.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = Color.Gray, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Text(total, color = Color.Gray, fontSize = 15.sp)
+        Text(title, color = Color.Gray, fontSize = TextSize.body, modifier = Modifier.weight(1f))
+        Text(total, color = Color.Gray, fontSize = TextSize.body)
     }
     HorizontalDivider()
 }
@@ -170,11 +171,11 @@ fun AccountDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, on
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text("${account.icon} ${account.name}", fontSize = 22.sp)
+                        Text("${account.icon} ${account.name}", fontSize = TextSize.heading)
                         Text("${account.groupName} · ${account.currency}", color = Color.Gray)
                         Spacer(Modifier.height(8.dp))
                         MoneyText(balance, account.currency, color = balanceColor(balance), fontSize = 28, bold = true)
-                        Text(stringResource(R.string.opening_balance_x, Money.format(account.openingBalanceMinor, account.currency)), color = Color.Gray, fontSize = 13.sp)
+                        Text(stringResource(R.string.opening_balance_x, Money.format(account.openingBalanceMinor, account.currency)), color = Color.Gray, fontSize = TextSize.body)
                     }
                     HorizontalDivider()
                 }

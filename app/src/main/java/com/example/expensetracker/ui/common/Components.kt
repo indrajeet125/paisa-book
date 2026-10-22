@@ -2,6 +2,7 @@
 
 package com.example.expensetracker.ui.common
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,8 +92,8 @@ fun EmptyState(title: String, hint: String, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(title, fontWeight = FontWeight.Medium, fontSize = 16.sp, textAlign = TextAlign.Center)
-        Text(hint, color = Color.Gray, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        Text(title, fontWeight = FontWeight.Medium, fontSize = TextSize.item, textAlign = TextAlign.Center)
+        Text(hint, color = Color.Gray, fontSize = TextSize.body, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -102,7 +103,7 @@ fun BackTopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Uni
     TopAppBar(
         title = { Text(title) },
         navigationIcon = {
-            TextButton(onClick = onBack) { Text("←", fontSize = 22.sp, modifier = Modifier.semantics { contentDescription = backLabel }) }
+            TextButton(onClick = onBack) { Text("←", fontSize = TextSize.heading, modifier = Modifier.semantics { contentDescription = backLabel }) }
         },
         actions = { actions() },
     )
@@ -155,7 +156,7 @@ fun <T> ChoiceDialog(
                                     if (closeOnPick) onDismiss()
                                 }
                                 .padding(vertical = 12.dp, horizontal = 8.dp),
-                            fontSize = 15.sp,
+                            fontSize = TextSize.body,
                         )
                         HorizontalDivider()
                     }
@@ -189,9 +190,9 @@ fun DatePickDialog(initialMillis: Long, onPick: (Long) -> Unit, onDismiss: () ->
 @Composable
 fun PeriodNavigator(label: String, onPrevious: () -> Unit, onNext: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onPrevious) { Text("‹", fontSize = 24.sp) }
-        Text(label, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-        TextButton(onClick = onNext) { Text("›", fontSize = 24.sp) }
+        TextButton(onClick = onPrevious) { Text("‹", fontSize = TextSize.heading) }
+        Text(label, fontSize = TextSize.title, fontWeight = FontWeight.Medium)
+        TextButton(onClick = onNext) { Text("›", fontSize = TextSize.heading) }
     }
 }
 
@@ -206,8 +207,8 @@ fun FieldRow(label: String, value: String, onClick: (() -> Unit)?, valueColor: C
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = Color.Gray, fontSize = 14.sp)
-        Text(value + if (onClick != null) "  ›" else "", color = valueColor, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = Color.Gray, fontSize = TextSize.body)
+        Text(value + if (onClick != null) "  ›" else "", color = valueColor, fontSize = TextSize.body, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -217,8 +218,8 @@ fun TotalsStrip(items: List<Triple<String, String, Color>>) {
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         items.forEach { (label, value, color) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, fontSize = 13.sp, color = Color.Gray)
-                Text(value, fontSize = 16.sp, color = color, fontWeight = FontWeight.Medium)
+                Text(label, fontSize = TextSize.body, color = Color.Gray)
+                Text(value, fontSize = TextSize.item, color = color, fontWeight = FontWeight.Medium)
             }
         }
     }

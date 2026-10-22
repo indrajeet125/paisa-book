@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui.transaction
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -97,14 +98,14 @@ fun EntryRow(ledger: Ledger, entry: Entry, onClick: () -> Unit, showDate: Boolea
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.width(110.dp)) {
-            Text(title, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle.isNotEmpty()) Text(subtitle, fontSize = 12.sp, color = Color.Gray, maxLines = 1)
-            if (showDate) Text(com.example.expensetracker.ui.common.Dates.format(entry.date, "dd MMM yyyy"), fontSize = 11.sp, color = Color.Gray)
+            Text(title, fontSize = TextSize.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle.isNotEmpty()) Text(subtitle, fontSize = TextSize.caption, color = Color.Gray, maxLines = 1)
+            if (showDate) Text(com.example.expensetracker.ui.common.Dates.format(entry.date, "dd MMM yyyy"), fontSize = TextSize.caption, color = Color.Gray)
         }
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-            if (middle.isNotEmpty()) Text(middle, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (detail.isNotEmpty()) Text(detail, fontSize = 12.sp, color = Color.Gray, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (middle.isNotEmpty()) Text(middle, fontSize = TextSize.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotEmpty()) Text(detail, fontSize = TextSize.caption, color = Color.Gray, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text(amount, color = color, fontSize = 15.sp)
+        Text(amount, color = color, fontSize = TextSize.body)
     }
 }

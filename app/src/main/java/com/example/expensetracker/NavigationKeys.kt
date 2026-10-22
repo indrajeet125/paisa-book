@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable data class EditGroup(val id: String? = null) : NavKey
 
-/** Record a payment; all fields are optional prefills. */
+/** Record a payment; all fields are optional prefills. [loan] opens it as "Lend" or "Borrow" money. */
 @Serializable
 data class SettleUp(
     val fromId: String? = null,
@@ -30,7 +30,11 @@ data class SettleUp(
     val groupId: String? = null,
     val amountMinor: Long = 0,
     val currency: String? = null,
+    val loan: LoanKind? = null,
 ) : NavKey
+
+/** Direction of a loan recorded through [SettleUp]: money you give, or money you receive. */
+enum class LoanKind { LEND, BORROW }
 
 @Serializable data object Search : NavKey
 

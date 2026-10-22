@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui.main
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -34,8 +35,8 @@ fun MainScreen(vm: AppViewModel, open: (NavKey) -> Unit) {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 tabs.forEachIndexed { index, (icon, label) ->
                     NavigationBarItem(
-                        icon = { Text(icon, fontSize = 20.sp) },
-                        label = { Text(stringResource(label), fontSize = 11.sp) },
+                        icon = { Text(icon, fontSize = TextSize.title) },
+                        label = { Text(stringResource(label), fontSize = TextSize.caption) },
                         selected = selected == index,
                         onClick = { selected = index },
                     )
@@ -46,7 +47,7 @@ fun MainScreen(vm: AppViewModel, open: (NavKey) -> Unit) {
         val modifier = Modifier.padding(innerPadding)
         when (selected) {
             0 -> TransactionsTab(vm, open, modifier)
-            1 -> StatsScreen(vm, modifier)
+            1 -> StatsScreen(vm, open, modifier)
             2 -> AccountsTab(vm, open, modifier)
             3 -> SplitTab(vm, open, modifier)
             else -> SettingsTab(vm, open, modifier)

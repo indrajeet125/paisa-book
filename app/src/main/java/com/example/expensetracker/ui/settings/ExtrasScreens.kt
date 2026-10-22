@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui.settings
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,7 +43,7 @@ fun ActivityScreen(vm: AppViewModel, onBack: () -> Unit) {
                 items(entries, key = { it.id }) { e ->
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text(e.summary)
-                        Text(Dates.format(e.at, "dd MMM yyyy HH:mm"), fontSize = 12.sp, color = Color.Gray)
+                        Text(Dates.format(e.at, "dd MMM yyyy HH:mm"), fontSize = TextSize.caption, color = Color.Gray)
                     }
                     HorizontalDivider()
                 }
@@ -66,7 +67,7 @@ fun RecurringScreen(vm: AppViewModel, open: (NavKey) -> Unit, onBack: () -> Unit
             item {
                 Text(
                     stringResource(R.string.recurring_hint),
-                    fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp),
+                    fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
             if (rules.isEmpty()) item { EmptyState(stringResource(R.string.no_recurring), stringResource(R.string.no_recurring_hint)) }
@@ -85,7 +86,7 @@ fun RecurringScreen(vm: AppViewModel, open: (NavKey) -> Unit, onBack: () -> Unit
                                 next == null -> res.getString(R.string.finished)
                                 else -> res.getString(R.string.next_on, Dates.format(next, "dd MMM yyyy"))
                             },
-                            fontSize = 12.sp, color = Color.Gray,
+                            fontSize = TextSize.caption, color = Color.Gray,
                         )
                     }
                     Switch(rule.active, { vm.saveRule(rule.copy(active = it)) })
@@ -100,7 +101,7 @@ fun RecurringScreen(vm: AppViewModel, open: (NavKey) -> Unit, onBack: () -> Unit
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(b.name)
-                        Text(Money.format(b.template.amountMinor, b.template.currency), fontSize = 12.sp, color = Color.Gray)
+                        Text(Money.format(b.template.amountMinor, b.template.currency), fontSize = TextSize.caption, color = Color.Gray)
                     }
                     TextButton(onClick = { open(EditTransaction(templateId = b.id)) }) { Text(stringResource(R.string.use)) }
                     TextButton(onClick = { deletingTemplate = b.id }) { Text(stringResource(R.string.delete), color = ExpenseColor) }

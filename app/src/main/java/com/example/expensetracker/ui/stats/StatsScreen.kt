@@ -1,5 +1,6 @@
 package com.example.expensetracker.ui.stats
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,14 +19,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.expensetracker.ui.transaction.entryTarget
+import com.example.expensetracker.ui.transaction.EntryRow
+import com.example.expensetracker.ui.components.PercentBadge
+import com.example.expensetracker.ui.components.IconRingChart
+import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.report.Entry
+import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.domain.model.Budget
 import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Budgets
+import com.example.expensetracker.domain.report.BudgetProgress
 import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.Reports
 import com.example.expensetracker.ui.AppViewModel
@@ -61,7 +73,7 @@ private enum class StatsMode {
  * Shared expenses count only your share.
  */
 @Composable
-fun StatsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
+fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     var start by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
     var yearly by rememberSaveable { mutableStateOf(false) }
     // One page per mode; swipe or tap a tab. Opens on spending, and the page survives rotation.
@@ -105,7 +117,7 @@ fun StatsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                 ).forEach { (m, label, color) ->
                     Column(Modifier.weight(1f)) {
                         TextButton(onClick = { scope.launch { pager.animateScrollToPage(m.ordinal) } }, modifier = Modifier.fillMaxWidth()) {
-                            Text(label, color = if (mode == m) MaterialTheme.colorScheme.onSurface else Color.Gray, fontSize = 13.sp)
+                            Text(label, color = if (mode == m) MaterialTheme.colorScheme.onSurface else Color.Gray, fontSize = TextSize.body)
                         }
                         HorizontalDivider(thickness = 3.dp, color = if (mode == m) color else Color.Transparent)
                     }
@@ -122,7 +134,7 @@ fun StatsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
                         StatsMode.TRENDS -> TrendsView(vm, ledger, pageFrom, currency)
                         else -> CategoryView(
                             ledger, pageEntries, if (pageMode == StatsMode.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE,
-                            currency, Reports.totals(pageEntries, currency, rates).unconverted, vm,
+                            currency, Reports.totals(pageEntries, currency, rates).unconverted, vm, open,
                         )
                     }
                 }
@@ -134,70 +146,128 @@ fun StatsScreen(vm: AppViewModel, modifier: Modifier = Modifier) {
 @Composable
 private fun CategoryView(
     ledger: Ledger,
-    entries: List<com.example.expensetracker.domain.report.Entry>,
+    entries: List<Entry>,
     kind: CategoryKind,
     currency: String,
     unconverted: Int,
     vm: AppViewModel,
+    open: (NavKey) -> Unit,
 ) {
     val rates by vm.rates.collectAsStateWithLifecycle()
+    var byNote by rememberSaveable(kind) { mutableStateOf(false) }
+    var iconRing by rememberSaveable { mutableStateOf(true) }
+    // The category whose entries are shown under its row ("" = uncategorised); one at a time.
+    var expanded by rememberSaveable(kind) { mutableStateOf<String?>(null) }
     val byCategory = remember(entries, kind, currency, rates) { Reports.categoryTotals(ledger, entries, kind, currency, rates) }
+    val byNoteText = remember(entries, kind, currency, rates) { Reports.noteTotals(entries, kind, currency, rates) }
     val uncategorised = stringResource(R.string.uncategorised)
+    val noNote = stringResource(R.string.no_note)
     if (byCategory.isEmpty()) {
         EmptyState(stringResource(R.string.nothing_to_show), stringResource(if (kind == CategoryKind.INCOME) R.string.no_income_period else R.string.no_spending_period))
         return
     }
     val colorOf = rememberCategoryColors(ledger)
     val neutral = ChartColors.neutral()
+    val palette = ChartColors.categorical()
     // Up to 7 slices keep their own colour; the rest fold into a neutral "Other" slice.
     val otherLabel = stringResource(R.string.other_slices)
-    val slices = byCategory.take(MAX_SLICES).map { c ->
-        ChartSlice(c.category?.name ?: uncategorised, c.amountMinor, c.category?.let(colorOf) ?: neutral)
-    } + byCategory.drop(MAX_SLICES).takeIf { it.isNotEmpty() }?.let { rest ->
-        listOf(ChartSlice(otherLabel, rest.sumOf { it.amountMinor }, neutral))
-    }.orEmpty()
+    val slices = if (byNote) {
+        byNoteText.take(MAX_SLICES).mapIndexed { i, n -> ChartSlice(n.note.ifEmpty { noNote }, n.amountMinor, palette[i % palette.size]) } +
+            byNoteText.drop(MAX_SLICES).takeIf { it.isNotEmpty() }?.let { rest -> listOf(ChartSlice(otherLabel, rest.sumOf { it.amountMinor }, neutral)) }.orEmpty()
+    } else {
+        byCategory.take(MAX_SLICES).map { c ->
+            ChartSlice(c.category?.name ?: uncategorised, c.amountMinor, c.category?.let(colorOf) ?: neutral, c.category?.icon.orEmpty())
+        } + byCategory.drop(MAX_SLICES).takeIf { it.isNotEmpty() }?.let { rest ->
+            listOf(ChartSlice(otherLabel, rest.sumOf { it.amountMinor }, neutral, "⋯"))
+        }.orEmpty()
+    }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                DonutChart(
-                    slices,
-                    centerTitle = stringResource(R.string.total),
-                    formatValue = { Money.format(it, currency) },
-                    modifier = Modifier.size(220.dp),
-                )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(false to R.string.by_category, true to R.string.by_note).forEach { (note, label) ->
+                    TextButton(onClick = { byNote = note; expanded = null }) {
+                        Text(
+                            stringResource(label), fontSize = TextSize.body,
+                            color = if (byNote == note) ExpenseColor else Color.Gray,
+                            fontWeight = if (byNote == note) FontWeight.Bold else FontWeight.Normal,
+                        )
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                // Chart style: icons around the ring, or the plain donut.
+                if (!byNote) TextButton(onClick = { iconRing = !iconRing }) { Text(if (iconRing) "◯" else "◎", fontSize = TextSize.title) }
+            }
+            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                if (iconRing && !byNote) {
+                    IconRingChart(slices, stringResource(R.string.total), { Money.format(it, currency) }, Modifier.size(300.dp))
+                } else {
+                    DonutChart(slices, stringResource(R.string.total), { Money.format(it, currency) }, Modifier.size(220.dp).padding(vertical = 8.dp))
+                }
             }
             Text(
-                stringResource(R.string.tap_slice_hint), fontSize = 12.sp, color = Color.Gray,
+                stringResource(R.string.tap_slice_hint), fontSize = TextSize.caption, color = Color.Gray,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             HorizontalDivider()
         }
-        // The list below is the chart's table view: every category with amount and share.
-        items(byCategory.indices.toList()) { i ->
-            val c = byCategory[i]
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                ColorDot(c.category?.let(colorOf) ?: neutral)
-                Text(
-                    "${(c.percentBp + 50) / 100}%",
-                    fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    modifier = Modifier.width(52.dp).padding(start = 8.dp),
-                )
-                Text(
-                    c.category?.let { "${it.icon} ${it.name}" } ?: uncategorised,
-                    fontSize = 16.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                )
-                Text(Money.format(c.amountMinor, currency), fontSize = 16.sp)
+        // The list below is the chart's table view: every row with its share and amount.
+        if (byNote) {
+            items(byNoteText.indices.toList()) { i ->
+                val n = byNoteText[i]
+                ShareRow(n.percentBp, if (i < MAX_SLICES) palette[i % palette.size] else neutral, n.note.ifEmpty { noNote }, Money.format(n.amountMinor, currency))
+                HorizontalDivider()
             }
-            HorizontalDivider()
+        } else {
+            byCategory.forEach { c ->
+                val key = c.category?.id ?: ""
+                item(key = "cat-$key") {
+                    ShareRow(
+                        c.percentBp, c.category?.let(colorOf) ?: neutral,
+                        c.category?.let { "${it.icon} ${it.name}" } ?: uncategorised, Money.format(c.amountMinor, currency),
+                        expanded = expanded == key,
+                        onClick = { expanded = if (expanded == key) null else key },
+                    )
+                    HorizontalDivider()
+                }
+                if (expanded == key) {
+                    val inCategory = entries.filter { categoryOf(ledger, it, kind) == key }
+                    items(inCategory, key = { "e-" + it.id }) { e ->
+                        EntryRow(ledger, e, onClick = { entryTarget(ledger, e)?.let(open) }, showDate = true)
+                    }
+                }
+            }
         }
         if (unconverted > 0) {
             item {
                 Text(
                     stringResource(R.string.unconverted_hint, unconverted),
-                    fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(16.dp),
+                    fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(16.dp),
                 )
             }
         }
+    }
+}
+
+/** Main-category id ("" = none) of an entry counted in [kind], or null when it does not count there. */
+private fun categoryOf(ledger: Ledger, e: Entry, kind: CategoryKind): String? = when {
+    e is Entry.Personal && e.transaction.type == (if (kind == CategoryKind.INCOME) TransactionType.INCOME else TransactionType.EXPENSE) ->
+        ledger.rootCategory(e.transaction.categoryId)?.id ?: ""
+    e is Entry.Shared && kind == CategoryKind.EXPENSE && e.selfShareMinor > 0 -> ledger.rootCategory(e.expense.categoryId)?.id ?: ""
+    else -> null
+}
+
+/** "42% · 🍔 Food · ₹315" row; tappable with an open/closed arrow when [onClick] is set. */
+@Composable
+private fun ShareRow(percentBp: Int, color: Color, label: String, amount: String, expanded: Boolean = false, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PercentBadge(percentBp, color)
+        Text(label, fontSize = TextSize.item, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+        Text(amount, fontSize = TextSize.item)
+        if (onClick != null) Text(if (expanded) "  ▾" else "  ▸", color = Color.Gray, fontSize = TextSize.body)
     }
 }
 
@@ -211,29 +281,7 @@ private fun BudgetView(vm: AppViewModel, ledger: Ledger, entries: List<com.examp
 
     LazyColumn(Modifier.fillMaxSize()) {
         if (progress.isEmpty()) item { EmptyState(stringResource(R.string.no_budgets), stringResource(R.string.no_budgets_hint)) }
-        items(progress, key = { it.budget.id }) { p ->
-            val name = p.budget.categoryId?.let { id -> ledger.category(id)?.let { "${it.icon} ${it.name}" } } ?: stringResource(R.string.all_spending)
-            Column(Modifier.fillMaxWidth().clickable { editing = p.budget }.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Row {
-                    Text(name, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                    Text(
-                        if (p.over) stringResource(R.string.budget_over, Money.format(-p.remainingMinor, p.budget.currency))
-                        else stringResource(R.string.budget_left, Money.format(p.remainingMinor, p.budget.currency)),
-                        color = if (p.over) ExpenseColor else Color.Gray, fontSize = 14.sp,
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { p.fraction },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)),
-                    color = if (p.over) ExpenseColor else IncomeColor,
-                )
-                Text(
-                    stringResource(R.string.amount_of_amount, Money.format(p.spentMinor, p.budget.currency), Money.format(p.budget.amountMinor, p.budget.currency)),
-                    fontSize = 12.sp, color = Color.Gray,
-                )
-            }
-            HorizontalDivider()
-        }
+        items(progress, key = { it.budget.id }) { p -> BudgetRow(ledger, p) { editing = p.budget } }
         item { TextButton(onClick = { adding = true }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.set_budget)) } }
     }
 
@@ -250,8 +298,34 @@ private fun BudgetView(vm: AppViewModel, ledger: Ledger, entries: List<com.examp
     }
 }
 
+/** One budget (goal) with spent / left and a progress bar; red once it is exceeded. */
 @Composable
-private fun BudgetDialog(
+internal fun BudgetRow(ledger: Ledger, p: BudgetProgress, onClick: () -> Unit) {
+    val name = p.budget.categoryId?.let { id -> ledger.category(id)?.let { "${it.icon} ${it.name}" } } ?: stringResource(R.string.all_spending)
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row {
+            Text(name, fontSize = TextSize.item, modifier = Modifier.weight(1f))
+            Text(
+                if (p.over) stringResource(R.string.budget_over, Money.format(-p.remainingMinor, p.budget.currency))
+                else stringResource(R.string.budget_left, Money.format(p.remainingMinor, p.budget.currency)),
+                color = if (p.over) ExpenseColor else Color.Gray, fontSize = TextSize.body,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { p.fraction },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)),
+            color = if (p.over) ExpenseColor else IncomeColor,
+        )
+        Text(
+            stringResource(R.string.amount_of_amount, Money.format(p.spentMinor, p.budget.currency), Money.format(p.budget.amountMinor, p.budget.currency)),
+            fontSize = TextSize.caption, color = Color.Gray,
+        )
+    }
+    HorizontalDivider()
+}
+
+@Composable
+internal fun BudgetDialog(
     ledger: Ledger,
     existing: Budget?,
     currency: String,
@@ -277,7 +351,7 @@ private fun BudgetDialog(
                     stringResource(R.string.budget_for), categoryId?.let { ledger.category(it)?.name } ?: stringResource(R.string.all_spending),
                     if (existing == null) ({ picking = true }) else null,
                 )
-                OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.limit_per_month, currency)) }, singleLine = true)
+                OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.limit_per_month, currency)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),)
             }
         },
         confirmButton = {
@@ -307,18 +381,18 @@ private fun ChartCard(title: String, subtitle: String?, table: List<Pair<String,
     var showTable by rememberSaveable(title) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            subtitle?.let { Text(it, fontSize = 12.sp, color = Color.Gray) }
+            Text(title, fontWeight = FontWeight.Bold, fontSize = TextSize.item)
+            subtitle?.let { Text(it, fontSize = TextSize.caption, color = Color.Gray) }
             Spacer(Modifier.height(8.dp))
             chart()
             TextButton(onClick = { showTable = !showTable }, contentPadding = PaddingValues(0.dp)) {
-                Text(stringResource(if (showTable) R.string.hide_table else R.string.show_table), fontSize = 13.sp)
+                Text(stringResource(if (showTable) R.string.hide_table else R.string.show_table), fontSize = TextSize.body)
             }
             if (showTable) {
                 table.forEach { (label, value) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                        Text(label, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text(value, fontSize = 13.sp)
+                        Text(label, fontSize = TextSize.body, modifier = Modifier.weight(1f))
+                        Text(value, fontSize = TextSize.body)
                     }
                 }
             }

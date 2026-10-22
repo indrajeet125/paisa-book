@@ -1,17 +1,20 @@
 package com.example.expensetracker.ui.components
 
+import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.example.expensetracker.theme.LocalDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -35,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
@@ -58,17 +63,17 @@ object ChartColors {
     ).map { it.toInt() }
 
     @Composable
-    fun categorical(): List<Color> = (if (isSystemInDarkTheme()) darkSlots else lightSlots).map { Color(it) }
+    fun categorical(): List<Color> = (if (LocalDarkTheme.current) darkSlots else lightSlots).map { Color(it) }
 
     @Composable
-    fun income() = if (isSystemInDarkTheme()) Color(0xFF3987E5) else Color(0xFF2A78D6)
+    fun income() = if (LocalDarkTheme.current) Color(0xFF3987E5) else Color(0xFF2A78D6)
 
     @Composable
-    fun expense() = if (isSystemInDarkTheme()) Color(0xFFE66767) else Color(0xFFE34948)
+    fun expense() = if (LocalDarkTheme.current) Color(0xFFE66767) else Color(0xFFE34948)
 
     /** "Other" and reference marks: neutral, never a series hue. */
     @Composable
-    fun neutral() = if (isSystemInDarkTheme()) Color(0xFF8A8984) else Color(0xFF9A9993)
+    fun neutral() = if (LocalDarkTheme.current) Color(0xFF8A8984) else Color(0xFF9A9993)
 
     @Composable
     fun grid() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
@@ -77,7 +82,41 @@ object ChartColors {
     fun axisText() = MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-data class ChartSlice(val label: String, val value: Long, val color: Color)
+/**
+ * The donut with each slice's category icon and share placed around the ring, at the middle of
+ * its slice. Uses the same slices, colours and tap behaviour as [DonutChart].
+ */
+@Composable
+fun IconRingChart(
+    slices: List<ChartSlice>,
+    centerTitle: String,
+    formatValue: (Long) -> String,
+    modifier: Modifier = Modifier,
+) {
+    val total = slices.sumOf { it.value }
+    if (total <= 0) return
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val side = min(maxWidth.value, maxHeight.value)
+        DonutChart(slices, centerTitle, formatValue, Modifier.size((side * 0.6f).dp))
+        val radius = side * 0.41f
+        var start = 0f
+        slices.forEach { s ->
+            val sweep = s.value.toFloat() / total * 360f
+            // Middle of the slice, measured clockwise from 12 o'clock like the chart itself.
+            val mid = Math.toRadians((start + sweep / 2f - 90f).toDouble())
+            start += sweep
+            Column(
+                Modifier.offset(x = (radius * cos(mid)).toFloat().dp, y = (radius * sin(mid)).toFloat().dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(s.icon.ifEmpty { "•" }, fontSize = TextSize.title, color = s.color)
+                Text("${(s.value * 1000 / total + 5) / 10}%", fontSize = TextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+data class ChartSlice(val label: String, val value: Long, val color: Color, val icon: String = "")
 
 data class BarSeries(val name: String, val color: Color, val values: List<Long>)
 
@@ -92,7 +131,7 @@ fun ChartLegend(items: List<Pair<String, Color>>, modifier: Modifier = Modifier)
         items.forEach { (label, color) ->
             Row(Modifier.padding(end = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(color, RoundedCornerShape(2.dp)))
-                Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 6.dp))
+                Text(label, fontSize = TextSize.caption, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 6.dp))
             }
         }
     }
@@ -128,7 +167,7 @@ private fun FlowRowCompat(modifier: Modifier = Modifier, content: @Composable ()
 private fun Readout(text: String?) {
     Text(
         text ?: " ",
-        fontSize = 13.sp,
+        fontSize = TextSize.body,
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
@@ -201,10 +240,10 @@ fun DonutChart(
         }
         val s = selected?.let(slices::getOrNull)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(s?.label ?: centerTitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Text(formatValue(s?.value ?: total), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(s?.label ?: centerTitle, fontSize = TextSize.body, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(formatValue(s?.value ?: total), fontSize = TextSize.title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             if (s != null) {
-                Text("${(s.value * 1000 / total + 5) / 10}%", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${(s.value * 1000 / total + 5) / 10}%", fontSize = TextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -258,7 +297,7 @@ fun GroupedBarChart(
     if (labels.isEmpty() || series.isEmpty()) return
     var selected by remember(labels, series) { mutableStateOf<Int?>(null) }
     val measurer = rememberTextMeasurer()
-    val axisStyle = TextStyle(fontSize = 10.sp, color = ChartColors.axisText())
+    val axisStyle = TextStyle(fontSize = TextSize.tiny, color = ChartColors.axisText())
     val grid = ChartColors.grid()
     val highlight = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
     val maxValue = series.maxOf { s -> s.values.maxOrNull() ?: 0L }
@@ -339,7 +378,7 @@ fun LineChart(
     if (xLabels.size < 2 || series.isEmpty()) return
     var selected by remember(xLabels, series) { mutableStateOf<Int?>(null) }
     val measurer = rememberTextMeasurer()
-    val axisStyle = TextStyle(fontSize = 10.sp, color = ChartColors.axisText())
+    val axisStyle = TextStyle(fontSize = TextSize.tiny, color = ChartColors.axisText())
     val grid = ChartColors.grid()
     val neutral = ChartColors.neutral()
     val crosshair = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
@@ -451,7 +490,7 @@ fun DivergingBarChart(
     Column(modifier.semantics { contentDescription = items.joinToString { "${it.label} ${formatValue(it.value)}" } }) {
         items.forEach { item ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(item.label, fontSize = 12.sp, maxLines = 1, modifier = Modifier.width(84.dp), color = MaterialTheme.colorScheme.onSurface)
+                Text(item.label, fontSize = TextSize.caption, maxLines = 1, modifier = Modifier.width(84.dp), color = MaterialTheme.colorScheme.onSurface)
                 Box(Modifier.weight(1f).height(18.dp)) {
                     Canvas(Modifier.fillMaxSize()) {
                         val mid = size.width / 2
@@ -471,7 +510,7 @@ fun DivergingBarChart(
                         }
                     }
                 }
-                Text(formatValue(item.value), fontSize = 12.sp, textAlign = TextAlign.End, modifier = Modifier.width(76.dp), color = MaterialTheme.colorScheme.onSurface)
+                Text(formatValue(item.value), fontSize = TextSize.caption, textAlign = TextAlign.End, modifier = Modifier.width(76.dp), color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -481,4 +520,22 @@ fun DivergingBarChart(
 @Composable
 fun ColorDot(color: Color, modifier: Modifier = Modifier, size: Int = 12) {
     Box(modifier.size(size.dp).background(color, CircleShape))
+}
+
+/**
+ * Share of the total as a pill in the series colour ("42%"), as in the stats list. The text is
+ * dark or light depending on the fill, so it stays readable on pale and strong colours alike.
+ */
+@Composable
+fun PercentBadge(percentBp: Int, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier.width(52.dp).background(color, RoundedCornerShape(6.dp)).padding(vertical = 3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "${(percentBp + 50) / 100}%",
+            fontSize = TextSize.caption, fontWeight = FontWeight.Bold,
+            color = if (color.luminance() > 0.5f) Color.Black else Color.White,
+        )
+    }
 }

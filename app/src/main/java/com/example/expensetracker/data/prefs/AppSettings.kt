@@ -4,6 +4,10 @@ import android.content.Context
 import com.example.expensetracker.data.security.Crypto
 import com.example.expensetracker.domain.money.CurrencyConverter
 import com.example.expensetracker.domain.money.ExchangeRate
+import com.example.expensetracker.theme.ColorTheme
+import com.example.expensetracker.theme.TextScale
+import com.example.expensetracker.theme.ThemeMode
+import com.example.expensetracker.theme.enumByName
 import com.example.expensetracker.utils.AppLanguage
 import com.example.expensetracker.utils.LocaleUtils
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,6 +94,32 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         return Crypto.constantTimeEquals(Crypto.deriveKey(pin.toCharArray(), Crypto.unhex(salt)), Crypto.unhex(hash))
     }
 
+    // --- Appearance: light/dark, colour theme and text size ---
+
+    private val _themeMode = MutableStateFlow(enumByName(prefs.getString(KEY_THEME_MODE, null), ThemeMode.SYSTEM))
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    fun setThemeMode(mode: ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        _themeMode.value = mode
+    }
+
+    private val _colorTheme = MutableStateFlow(enumByName(prefs.getString(KEY_COLOR_THEME, null), ColorTheme.CLASSIC))
+    val colorTheme: StateFlow<ColorTheme> = _colorTheme.asStateFlow()
+
+    fun setColorTheme(theme: ColorTheme) {
+        prefs.edit().putString(KEY_COLOR_THEME, theme.name).apply()
+        _colorTheme.value = theme
+    }
+
+    private val _textScale = MutableStateFlow(enumByName(prefs.getString(KEY_TEXT_SCALE, null), TextScale.DEFAULT))
+    val textScale: StateFlow<TextScale> = _textScale.asStateFlow()
+
+    fun setTextScale(scale: TextScale) {
+        prefs.edit().putString(KEY_TEXT_SCALE, scale.name).apply()
+        _textScale.value = scale
+    }
+
     // --- Local reminders ---
 
     private val _remindersEnabled = MutableStateFlow(prefs.getBoolean(KEY_REMINDERS, false))
@@ -141,5 +171,8 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         const val KEY_REMINDERS = "reminders_enabled"
         const val KEY_LAST_REMINDER = "last_reminder_at"
         const val KEY_BIOMETRIC = "biometric_unlock"
+        const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_COLOR_THEME = "color_theme"
+        const val KEY_TEXT_SCALE = "text_scale"
     }
 }
