@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object Main : NavKey
 
 /** Edit [id], or add a new one (prefilled from the template [templateId] when given). */
-@Serializable data class EditTransaction(val id: String? = null, val templateId: String? = null) : NavKey
+/** Edit [id]; or add a new entry, optionally prefilled from a template or as a copy of [copyOf]. */
+@Serializable data class EditTransaction(val id: String? = null, val templateId: String? = null, val copyOf: String? = null) : NavKey
 
 @Serializable data class EditAccount(val id: String? = null) : NavKey
 
@@ -35,6 +36,9 @@ data class SettleUp(
 
 /** Direction of a loan recorded through [SettleUp]: money you give, or money you receive. */
 enum class LoanKind { LEND, BORROW }
+
+/** Stats for one main category: subcategory split, past months graph, entries. [month] = any time in the month. */
+@Serializable data class CategoryDetail(val categoryId: String, val income: Boolean, val month: Long) : NavKey
 
 @Serializable data object Search : NavKey
 

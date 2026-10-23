@@ -2,6 +2,8 @@ package com.example.expensetracker.ui.components
 
 import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -97,19 +99,42 @@ fun IconRingChart(
     if (total <= 0) return
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = min(maxWidth.value, maxHeight.value)
+        // Positions as fractions of the chart size: ring edge, end of the line, label centre.
+        val ringEdge = 0.31f
+        val lineEnd = 0.35f
+        val labelAt = 0.42f
+        val angles = run {
+            var start = 0f
+            slices.map { s ->
+                val sweep = s.value.toFloat() / total * 360f
+                // Middle of the slice, measured clockwise from 12 o'clock like the chart itself.
+                Math.toRadians((start + sweep / 2f - 90f).toDouble()).also { start += sweep }
+            }
+        }
+        // A thin line in the slice colour from the ring out towards each label.
+        Canvas(Modifier.size(side.dp)) {
+            val c = Offset(size.width / 2f, size.height / 2f)
+            val unit = size.minDimension
+            slices.forEachIndexed { i, s ->
+                val a = angles[i]
+                val from = c + Offset((unit * ringEdge * cos(a)).toFloat(), (unit * ringEdge * sin(a)).toFloat())
+                val to = c + Offset((unit * lineEnd * cos(a)).toFloat(), (unit * lineEnd * sin(a)).toFloat())
+                drawLine(s.color, from, to, strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
         DonutChart(slices, centerTitle, formatValue, Modifier.size((side * 0.6f).dp))
-        val radius = side * 0.41f
-        var start = 0f
-        slices.forEach { s ->
-            val sweep = s.value.toFloat() / total * 360f
-            // Middle of the slice, measured clockwise from 12 o'clock like the chart itself.
-            val mid = Math.toRadians((start + sweep / 2f - 90f).toDouble())
-            start += sweep
+        slices.forEachIndexed { i, s ->
+            val a = angles[i]
             Column(
-                Modifier.offset(x = (radius * cos(mid)).toFloat().dp, y = (radius * sin(mid)).toFloat().dp),
+                Modifier.offset(x = (side * labelAt * cos(a)).toFloat().dp, y = (side * labelAt * sin(a)).toFloat().dp)
+                    .widthIn(max = (side * 0.26f).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(s.icon.ifEmpty { "•" }, fontSize = TextSize.title, color = s.color)
+                Text(
+                    listOf(s.icon, s.label).filter { it.isNotBlank() }.joinToString(" "),
+                    fontSize = TextSize.caption, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
                 Text("${(s.value * 1000 / total + 5) / 10}%", fontSize = TextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

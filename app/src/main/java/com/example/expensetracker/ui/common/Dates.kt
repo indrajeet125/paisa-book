@@ -41,6 +41,17 @@ object Dates {
     /** 1 = Sunday … 7 = Saturday. */
     fun dayOfWeek(millis: Long) = cal(millis).get(Calendar.DAY_OF_WEEK)
 
+    fun hourOfDay(millis: Long) = cal(millis).get(Calendar.HOUR_OF_DAY)
+    fun minute(millis: Long) = cal(millis).get(Calendar.MINUTE)
+
+    /** [millis] with its time of day replaced; the date stays the same. */
+    fun withTime(millis: Long, hour: Int, minute: Int): Long = cal(millis).apply {
+        set(Calendar.HOUR_OF_DAY, hour)
+        set(Calendar.MINUTE, minute)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
     /** Start of the Sunday-to-Saturday week containing [millis] (same weeks as the calendar grid). */
     fun weekStart(millis: Long): Long = addDays(dayStart(millis), 1 - dayOfWeek(millis))
 

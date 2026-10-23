@@ -513,4 +513,10 @@
     <string name="loan_hint">Records money you lend or borrow. The friend\'s balance shows it until it is repaid with Settle up.</string>
     <string name="swap_accounts">Swap</string>
     <string name="close">Close</string>
+    <string name="done">Done</string>
+    <string name="template_short">Template</string>
+    <string name="calculator">Calculator</string>
+    <string name="use_result">Use %1$s</string>
+    <string name="copy">Copy</string>
+    <string name="all">All</string>
 </resources>

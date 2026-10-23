@@ -49,6 +49,7 @@ import com.example.expensetracker.ui.split.FriendDetailScreen
 import com.example.expensetracker.ui.split.GroupDetailScreen
 import com.example.expensetracker.ui.split.SettleUpScreen
 import com.example.expensetracker.ui.transaction.EditTransactionScreen
+import com.example.expensetracker.ui.stats.CategoryDetailScreen
 
 private object ScreenTransitions {
   private const val DURATION = 300
@@ -102,7 +103,7 @@ fun MainNavigation() {
       entryProvider =
         entryProvider {
           entry<Main> { MainScreen(vm, open) }
-          entry<EditTransaction> { EditTransactionScreen(vm, it, back) }
+          entry<EditTransaction> { EditTransactionScreen(vm, it, open, back) }
           entry<EditAccount> { EditAccountScreen(vm, it.id, back) }
           entry<AccountDetail> { AccountDetailScreen(vm, it.id, open, back) }
           entry<EditExpense> { EditExpenseScreen(vm, it, back) }
@@ -112,6 +113,7 @@ fun MainNavigation() {
           entry<EditGroup> { EditGroupScreen(vm, it.id, back) }
           entry<SettleUp> { SettleUpScreen(vm, it, back) }
           entry<Search> { SearchScreen(vm, open, back) }
+          entry<CategoryDetail> { CategoryDetailScreen(vm, it, open, back) }
           entry<ActivityFeed> { ActivityScreen(vm, back) }
           entry<RecurringAndTemplates> { RecurringScreen(vm, open, back) }
           entry<ManageCategories> { CategoriesScreen(vm, back) }

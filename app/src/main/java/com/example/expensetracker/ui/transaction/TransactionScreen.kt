@@ -6,6 +6,7 @@ import com.example.expensetracker.theme.TextSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,12 +20,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.navigation3.runtime.NavKey
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +49,7 @@ import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.model.Transaction
 import com.example.expensetracker.domain.model.TransactionType
 import com.example.expensetracker.domain.model.newId
+import com.example.expensetracker.domain.money.AmountExpression
 import com.example.expensetracker.domain.money.Currencies
 import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Ledger
@@ -51,7 +57,13 @@ import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.common.BackTopBar
 import com.example.expensetracker.ui.common.ChoiceDialog
 import com.example.expensetracker.ui.common.ConfirmDialog
-import com.example.expensetracker.ui.common.DatePickDialog
+import com.example.expensetracker.ui.common.AccountPickerPanel
+import com.example.expensetracker.ui.common.AmountPad
+import com.example.expensetracker.ui.common.DateTimeRow
+import com.example.expensetracker.ui.common.FormGap
+import com.example.expensetracker.ui.common.FormRow
+import com.example.expensetracker.ui.common.FormTextRow
+import com.example.expensetracker.ui.common.FormValue
 import com.example.expensetracker.ui.common.Dates
 import com.example.expensetracker.ui.common.EmptyState
 import com.example.expensetracker.ui.common.ExpenseColor
@@ -61,19 +73,13 @@ import com.example.expensetracker.ui.common.WithLedger
 
 /** Add (id == null, optionally from a template) or edit a personal income, expense or transfer. */
 @Composable
-fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, onBack: () -> Unit) {
+fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, open: (NavKey) -> Unit, onBack: () -> Unit) {
     val id = key.id
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
     val prefill = key.templateId?.let { t -> bookmarks.firstOrNull { it.id == t } }?.template
     val title = stringResource(if (id == null) R.string.add_transaction else R.string.edit_transaction)
     var confirmDelete by remember { mutableStateOf(false) }
-    Scaffold(
-        topBar = {
-            BackTopBar(title, onBack) {
-                if (id != null) TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
-            }
-        }
-    ) { padding ->
+    Scaffold(topBar = { BackTopBar(title, onBack) }) { padding ->
         WithLedger(vm, Modifier.padding(padding)) { ledger ->
             val existing = id?.let { tid -> ledger.transactions.firstOrNull { it.id == tid } }
             when {
@@ -85,7 +91,14 @@ fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, onBack: () -> 
                 )
                 // Wait for the template to load so the form starts with its values.
                 key.templateId != null && prefill == null -> EmptyState(stringResource(R.string.loading), "", Modifier.padding(padding))
-                else -> TransactionForm(vm, ledger, existing, prefill, onBack, Modifier.padding(padding))
+                else -> TransactionForm(
+                    vm, ledger, existing,
+                    // A copy starts from the original's values but gets a new id and today's date.
+                    prefill ?: key.copyOf?.let { c -> ledger.transactions.firstOrNull { it.id == c } },
+                    onBack, Modifier.padding(padding),
+                    onDelete = id?.let { { confirmDelete = true } },
+                    onCopy = id?.let { original -> { onBack(); open(EditTransaction(copyOf = original)) } },
+                )
             }
         }
     }
@@ -105,8 +118,10 @@ private fun TransactionForm(
     prefill: Transaction?,
     onDone: () -> Unit,
     modifier: Modifier,
+    onDelete: (() -> Unit)? = null,
+    onCopy: (() -> Unit)? = null,
 ) {
-    // Initial values come from the entry being edited, else from a template.
+    // Initial values come from the entry being edited, else from a template or the copied entry.
     val res = LocalResources.current
     val start = existing ?: prefill?.takeIf { p -> ledger.account(p.accountId)?.archived == false }
     val activeAccounts = ledger.accounts.filter { !it.archived || it.id == existing?.accountId || it.id == existing?.toAccountId }
@@ -155,6 +170,8 @@ private fun TransactionForm(
 
     /** Builds the entry from the form, or sets [error] and returns null. */
     fun build(): Transaction? {
+        // A sum left on the pad ("120+45") is worked out first.
+        if (AmountExpression.hasOperator(amount)) AmountExpression.evaluate(amount, Currencies.minorDigits(currency))?.let { amount = it }
         val minor = Money.parse(amount, currency)
         error = when {
             minor == null || minor <= 0 -> res.getString(R.string.err_amount)
@@ -189,117 +206,119 @@ private fun TransactionForm(
         vm.saveTransaction(t, repeat = rule, onSuccess = onDone)
     }
 
-    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))) {
+    val transfer = type == TransactionType.TRANSFER
+    val decimals = Currencies.minorDigits(currency)
+
+    /** After Done on the pad, go straight to the next field that is still empty. */
+    fun nextAfterAmount() {
+        if (AmountExpression.hasOperator(amount)) {
+            amount = AmountExpression.evaluate(amount, decimals) ?: return // incomplete sum: stay on the pad
+        }
+        padOpen = false
+        picker = when {
+            transfer && toAccountId == null -> "toAccount"
+            !transfer && categoryId == null -> "category"
+            else -> null
+        }
+    }
+
+    Column(modifier.fillMaxSize()) {
         TransactionHeader(selectedType = type, onTypeSelected = { type = it; error = null })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                shape = RoundedCornerShape(16.dp),
+            DateTimeRow(stringResource(R.string.date), date, { date = it }, accentColor, onOpen = { padOpen = false; focusManager.clearFocus() })
+            FormRow(
+                stringResource(R.string.amount), accentColor, active = padOpen,
+                onClick = { focusManager.clearFocus(); padOpen = true },
             ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(
-                        text = "${Currencies.symbol(currency)} $amount",
-                        fontSize = TextSize.display, fontWeight = FontWeight.Bold, color = accentColor,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(role = Role.Button) {
-                                focusManager.clearFocus() // hides the phone keyboard
-                                padOpen = true
-                            }
-                            .padding(vertical = 8.dp),
-                        textAlign = TextAlign.End,
-                    )
-                    // Underline in the accent colour while the pad is typing into the amount.
-                    HorizontalDivider(
-                        thickness = if (padOpen) 2.dp else DividerDefaults.Thickness,
-                        color = if (padOpen) accentColor else DividerDefaults.color,
-                    )
-                    TransactionFieldRow(stringResource(R.string.date), Dates.format(date, "yyyy/MM/dd (EEE)"), "📅", accentColor) { picker = "date" }
-                    HorizontalDivider()
-                    TransactionFieldRow(stringResource(if (type == TransactionType.TRANSFER) R.string.from else R.string.account), account?.name ?: stringResource(R.string.choose), "💳", accentColor) {
-                        picker = "account"
+                FormValue("${Currencies.symbol(currency)} $amount")
+            }
+            if (transfer) {
+                // From / To with a swap button between them (between currencies the amounts swap too).
+                Box {
+                    Column {
+                        FormRow(
+                            stringResource(R.string.from), accentColor, active = picker == "account", onClick = { picker = "account" },
+                            underlineEndGap = 40.dp, // the ⇅ sits at the end of this line
+                        ) {
+                            FormValue(account?.name, Modifier.padding(end = 40.dp))
+                        }
+                        FormRow(stringResource(R.string.to), accentColor, active = picker == "toAccount", onClick = { picker = "toAccount" }) {
+                            FormValue(toAccount?.name)
+                        }
                     }
-                    HorizontalDivider()
-                    if (type == TransactionType.TRANSFER) {
-                        // Swap From and To (and, between currencies, the two amounts).
-                        val target = toAccountId
-                        TextButton(
-                            onClick = {
+                    // Plain grey ⇅ at the end of the From line, between From and To: no extra height.
+                    val target = toAccountId
+                    Box(
+                        Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).size(40.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable(enabled = target != null, role = Role.Button) {
                                 if (target != null) {
                                     toAccountId = accountId
                                     accountId = target
                                     if (crossCurrency && toAmount.isNotBlank()) toAmount = amount.also { amount = toAmount }
                                 }
-                            },
-                            enabled = target != null,
-                            modifier = Modifier.align(Alignment.CenterHorizontally),
-                        ) { Text("⇅ " + stringResource(R.string.swap_accounts), fontSize = TextSize.body) }
-                        TransactionFieldRow(stringResource(R.string.to), toAccount?.name ?: stringResource(R.string.choose), "🏦", accentColor) { picker = "toAccount" }
-                        if (crossCurrency) {
-                            OutlinedTextField(
-                                value = toAmount, onValueChange = { toAmount = it },
-                                label = { Text(stringResource(R.string.amount_received, toAccount!!.currency)) },
-                                modifier = Modifier.fillMaxWidth().closesPad { padOpen = false }, singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            )
-                        }
-                    } else {
-                        val sub = ledger.category(categoryId)
-                        val root = ledger.rootCategory(categoryId)
-                        val label = when {
-                            root == null -> stringResource(R.string.choose)
+                            }
+                            .semantics { contentDescription = res.getString(R.string.swap_accounts) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("⇅", fontSize = TextSize.title, color = if (target != null) MaterialTheme.colorScheme.onSurfaceVariant else Color.LightGray) }
+                }
+                if (crossCurrency) {
+                    FormTextRow(
+                        stringResource(R.string.amount_received, toAccount!!.currency), toAmount, { toAmount = it }, accentColor,
+                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal), onFocused = { padOpen = false },
+                    )
+                }
+            } else {
+                val sub = ledger.category(categoryId)
+                val root = ledger.rootCategory(categoryId)
+                FormRow(stringResource(R.string.category), accentColor, active = picker == "category", onClick = { picker = "category" }) {
+                    FormValue(
+                        when {
+                            root == null -> null
                             sub != null && sub.id != root.id -> "${root.icon} ${root.name} / ${sub.name}"
                             else -> "${root.icon} ${root.name}"
                         }
-                        TransactionFieldRow(stringResource(R.string.category), label, "🏷️", accentColor) { picker = "category" }
-                    }
-                    HorizontalDivider()
-                    OutlinedTextField(
-                        value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.note)) },
-                        modifier = Modifier.fillMaxWidth().closesPad { padOpen = false }, singleLine = true,
                     )
-                    OutlinedTextField(
-                        value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.description)) },
-                        modifier = Modifier.fillMaxWidth().closesPad { padOpen = false },
-                    )
-                    ReceiptField(vm, receiptPath) { receiptPath = it }
-                    if (existing == null) RepeatField(repeat) { repeat = it }
-                    TextButton(onClick = { if (build() != null) templateName = note.ifBlank { description } }) {
-                        Text("☆ " + stringResource(R.string.save_as_template))
-                    }
-                    error?.let { Text(it, color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(top = 8.dp)) }
+                }
+                FormRow(stringResource(R.string.account), accentColor, active = picker == "account", onClick = { picker = "account" }) {
+                    FormValue(account?.name)
                 }
             }
+            FormTextRow(stringResource(R.string.note), note, { note = it }, accentColor, onFocused = { padOpen = false })
+            FormGap()
+            FormTextRow(stringResource(R.string.description), description, { description = it }, accentColor, singleLine = false, onFocused = { padOpen = false })
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                ReceiptField(vm, receiptPath) { receiptPath = it }
+                if (existing == null) RepeatField(repeat) { repeat = it }
+                error?.let { Text(it, color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(top = 4.dp)) }
+            }
+            SaveButton(::save, accentColor, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp))
+            // Small icon buttons like Money Manager: Delete and Copy only when editing an entry.
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                onDelete?.let { ActionButton("🗑", stringResource(R.string.delete), it, Modifier.weight(1f)) }
+                onCopy?.let { ActionButton("⧉", stringResource(R.string.copy), it, Modifier.weight(1f)) }
+                ActionButton("☆", stringResource(R.string.template_short), { if (build() != null) templateName = note.ifBlank { description } }, Modifier.weight(1f))
+            }
         }
-        // Pinned under the form: the number pad while entering the amount, otherwise just Save.
-        if (!padOpen) {
-            SaveButton(::save, accentColor, Modifier.padding(16.dp))
-        } else {
-            val digits = Currencies.minorDigits(currency)
-            NumPad(
-                onDigit = { digit ->
-                    val decimals = amount.substringAfter('.', "")
-                    when {
-                        amount == "0" -> amount = digit
-                        amount.contains('.') && decimals.length >= digits -> Unit
-                        amount.replace(".", "").length < 12 -> amount += digit
-                    }
-                },
-                onDot = { if (digits > 0 && !amount.contains(".")) amount += "." },
-                onDelete = { amount = if (amount.length > 1) amount.dropLast(1) else "0" },
-                onSave = ::save,
-                accentColor = accentColor,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        if (padOpen) {
+            AmountPad(
+                title = stringResource(R.string.amount),
+                accent = accentColor,
+                amount = amount,
+                decimals = decimals,
+                onAmountChange = { amount = it },
+                onDone = ::nextAfterAmount,
+                onClose = { padOpen = false },
             )
         }
     }
 
     when (picker) {
-        "date" -> DatePickDialog(date, { date = it }, { picker = null })
-        "account", "toAccount" -> ChoiceDialog(
-            title = stringResource(R.string.select_account),
-            options = ledger.accounts.filter { !it.archived },
-            label = { "${it.icon} ${it.name} (${it.currency})" },
+        "account", "toAccount" -> AccountPickerPanel(
+            title = stringResource(R.string.tab_accounts),
+            accounts = ledger.accounts.filter { !it.archived },
+            selectedId = if (picker == "account") accountId else toAccountId,
+            accent = accentColor,
             onPick = { if (picker == "account") { accountId = it.id } else { toAccountId = it.id } },
             onDismiss = { picker = null },
         )
@@ -330,7 +349,7 @@ private fun TransactionForm(
     }
 }
 
-/** Two-step picker: main category, then (optionally) a subcategory. Allows adding a new category. */
+/** Income / Expense / Transfer as three boxes; the chosen one is outlined in its colour. */
 @Composable
 fun TransactionHeader(selectedType: TransactionType, onTypeSelected: (TransactionType) -> Unit) {
     val types = listOf(
@@ -339,7 +358,7 @@ fun TransactionHeader(selectedType: TransactionType, onTypeSelected: (Transactio
         Triple(TransactionType.TRANSFER, stringResource(R.string.transfer), TransferColor),
     )
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         types.forEach { (type, label, color) ->
@@ -347,86 +366,27 @@ fun TransactionHeader(selectedType: TransactionType, onTypeSelected: (Transactio
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(if (isSelected) color else color.copy(alpha = 0.1f))
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isSelected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant)
+                    .border(if (isSelected) 1.5.dp else 1.dp, if (isSelected) color else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
                     .clickable(role = Role.Tab) { onTypeSelected(type) }
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = label, color = if (isSelected) Color.White else color, fontWeight = FontWeight.Bold, fontSize = TextSize.body)
+                Text(text = label, color = if (isSelected) color else Color.Gray, fontSize = TextSize.item)
             }
         }
     }
 }
 
+/** Compact outlined button with an icon, e.g. "🗑 Delete". */
 @Composable
-fun TransactionFieldRow(label: String, value: String, icon: String, accentColor: Color, onClick: (() -> Unit)? = null) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button) { onClick() } else Modifier)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+private fun ActionButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick, modifier = modifier.height(44.dp), shape = RoundedCornerShape(10.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(icon, fontSize = TextSize.title)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(label, fontSize = TextSize.body, color = Color.Gray)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value, fontSize = TextSize.body, fontWeight = FontWeight.Medium, color = accentColor)
-            if (onClick != null) Text(" ›", fontSize = TextSize.title, color = Color.LightGray)
-        }
-    }
-}
-
-@Composable
-fun NumPad(
-    onDigit: (String) -> Unit,
-    onDot: () -> Unit,
-    onDelete: () -> Unit,
-    onSave: () -> Unit,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    val keys = listOf(
-        listOf("7", "8", "9"),
-        listOf("4", "5", "6"),
-        listOf("1", "2", "3"),
-        listOf(".", "0", "⌫"),
-    )
-    Card(shape = RoundedCornerShape(16.dp), modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            keys.forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    row.forEach { key ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(2f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (key == "⌫") ExpenseColor.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant)
-                                .clickable(role = Role.Button) {
-                                    when (key) {
-                                        "⌫" -> onDelete()
-                                        "." -> onDot()
-                                        else -> onDigit(key)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(text = key, fontSize = TextSize.title, fontWeight = FontWeight.Medium, color = if (key == "⌫") ExpenseColor else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            SaveButton(onSave, accentColor)
-        }
+        Text("$icon  $label", fontSize = TextSize.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -434,13 +394,10 @@ fun NumPad(
 private fun SaveButton(onSave: () -> Unit, accentColor: Color, modifier: Modifier = Modifier) {
     Button(
         onClick = onSave,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.height(52.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = accentColor),
     ) {
-        Text("✓  " + stringResource(R.string.save), fontSize = TextSize.title, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(stringResource(R.string.save), fontSize = TextSize.item, fontWeight = FontWeight.Bold, color = Color.White)
     }
 }
-
-/** A text field with this modifier closes the number pad when it gets focus. */
-private fun Modifier.closesPad(close: () -> Unit) = onFocusChanged { if (it.isFocused) close() }

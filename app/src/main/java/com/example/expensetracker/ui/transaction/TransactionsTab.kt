@@ -218,7 +218,7 @@ private fun DailyView(ledger: Ledger, month: Long, filter: EntryFilter, currency
 }
 
 @Composable
-private fun DayHeader(day: Long, entries: List<Entry>, currency: String, rates: List<ExchangeRate>) {
+internal fun DayHeader(day: Long, entries: List<Entry>, currency: String, rates: List<ExchangeRate>) {
     val totals = Reports.totals(entries, currency, rates)
     val weekday = Dates.dayOfWeek(day)
     val badge = when (weekday) {

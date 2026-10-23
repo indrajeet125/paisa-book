@@ -513,4 +513,10 @@
     <string name="loan_hint">మీరు ఇచ్చిన లేదా తీసుకున్న అప్పును నమోదు చేస్తుంది. సెటిల్ అప్‌తో తీర్చే వరకు స్నేహితుడి బ్యాలెన్స్‌లో కనిపిస్తుంది.</string>
     <string name="swap_accounts">మార్చు</string>
     <string name="close">మూసివేయి</string>
+    <string name="done">పూర్తి</string>
+    <string name="template_short">టెంప్లేట్</string>
+    <string name="calculator">కాలిక్యులేటర్</string>
+    <string name="use_result">%1$s వాడు</string>
+    <string name="copy">కాపీ</string>
+    <string name="all">అన్నీ</string>
 </resources>

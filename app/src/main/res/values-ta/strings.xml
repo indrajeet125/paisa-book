@@ -513,4 +513,10 @@
     <string name="loan_hint">நீங்கள் கொடுத்த அல்லது வாங்கிய கடனைப் பதிவு செய்கிறது. செட்டில் அப் மூலம் திருப்பித் தரும் வரை நண்பரின் இருப்பில் தெரியும்.</string>
     <string name="swap_accounts">மாற்று</string>
     <string name="close">மூடு</string>
+    <string name="done">முடிந்தது</string>
+    <string name="template_short">வார்ப்புரு</string>
+    <string name="calculator">கால்குலேட்டர்</string>
+    <string name="use_result">%1$s பயன்படுத்து</string>
+    <string name="copy">நகல்</string>
+    <string name="all">அனைத்தும்</string>
 </resources>

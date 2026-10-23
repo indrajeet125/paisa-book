@@ -265,7 +265,7 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         }
-        FieldRow(stringResource(R.string.date), Dates.format(date, "dd MMM yyyy"), { picker = "date" })
+        DateTimeRow(stringResource(R.string.date), date, { date = it }, ExpenseColor)
         FieldRow(stringResource(R.string.category), ledger.category(categoryId)?.let { "${it.icon} ${it.name}" } ?: stringResource(R.string.none), { picker = "category" })
         FieldRow(stringResource(R.string.group), ledger.group(groupId)?.name ?: stringResource(R.string.no_group), if (existing == null || groupId == null) ({ picker = "group" }) else null)
 
@@ -368,7 +368,6 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
 
     when (picker) {
         "currency" -> ChoiceDialog(stringResource(R.string.currency), Currencies.common, { it }, { currency = it; accountId = null }, { picker = null })
-        "date" -> DatePickDialog(date, { date = it }, { picker = null })
         "category" -> CategoryPicker(vm, ledger, CategoryKind.EXPENSE, onPick = { categoryId = it }, onDismiss = { picker = null }, selectedId = categoryId)
         "group" -> ChoiceDialog(
             stringResource(R.string.group), listOf<String?>(null) + ledger.groups.filter { !it.archived }.map { it.id },

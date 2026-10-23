@@ -178,6 +178,71 @@ object Reports {
         return sorted.mapIndexed { i, (key, amount) -> NoteTotal(labels.getValue(key), amount, percents[i].toInt()) }
     }
 
+    /**
+     * The category id and amount (in the entry's own currency) with which [e] counts towards
+     * [kind]; null when it does not count (transfers, repayments, the other kind). For a shared
+     * expense only the owner's share counts.
+     */
+    fun categoryAmount(e: Entry, kind: CategoryKind): Pair<String?, Long>? = when {
+        e is Entry.Personal && kind == CategoryKind.INCOME && e.transaction.type == TransactionType.INCOME ->
+            e.transaction.categoryId to e.transaction.amountMinor
+        e is Entry.Personal && kind == CategoryKind.EXPENSE && e.transaction.type == TransactionType.EXPENSE ->
+            e.transaction.categoryId to e.transaction.amountMinor
+        e is Entry.Shared && kind == CategoryKind.EXPENSE && e.selfShareMinor > 0 -> e.expense.categoryId to e.selfShareMinor
+        else -> null
+    }
+
+    /** Entries of main category [mainId] (and, when [subId] is set, only that subcategory or the main itself). */
+    fun entriesOfCategory(ledger: Ledger, entries: List<Entry>, kind: CategoryKind, mainId: String, subId: String? = null): List<Entry> =
+        entries.filter { e ->
+            val id = categoryAmount(e, kind)?.first ?: return@filter false
+            if (subId == null) ledger.rootCategory(id)?.id == mainId else id == subId
+        }
+
+    /**
+     * Totals of main category [mainId] split by subcategory, largest first, percentages adding up
+     * to 100 %. Entries filed on the main category itself are listed under the main category.
+     */
+    fun subcategoryTotals(
+        ledger: Ledger,
+        entries: List<Entry>,
+        kind: CategoryKind,
+        mainId: String,
+        currency: String,
+        rates: List<ExchangeRate>,
+    ): List<CategoryTotal> {
+        val sums = linkedMapOf<String, Long>()
+        for (e in entriesOfCategory(ledger, entries, kind, mainId)) {
+            val (id, minor) = categoryAmount(e, kind) ?: continue
+            val converted = CurrencyConverter.convert(minor, e.currency, currency, rates) ?: continue
+            val key = id ?: mainId
+            sums[key] = (sums[key] ?: 0L) + converted
+        }
+        val sorted = sums.entries.filter { it.value > 0 }.sortedByDescending { it.value }
+        if (sorted.isEmpty()) return emptyList()
+        val percents = allocate(10_000, sorted.map { it.value })
+        return sorted.mapIndexed { i, (id, amount) -> CategoryTotal(ledger.category(id), amount, percents[i].toInt()) }
+    }
+
+    /** Total of a category (or one subcategory, see [entriesOfCategory]) for each period between [boundaries]. */
+    fun categoryPeriodTotals(
+        ledger: Ledger,
+        kind: CategoryKind,
+        mainId: String,
+        subId: String?,
+        boundaries: List<Long>,
+        currency: String,
+        rates: List<ExchangeRate>,
+    ): List<Long> {
+        val all = entriesOfCategory(ledger, entries(ledger, boundaries.first(), boundaries.last()), kind, mainId, subId)
+        return boundaries.zipWithNext { from, to ->
+            all.filter { it.date in from until to }.sumOf { e ->
+                val minor = categoryAmount(e, kind)?.second ?: 0L
+                CurrencyConverter.convert(minor, e.currency, currency, rates) ?: 0L
+            }
+        }
+    }
+
     /** Case-insensitive search over notes, descriptions, category, account and people names, and amounts. */
     fun search(ledger: Ledger, query: String): List<Entry> {
         val q = query.trim().lowercase()

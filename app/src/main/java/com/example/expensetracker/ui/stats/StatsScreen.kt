@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
+import com.example.expensetracker.CategoryDetail
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.expensetracker.ui.transaction.entryTarget
 import com.example.expensetracker.ui.transaction.EntryRow
@@ -156,8 +157,6 @@ private fun CategoryView(
     val rates by vm.rates.collectAsStateWithLifecycle()
     var byNote by rememberSaveable(kind) { mutableStateOf(false) }
     var iconRing by rememberSaveable { mutableStateOf(true) }
-    // The category whose entries are shown under its row ("" = uncategorised); one at a time.
-    var expanded by rememberSaveable(kind) { mutableStateOf<String?>(null) }
     val byCategory = remember(entries, kind, currency, rates) { Reports.categoryTotals(ledger, entries, kind, currency, rates) }
     val byNoteText = remember(entries, kind, currency, rates) { Reports.noteTotals(entries, kind, currency, rates) }
     val uncategorised = stringResource(R.string.uncategorised)
@@ -185,7 +184,7 @@ private fun CategoryView(
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(false to R.string.by_category, true to R.string.by_note).forEach { (note, label) ->
-                    TextButton(onClick = { byNote = note; expanded = null }) {
+                    TextButton(onClick = { byNote = note }) {
                         Text(
                             stringResource(label), fontSize = TextSize.body,
                             color = if (byNote == note) ExpenseColor else Color.Gray,
@@ -199,7 +198,7 @@ private fun CategoryView(
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                 if (iconRing && !byNote) {
-                    IconRingChart(slices, stringResource(R.string.total), { Money.format(it, currency) }, Modifier.size(300.dp))
+                    IconRingChart(slices, stringResource(R.string.total), { Money.format(it, currency) }, Modifier.fillMaxWidth().height(330.dp))
                 } else {
                     DonutChart(slices, stringResource(R.string.total), { Money.format(it, currency) }, Modifier.size(220.dp).padding(vertical = 8.dp))
                 }
@@ -224,16 +223,12 @@ private fun CategoryView(
                     ShareRow(
                         c.percentBp, c.category?.let(colorOf) ?: neutral,
                         c.category?.let { "${it.icon} ${it.name}" } ?: uncategorised, Money.format(c.amountMinor, currency),
-                        expanded = expanded == key,
-                        onClick = { expanded = if (expanded == key) null else key },
+                        // Opens the category: subcategories, past months graph, entries.
+                        onClick = c.category?.let { cat ->
+                            { open(CategoryDetail(cat.id, kind == CategoryKind.INCOME, entries.firstOrNull()?.date ?: System.currentTimeMillis())) }
+                        },
                     )
                     HorizontalDivider()
-                }
-                if (expanded == key) {
-                    val inCategory = entries.filter { categoryOf(ledger, it, kind) == key }
-                    items(inCategory, key = { "e-" + it.id }) { e ->
-                        EntryRow(ledger, e, onClick = { entryTarget(ledger, e)?.let(open) }, showDate = true)
-                    }
                 }
             }
         }
@@ -248,17 +243,9 @@ private fun CategoryView(
     }
 }
 
-/** Main-category id ("" = none) of an entry counted in [kind], or null when it does not count there. */
-private fun categoryOf(ledger: Ledger, e: Entry, kind: CategoryKind): String? = when {
-    e is Entry.Personal && e.transaction.type == (if (kind == CategoryKind.INCOME) TransactionType.INCOME else TransactionType.EXPENSE) ->
-        ledger.rootCategory(e.transaction.categoryId)?.id ?: ""
-    e is Entry.Shared && kind == CategoryKind.EXPENSE && e.selfShareMinor > 0 -> ledger.rootCategory(e.expense.categoryId)?.id ?: ""
-    else -> null
-}
-
-/** "42% · 🍔 Food · ₹315" row; tappable with an open/closed arrow when [onClick] is set. */
+/** "42% · 🍔 Food · ₹315" row; with "›" when tapping it opens the category. */
 @Composable
-private fun ShareRow(percentBp: Int, color: Color, label: String, amount: String, expanded: Boolean = false, onClick: (() -> Unit)? = null) {
+private fun ShareRow(percentBp: Int, color: Color, label: String, amount: String, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -267,7 +254,7 @@ private fun ShareRow(percentBp: Int, color: Color, label: String, amount: String
         PercentBadge(percentBp, color)
         Text(label, fontSize = TextSize.item, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
         Text(amount, fontSize = TextSize.item)
-        if (onClick != null) Text(if (expanded) "  ▾" else "  ▸", color = Color.Gray, fontSize = TextSize.body)
+        if (onClick != null) Text("  ›", color = Color.Gray, fontSize = TextSize.title)
     }
 }
 

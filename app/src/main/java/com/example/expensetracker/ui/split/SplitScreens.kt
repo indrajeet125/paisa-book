@@ -671,7 +671,7 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                         ledger.account(accountId)?.name ?: stringResource(R.string.not_tracked), { picker = "account" },
                     )
                 }
-                FieldRow(stringResource(R.string.date), Dates.format(date, "dd MMM yyyy"), { picker = "date" })
+                DateTimeRow(stringResource(R.string.date), date, { date = it }, MaterialTheme.colorScheme.primary)
                 OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 error?.let { Text(it, color = ExpenseColor) }
                 Button(
@@ -708,7 +708,6 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                     stringResource(R.string.account), listOf<String?>(null) + ledger.accounts.filter { !it.archived && it.currency == currency }.map { it.id },
                     { ledger.account(it)?.name ?: res.getString(R.string.not_tracked) }, { accountId = it }, { picker = null },
                 )
-                "date" -> DatePickDialog(date, { date = it }, { picker = null })
             }
         }
     }
