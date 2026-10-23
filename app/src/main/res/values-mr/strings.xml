@@ -716,4 +716,10 @@
     <string name="faq_a_language">15 सेकंद काहीही करू नका, ती आपोआप परत बदलेल. किंवा अधिकमध्ये वरचे 🌐 दाबून भाषा निवडा, किंवा Reset display (English) दाबा.</string>
     <string name="faq_q_export">PDF किंवा Excel अहवाल कसा मिळवायचा?</string>
     <string name="faq_a_export">अहवाल उघडा, कालावधी निवडा, मग फाइल ठेवण्यासाठी जतन करा किंवा आवडत्या ॲपला पाठवण्यासाठी पाठवा दाबा.</string>
+    <string name="welcome_tagline">पैशांचा हिशोब ठेवा आणि मित्रांसोबत वाटा. सर्व काही याच फोनवर राहते.</string>
+    <string name="welcome_first_account">तुमचे पहिले खाते</string>
+    <string name="welcome_opening">आता यात पैसे (%1$s)</string>
+    <string name="welcome_pin">पिनने सुरक्षित करा</string>
+    <string name="welcome_start">सुरू करा</string>
+    <string name="welcome_skip">वगळा</string>
 </resources>

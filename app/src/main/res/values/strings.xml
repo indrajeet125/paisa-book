@@ -723,4 +723,10 @@
     <string name="faq_a_language">Do nothing for 15 seconds and it changes back by itself. Or tap 🌐 at the top of More and choose your language, or tap Reset display (English).</string>
     <string name="faq_q_export">How do I get a PDF or Excel report?</string>
     <string name="faq_a_export">Open Reports, pick a period, then Save to keep the file or Share to send it to an app you choose.</string>
+    <string name="welcome_tagline">Track your money and split with friends. Everything stays on this phone.</string>
+    <string name="welcome_first_account">Your first account</string>
+    <string name="welcome_opening">Money in it now (%1$s)</string>
+    <string name="welcome_pin">Protect with a PIN</string>
+    <string name="welcome_start">Start</string>
+    <string name="welcome_skip">Skip</string>
 </resources>

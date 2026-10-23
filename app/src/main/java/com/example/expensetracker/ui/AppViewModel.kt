@@ -129,6 +129,8 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     val importState: StateFlow<ImportState> = _import.asStateFlow()
 
     init {
+        // Someone updating from an older version already has accounts: never show them the welcome page.
+        viewModelScope.launch { if (!c.settings.onboarded.value && c.ledger.first().accounts.isNotEmpty()) c.settings.setOnboarded() }
         // Catch up on recurring entries whenever the app starts (the daily job also does this).
         viewModelScope.launch {
             val created = runCatching { c.recurring.runDue(System.currentTimeMillis()) }.getOrDefault(0)
@@ -366,6 +368,18 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun setBiometricEnabled(enabled: Boolean) = c.settings.setBiometricEnabled(enabled)
+    // --- First open ---
+    /** True on a fresh install until the welcome page is finished or skipped. */
+    val needsWelcome: StateFlow<Boolean> = combine(c.settings.onboarded, state) { done, s ->
+        !done && s is LedgerState.Ready && s.ledger.accounts.isEmpty()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** Finishes the welcome page; [firstAccount] is created when given. */
+    fun finishWelcome(firstAccount: Account?) = act {
+        firstAccount?.let { c.accounts.save(it) }
+        c.settings.setOnboarded()
+    }
+
     fun unlockWithBiometric() = c.lock.unlockTrusted()
 
     /** Wrong PIN tries in a row and any wait they caused. */

@@ -716,4 +716,10 @@
     <string name="faq_a_language">15 సెకన్లు ఏమీ చేయకండి, అది తనంతట తానే వెనక్కి మారుతుంది. లేదా మరిన్నిలో పైన 🌐 నొక్కి మీ భాష ఎంచుకోండి, లేదా Reset display (English) నొక్కండి.</string>
     <string name="faq_q_export">PDF లేదా Excel నివేదిక ఎలా పొందాలి?</string>
     <string name="faq_a_export">నివేదికలు తెరిచి, కాలం ఎంచుకుని, ఫైల్ ఉంచడానికి సేవ్ లేదా మీకు నచ్చిన యాప్‌కు పంపడానికి షేర్ నొక్కండి.</string>
+    <string name="welcome_tagline">మీ డబ్బు లెక్కలు ఉంచండి, స్నేహితులతో పంచుకోండి. అంతా ఈ ఫోన్‌లోనే ఉంటుంది.</string>
+    <string name="welcome_first_account">మీ మొదటి ఖాతా</string>
+    <string name="welcome_opening">ఇప్పుడు ఇందులో డబ్బు (%1$s)</string>
+    <string name="welcome_pin">పిన్‌తో రక్షించండి</string>
+    <string name="welcome_start">ప్రారంభించు</string>
+    <string name="welcome_skip">దాటవేయి</string>
 </resources>

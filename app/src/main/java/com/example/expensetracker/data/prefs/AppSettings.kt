@@ -102,6 +102,15 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         _pinLockout.value = state
     }
 
+    private val _onboarded = MutableStateFlow(prefs.getBoolean(KEY_ONBOARDED, false))
+    /** False until the first-open welcome page was finished or skipped. */
+    val onboarded: StateFlow<Boolean> = _onboarded.asStateFlow()
+
+    fun setOnboarded() {
+        prefs.edit().putBoolean(KEY_ONBOARDED, true).apply()
+        _onboarded.value = true
+    }
+
     /** Slow on purpose (key derivation); call off the main thread. */
     fun verifyPin(pin: String): Boolean {
         val salt = prefs.getString(KEY_PIN_SALT, null) ?: return true
@@ -186,6 +195,7 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         const val KEY_REMINDERS = "reminders_enabled"
         const val KEY_LAST_REMINDER = "last_reminder_at"
         const val KEY_BIOMETRIC = "biometric_unlock"
+        const val KEY_ONBOARDED = "onboarded"
         const val KEY_PIN_FAILS = "pin_fails"
         const val KEY_PIN_LAST_FAIL = "pin_last_fail"
         const val KEY_PIN_LOCKED_UNTIL = "pin_locked_until"

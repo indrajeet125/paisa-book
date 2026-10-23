@@ -41,6 +41,7 @@ import com.example.expensetracker.ui.accounts.AccountDetailScreen
 import com.example.expensetracker.ui.accounts.EditAccountScreen
 import com.example.expensetracker.ui.common.LockScreen
 import com.example.expensetracker.ui.main.MainScreen
+import com.example.expensetracker.ui.main.WelcomeScreen
 import com.example.expensetracker.ui.search.SearchScreen
 import com.example.expensetracker.ui.planning.GoalDetailScreen
 import com.example.expensetracker.ui.planning.GoalsScreen
@@ -105,7 +106,9 @@ fun MainNavigation() {
   val back: () -> Unit = { backStack.removeLastOrNull() }
 
   Box(Modifier.fillMaxSize()) {
-    NavDisplay(
+    // Fresh install: the welcome page comes first (language, currency, first account, PIN).
+    val needsWelcome by vm.needsWelcome.collectAsStateWithLifecycle()
+    if (needsWelcome) WelcomeScreen(vm) else NavDisplay(
       backStack = backStack,
       onBack = { backStack.removeLastOrNull() },
       // Smooth page swaps: a new screen slides in from the right over a slightly receding one;

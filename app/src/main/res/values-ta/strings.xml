@@ -716,4 +716,10 @@
     <string name="faq_a_language">15 விநாடிகள் எதுவும் செய்ய வேண்டாம், தானாகவே திரும்பும். அல்லது மேலும் பகுதியில் மேலே 🌐 அழுத்தி மொழியைத் தேர்வுசெய்யவும், அல்லது Reset display (English) அழுத்தவும்.</string>
     <string name="faq_q_export">PDF அல்லது Excel அறிக்கையை எப்படிப் பெறுவது?</string>
     <string name="faq_a_export">அறிக்கைகளைத் திறந்து, காலத்தைத் தேர்வுசெய்து, கோப்பை வைக்க சேமி அல்லது விரும்பிய செயலிக்கு அனுப்ப பகிர் அழுத்தவும்.</string>
+    <string name="welcome_tagline">உங்கள் பணத்தைக் கண்காணித்து நண்பர்களுடன் பகிருங்கள். எல்லாம் இந்த போனிலேயே இருக்கும்.</string>
+    <string name="welcome_first_account">உங்கள் முதல் கணக்கு</string>
+    <string name="welcome_opening">இப்போது இதிலுள்ள பணம் (%1$s)</string>
+    <string name="welcome_pin">பின் மூலம் பாதுகாக்கவும்</string>
+    <string name="welcome_start">தொடங்கு</string>
+    <string name="welcome_skip">தவிர்</string>
 </resources>
