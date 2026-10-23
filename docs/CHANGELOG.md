@@ -58,7 +58,19 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
     is red.
   - Budgets can now be set on subcategories.
 
+- **More tab as an icon grid**: 12 tiles (Settings, Appearance, Security, Categories, Repeat,
+  Rates, Goals, Shopping, Reports, Backup, Privacy, Help). Each settings tile opens its own page.
+- **Help & FAQ**: 10 common questions with answers, in all six languages.
+- **Welcome page on first open** (new installs only): language, main currency, a first account
+  and an optional PIN. Skip is always possible.
+- **New friend from Lend / Borrow / Settle up**: "+ New friend" in the person picker.
+- **Shopping list deadline** ("Buy by" date and time), with notifications 5 minutes before and
+  when it is missed. Notifications stay quiet once everything is bought, and are set again after
+  a phone restart.
+
 ### Fixed
+- Stats: the period ("Oct 2026") stays on one line next to the period button.
+- Ring chart: category names wrap to two lines instead of being cut ("Tra…").
 - **Duplicate categories after a merge import.** The same category made on two phones (for
   example "Rent") was added twice. Categories now match by type and name (ignoring capitals and
   spaces), and subcategories match within their parent. Entries, budgets (one per category) and
@@ -79,6 +91,7 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 ### Database
 - Schema v5: goals, contributions, shopping lists and items, loan fields, worth
   rating, budget group. Adds only; migration from v4 is tested.
+- Schema v6: optional deadline on shopping lists. Adds only; migration from v5 is tested.
 
 ## [2.0.0] — unreleased (being tested)
 

@@ -96,12 +96,25 @@ Install the new APK **over** the previous version. Do not uninstall it first. Th
   - [ ] The total and the bought / to-buy split are right.
   - [ ] Going over the budget shows red.
   - [ ] "Remove bought items" works.
+  - [ ] Set **Buy by** to a few minutes from now, with items left. A notification comes 5 minutes
+    before and again when the time is missed. Once all items are ticked, nothing comes.
+  - [ ] Restart the phone with a deadline set. The reminder still comes.
 - [ ] **Reports.**
   - [ ] Save a PDF and an Excel file for This month, This year and a custom range.
   - [ ] Open both. The totals match the Stats tab.
   - [ ] Share one to another app.
 
+### More tab and first open
+- [ ] More shows 12 tiles (4 per row in landscape). Each settings tile opens its page, and ← or
+  the back gesture returns to the grid.
+- [ ] ❓ Help: each question opens its answer, in every language.
+- [ ] Fresh install only (or after Erase app data): the welcome page asks for language,
+  currency, first account and PIN. **Start** creates the account; **Skip** goes straight in.
+  Updating over an older version never shows it.
+
 ### Split and loans
+- [ ] Lend / Borrow → "Paid by" or "Paid to" → **+ New friend**: type a name, and the friend is
+  created and picked.
 - [ ] Lend to a friend at 2 % a month with a due date in the past. The loan shows overdue in red,
   with interest.
 - [ ] **Record repayment** for part of it. The interest is paid first and the rest reduces the

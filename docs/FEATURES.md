@@ -66,19 +66,31 @@ waiting for phone testing · ⏳ planned
 | Backup file (optional password), restore, safety copies, CSV export | ✅ 📱 |
 | Smooth sliding screen transitions | 🧪 |
 
-## Planning & tools (new in 3.0, 🧪 = built and unit-tested, waiting for phone test)
+## Planning & tools (new in 3.0, phone-tested ✅)
 
 | Feature | Status |
 |---|---|
-| Savings goals: target, date, add / take out money, needed per month, plan mark, pace | 🧪 |
-| Budget groups (bills, occasional costs, debt, savings, fun) with subtotals and spending per group | 🧪 |
-| Loans: interest per year or per month, repay-by date, overdue in red, repayments (interest first), "Record repayment" | 🧪 |
-| Shopping lists: items, quantity, price, tick off, total vs budget | 🧪 |
-| "Was it worth it?" on expenses and a monthly worth-it score | 🧪 |
-| Trends: daily average with month-end projection, weekday pattern, 12-month cash-flow table | 🧪 |
-| Stats for any date range | 🧪 |
-| PDF report and Excel (.xlsx) workbook for any period; save or share | 🧪 |
-| ✨ App features page | 🧪 |
-| Tablets and landscape: side rail, readable width | 🧪 |
+| Savings goals: target, date, add / take out money, needed per month, plan mark, pace | ✅ 📱 tested |
+| Budget groups (bills, occasional costs, debt, savings, fun) with subtotals and spending per group | ✅ 📱 tested |
+| Loans: interest per year or per month, repay-by date, overdue in red, repayments (interest first), "Record repayment" | ✅ 📱 tested |
+| Shopping lists: items, quantity, price, tick off, total vs budget | ✅ 📱 tested |
+| "Was it worth it?" on expenses and a monthly worth-it score | ✅ 📱 tested |
+| Trends: daily average with month-end projection, weekday pattern, 12-month cash-flow table | ✅ 📱 tested |
+| Stats for any date range | ✅ 📱 tested |
+| PDF report and Excel (.xlsx) workbook for any period; save or share | ✅ 📱 tested |
+| ✨ App features page | ✅ 📱 tested |
+| Tablets and landscape: side rail, readable width | ✅ 📱 tested |
+
+## Added after 3.0.0 (🔧 = built, waiting for phone test)
+
+| Feature | Status |
+|---|---|
+| PIN: 5 free tries then growing waits; **Forgot PIN?** with the phone's own lock | 🔧 |
+| 🌐 language safety: "Keep?" with 15 s auto-undo; Reset display (English) | 🔧 |
+| Budget vs spent bars by category or subcategory; budgets on subcategories | 🔧 |
+| More tab as an icon grid; ❓ Help & FAQ | 🔧 |
+| Welcome page on first open (language, currency, first account, PIN) | 🔧 |
+| "+ New friend" from Lend / Borrow / Settle up | 🔧 |
+| Shopping list deadline with reminders 5 minutes before and when missed | 🔧 |
 
 Not possible in a local-only app: bank syncing, cloud sync, sharing with other users.
