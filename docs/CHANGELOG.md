@@ -4,7 +4,7 @@ All notable changes to this project. Dates are when the change was committed.
 
 Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 
-## [3.1.0] — unreleased (being tested)
+## [3.1.0] — 2026-10-24
 
 ### Added
 - **PIN safety**:

@@ -81,16 +81,16 @@ waiting for phone testing · ⏳ planned
 | ✨ App features page | ✅ 📱 tested |
 | Tablets and landscape: side rail, readable width | ✅ 📱 tested |
 
-## New in 3.1.0 (🔧 = built, waiting for phone test)
+## New in 3.1.0 (built, all unit tests pass)
 
 | Feature | Status |
 |---|---|
-| PIN: 5 free tries then growing waits; **Forgot PIN?** with the phone's own lock | 🔧 |
-| 🌐 language safety: "Keep?" with 15 s auto-undo; Reset display (English) | 🔧 |
-| Budget vs spent bars by category or subcategory; budgets on subcategories | 🔧 |
-| More tab as an icon grid; ❓ Help & FAQ | 🔧 |
-| Welcome page on first open (language, currency, first account, PIN) | 🔧 |
-| "+ New friend" from Lend / Borrow / Settle up | 🔧 |
-| Shopping list deadline with reminders 5 minutes before and when missed | 🔧 |
+| PIN: 5 free tries then growing waits; **Forgot PIN?** with the phone's own lock | ✅ |
+| 🌐 language safety: "Keep?" with 15 s auto-undo; Reset display (English) | ✅ |
+| Budget vs spent bars by category or subcategory; budgets on subcategories | ✅ |
+| More tab as an icon grid; ❓ Help & FAQ | ✅ |
+| Welcome page on first open (language, currency, first account, PIN) | ✅ |
+| "+ New friend" from Lend / Borrow / Settle up | ✅ |
+| Shopping list deadline with reminders 5 minutes before and when missed | ✅ |
 
 Not possible in a local-only app: bank syncing, cloud sync, sharing with other users.
