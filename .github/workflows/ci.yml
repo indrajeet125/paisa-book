@@ -1,13 +1,25 @@
-# Builds and tests every push and pull request on GitHub's machines, so the owner's PC stays free.
+# Builds and tests on GitHub's machines. Hybrid setup to save the free minutes:
+#   - runs on pushes to `test` (phone-test rounds) and `main` (releases), on version tags,
+#     on pull requests, and by hand (Actions -> CI -> Run workflow);
+#   - does NOT run on everyday pushes to feature/* and bugfix/* (those are built on the owner's PC);
+#   - does NOT run when only documentation changed (*.md, docs/, issue templates).
 # No secrets are used: the debug build is signed with a throwaway debug key, and release signing
 # keys never leave the owner's PC.
 name: CI
 
 on:
   push:
-    branches: [main, test, feature/**, bugfix/**]
+    branches: [main, test]
     tags: ["v*"]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
   workflow_dispatch:
 
 # A newer push to the same branch cancels the older run.
