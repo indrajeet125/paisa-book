@@ -60,3 +60,6 @@ desktop.ini
 *.tmp
 hs_err_pid*
 replay_pid*
+
+# Reference screenshots from the owner's phone (contain real amounts) - never commit
+/pic/
