@@ -118,12 +118,12 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     val label = if (view == TransView.MONTHLY) Dates.format(month, "yyyy") else Dates.format(month, "MMM yyyy")
                     val step = if (view == TransView.MONTHLY) 12 else 1
-                    PeriodNavigator(label, { month = Dates.addMonths(month, -step) }, { month = Dates.addMonths(month, step) })
-                    Spacer(Modifier.weight(1f))
+                    // The period takes the free space and shortens with "…", so the buttons never wrap.
+                    PeriodNavigator(label, { month = Dates.addMonths(month, -step) }, { month = Dates.addMonths(month, step) }, Modifier.weight(1f))
                     TextButton(onClick = { showTemplates = true }) { Text("☆", fontSize = TextSize.heading) }
                     TextButton(onClick = { open(Search) }) { Text("🔍", fontSize = TextSize.title) }
                     TextButton(onClick = { editingFilter = true }) {
-                        Text(stringResource(R.string.filter), color = if (filter.isActive) ExpenseColor else MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.filter), color = if (filter.isActive) ExpenseColor else MaterialTheme.colorScheme.primary, maxLines = 1)
                     }
                 }
                 Row(Modifier.fillMaxWidth()) {
