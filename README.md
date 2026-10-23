@@ -37,6 +37,16 @@ settle up). It works fully offline: no account, no server, and your data never l
 
 **Languages:** English, हिन्दी, বাংলা, मराठी, తెలుగు, தமிழ் (switch under More → Language)
 
+## Supported Android versions
+
+| | |
+|---|---|
+| Oldest supported | **Android 7.0 Nougat** (API 24) |
+| Newest (target) | **Android 16** (API 36) |
+| Works on | Every version in between: 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 |
+| Phones | ARM phones (64-bit and 32-bit); tablets and landscape supported |
+| Newer-Android extras | Notification permission prompt on Android 13+; everything else works the same on all versions |
+
 ## Build
 
 Requirements: JDK 17+, Android SDK (compileSdk 36). On a slow PC, run one Gradle process at a time.
