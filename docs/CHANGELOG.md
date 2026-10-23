@@ -4,7 +4,43 @@ All notable changes to this project. Dates are when the change was committed.
 
 Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 
-## [3.0.0] — unreleased (being tested)
+## [3.1.0] — unreleased (being tested)
+
+### Added
+- **PIN safety**:
+  - 5 free tries, then waits of 30 s, 1 min, 5 min, 15 min and 1 h. The count survives restarts,
+    and setting the phone clock back does not skip a wait.
+  - **Forgot PIN?** unlocks with the phone's own screen lock or fingerprint, then asks for a new
+    PIN.
+  - On a phone without a screen lock, the only way in is erasing the app data. The data is never
+    opened without the PIN.
+- **Language and look safety**:
+  - 🌐 at the top of More, and the language row always reads "Language" in English too.
+  - After changing language, theme, colour or text size, a "Keep?" box goes back automatically
+    after 15 s.
+  - "Reset display (English)" restores English and the default look.
+- **Budget vs spent chart** on the Budget page:
+  - A vertical bar per category or subcategory, with a dashed budget line; the part over budget
+    is red.
+  - Budgets can now be set on subcategories.
+- **More tab as an icon grid**: 12 tiles (Settings, Appearance, Security, Categories, Repeat,
+  Rates, Goals, Shopping, Reports, Backup, Privacy, Help). Each settings tile opens its own page.
+- **Help & FAQ**: 10 common questions with answers, in all six languages.
+- **Welcome page on first open** (new installs only): language, main currency, a first account
+  and an optional PIN. Skip is always possible.
+- **New friend from Lend / Borrow / Settle up**: "+ New friend" in the person picker.
+- **Shopping list deadline** ("Buy by" date and time), with notifications 5 minutes before and
+  when it is missed. Notifications stay quiet once everything is bought, and are set again after
+  a phone restart.
+
+### Fixed
+- Stats: the period ("Oct 2026") stays on one line next to the period button.
+- Ring chart: category names wrap to two lines instead of being cut ("Tra…").
+
+### Database
+- Schema v6: optional deadline on shopping lists. Adds only; migration from v5 is tested.
+
+## [3.0.0] — 2026-10-24
 
 ### Added
 - **Savings goals** (More → Planning & tools):
@@ -41,36 +77,7 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - **Stats periods**: Weekly, Monthly, Quarterly, 6 months, Yearly or a custom range
   (Period ▾). Quarters and half years follow the calendar.
 
-- **PIN safety**:
-  - 5 free tries, then waits of 30 s, 1 min, 5 min, 15 min and 1 h. The count survives restarts,
-    and setting the phone clock back does not skip a wait.
-  - **Forgot PIN?** unlocks with the phone's own screen lock or fingerprint, then asks for a new
-    PIN.
-  - On a phone without a screen lock, the only way in is erasing the app data. The data is never
-    opened without the PIN.
-- **Language and look safety**:
-  - 🌐 at the top of More, and the language row always reads "Language" in English too.
-  - After changing language, theme, colour or text size, a "Keep?" box goes back automatically
-    after 15 s.
-  - "Reset display (English)" restores English and the default look.
-- **Budget vs spent chart** on the Budget page:
-  - A vertical bar per category or subcategory, with a dashed budget line; the part over budget
-    is red.
-  - Budgets can now be set on subcategories.
-
-- **More tab as an icon grid**: 12 tiles (Settings, Appearance, Security, Categories, Repeat,
-  Rates, Goals, Shopping, Reports, Backup, Privacy, Help). Each settings tile opens its own page.
-- **Help & FAQ**: 10 common questions with answers, in all six languages.
-- **Welcome page on first open** (new installs only): language, main currency, a first account
-  and an optional PIN. Skip is always possible.
-- **New friend from Lend / Borrow / Settle up**: "+ New friend" in the person picker.
-- **Shopping list deadline** ("Buy by" date and time), with notifications 5 minutes before and
-  when it is missed. Notifications stay quiet once everything is bought, and are set again after
-  a phone restart.
-
 ### Fixed
-- Stats: the period ("Oct 2026") stays on one line next to the period button.
-- Ring chart: category names wrap to two lines instead of being cut ("Tra…").
 - **Duplicate categories after a merge import.** The same category made on two phones (for
   example "Rent") was added twice. Categories now match by type and name (ignoring capitals and
   spaces), and subcategories match within their parent. Entries, budgets (one per category) and
@@ -91,9 +98,8 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 ### Database
 - Schema v5: goals, contributions, shopping lists and items, loan fields, worth
   rating, budget group. Adds only; migration from v4 is tested.
-- Schema v6: optional deadline on shopping lists. Adds only; migration from v5 is tested.
 
-## [2.0.0] — unreleased (being tested)
+## [2.0.0] — 2026-10-23
 
 ### Added
 - Versioned builds: `bumpMajor` / `bumpMinor` / `bumpPatch` tasks; APKs copied to `apk/v<version>/`.
@@ -104,8 +110,6 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - Itemized bill splits with tax/tip/discount; on-device receipt scanning.
 - Database schema v4 (itemized split items).
 
-### Status
-- Being built and tested.
 
 ## 2026-10-22
 

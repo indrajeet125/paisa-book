@@ -81,7 +81,7 @@ waiting for phone testing · ⏳ planned
 | ✨ App features page | ✅ 📱 tested |
 | Tablets and landscape: side rail, readable width | ✅ 📱 tested |
 
-## Added after 3.0.0 (🔧 = built, waiting for phone test)
+## New in 3.1.0 (🔧 = built, waiting for phone test)
 
 | Feature | Status |
 |---|---|
