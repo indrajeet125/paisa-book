@@ -29,6 +29,6 @@ The owner's PC slows down during builds: run only one Gradle process at a time, 
 
 ## Status
 
-Read the local `STATUS.md` first (not in git; kept on the owner's PC): it separates verified work
+Read the local `docs/STATUS.md` first (not in git; kept on the owner's PC): it separates verified work
 from unverified work and lists everything pending. Only mark something verified after the command
 actually passed. Never commit STATUS.md, backups (`*.mmbackup`), exports or signing keys.

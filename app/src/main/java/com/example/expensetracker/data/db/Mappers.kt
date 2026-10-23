@@ -23,18 +23,18 @@ internal fun Account.toEntity() = AccountEntity(
     icon, color, createdAt, updatedAt,
 )
 
-internal fun CategoryEntity.toDomain() = Category(id, name, kind, parentId, icon, color, sortOrder)
+internal fun CategoryEntity.toDomain() = Category(id, name, kind, parentId, icon, color, sortOrder, budgetGroup)
 
-internal fun Category.toEntity() = CategoryEntity(id, name, kind, parentId, icon, color, sortOrder)
+internal fun Category.toEntity() = CategoryEntity(id, name, kind, parentId, icon, color, sortOrder, budgetGroup)
 
 internal fun TransactionEntity.toDomain() = Transaction(
     id, type, amountMinor, currency, date, accountId, toAccountId, toAmountMinor, categoryId, note,
-    description, createdAt, updatedAt, deletedAt, receiptPath,
+    description, createdAt, updatedAt, deletedAt, receiptPath, worth,
 )
 
 internal fun Transaction.toEntity() = TransactionEntity(
     id, type, amountMinor, currency, date, accountId, toAccountId, toAmountMinor, categoryId, note,
-    description, createdAt, updatedAt, deletedAt, receiptPath,
+    description, createdAt, updatedAt, deletedAt, receiptPath, worth,
 )
 
 internal fun PersonEntity.toDomain() = Person(id, name, phone, email, isSelf, archived, createdAt, updatedAt)
@@ -93,10 +93,10 @@ internal fun SharedExpense.shareEntities() =
 
 internal fun SettlementEntity.toDomain() = Settlement(
     id, fromPersonId, toPersonId, amountMinor, currency, date, groupId, accountId, note, createdAt,
-    updatedAt, deletedAt,
+    updatedAt, deletedAt, isLoan, dueAt, interestBp,
 )
 
 internal fun Settlement.toEntity() = SettlementEntity(
     id, fromPersonId, toPersonId, amountMinor, currency, date, groupId, accountId, note, createdAt,
-    updatedAt, deletedAt,
+    updatedAt, deletedAt, isLoan, dueAt, interestBp,
 )

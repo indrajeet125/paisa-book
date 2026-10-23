@@ -24,6 +24,10 @@ abstract class BackupDao {
     @Query("SELECT * FROM bookmark") protected abstract suspend fun bookmarks(): List<BookmarkEntity>
     @Query("SELECT * FROM expense_comment") protected abstract suspend fun comments(): List<CommentEntity>
     @Query("SELECT * FROM activity") protected abstract suspend fun activity(): List<ActivityEntity>
+    @Query("SELECT * FROM savings_goal") protected abstract suspend fun savingsGoals(): List<SavingsGoalEntity>
+    @Query("SELECT * FROM goal_contribution") protected abstract suspend fun goalContributions(): List<GoalContributionEntity>
+    @Query("SELECT * FROM shopping_list") protected abstract suspend fun shoppingLists(): List<ShoppingListEntity>
+    @Query("SELECT * FROM shopping_item") protected abstract suspend fun shoppingItems(): List<ShoppingItemEntity>
 
     @Query("DELETE FROM expense_comment") protected abstract suspend fun clearComments()
     @Query("DELETE FROM expense_payer") protected abstract suspend fun clearPayers()
@@ -42,6 +46,10 @@ abstract class BackupDao {
     @Query("DELETE FROM recurring_rule") protected abstract suspend fun clearRecurringRules()
     @Query("DELETE FROM bookmark") protected abstract suspend fun clearBookmarks()
     @Query("DELETE FROM activity") protected abstract suspend fun clearActivity()
+    @Query("DELETE FROM goal_contribution") protected abstract suspend fun clearGoalContributions()
+    @Query("DELETE FROM savings_goal") protected abstract suspend fun clearSavingsGoals()
+    @Query("DELETE FROM shopping_item") protected abstract suspend fun clearShoppingItems()
+    @Query("DELETE FROM shopping_list") protected abstract suspend fun clearShoppingLists()
 
     @Insert protected abstract suspend fun insertAccounts(rows: List<AccountEntity>)
     @Insert protected abstract suspend fun insertCategories(rows: List<CategoryEntity>)
@@ -58,6 +66,10 @@ abstract class BackupDao {
     @Insert protected abstract suspend fun insertBookmarks(rows: List<BookmarkEntity>)
     @Insert protected abstract suspend fun insertComments(rows: List<CommentEntity>)
     @Insert protected abstract suspend fun insertActivity(rows: List<ActivityEntity>)
+    @Insert protected abstract suspend fun insertSavingsGoals(rows: List<SavingsGoalEntity>)
+    @Insert protected abstract suspend fun insertGoalContributions(rows: List<GoalContributionEntity>)
+    @Insert protected abstract suspend fun insertShoppingLists(rows: List<ShoppingListEntity>)
+    @Insert protected abstract suspend fun insertShoppingItems(rows: List<ShoppingItemEntity>)
 
     @Transaction
     open suspend fun snapshot(): BackupData = BackupData(
@@ -76,6 +88,10 @@ abstract class BackupDao {
         bookmarks = bookmarks(),
         comments = comments(),
         activity = activity(),
+        savingsGoals = savingsGoals(),
+        goalContributions = goalContributions(),
+        shoppingLists = shoppingLists(),
+        shoppingItems = shoppingItems(),
     )
 
     /** Replaces every row in one transaction: either all of [data] is stored or nothing changes. */
@@ -83,6 +99,10 @@ abstract class BackupDao {
     open suspend fun replaceAll(data: BackupData) {
         // Children before parents.
         clearComments()
+        clearGoalContributions()
+        clearSavingsGoals()
+        clearShoppingItems()
+        clearShoppingLists()
         clearPayers()
         clearShares()
         clearSettlements()
@@ -115,6 +135,10 @@ abstract class BackupDao {
         insertBookmarks(data.bookmarks)
         insertComments(data.comments)
         insertActivity(data.activity)
+        insertSavingsGoals(data.savingsGoals)
+        insertGoalContributions(data.goalContributions)
+        insertShoppingLists(data.shoppingLists)
+        insertShoppingItems(data.shoppingItems)
     }
 
     /** Orders categories so every parent is inserted before its subcategories. */

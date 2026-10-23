@@ -51,6 +51,8 @@ data class Category(
     /** ARGB colour chosen by the user, or 0 for an automatic chart colour. */
     val color: Int = 0,
     val sortOrder: Int = 0,
+    /** YNAB-style budget group; null = not grouped. Added in schema v5. */
+    val budgetGroup: BudgetGroup? = null,
 )
 
 enum class TransactionType { INCOME, EXPENSE, TRANSFER }
@@ -76,6 +78,8 @@ data class Transaction(
     val deletedAt: Long? = null,
     /** File name of an attached photo in the app's private `receipts` folder. */
     val receiptPath: String? = null,
+    /** "Was it worth it?" rating of an expense; null = not rated. Added in schema v5. */
+    val worth: Worth? = null,
 )
 
 /** A locally managed friend. Not a synced user; exactly one person is the device owner ([isSelf]). */
@@ -165,4 +169,10 @@ data class Settlement(
     val createdAt: Long = 0,
     val updatedAt: Long = 0,
     val deletedAt: Long? = null,
+    // Loans (schema v5): money lent or borrowed rather than a repayment.
+    val isLoan: Boolean = false,
+    /** When a loan should be repaid; null = no due date. */
+    val dueAt: Long? = null,
+    /** Simple yearly interest in basis points (1250 = 12.5 %); 0 = interest-free. */
+    val interestBp: Int = 0,
 )
