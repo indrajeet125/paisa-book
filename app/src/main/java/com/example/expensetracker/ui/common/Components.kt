@@ -36,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.expensetracker.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.expensetracker.domain.money.Money
@@ -191,7 +192,11 @@ fun DatePickDialog(initialMillis: Long, onPick: (Long) -> Unit, onDismiss: () ->
 fun PeriodNavigator(label: String, onPrevious: () -> Unit, onNext: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onPrevious) { Text("‹", fontSize = TextSize.heading) }
-        Text(label, fontSize = TextSize.title, fontWeight = FontWeight.Medium)
+        // One line: a long period name shortens with "…" instead of pushing the › arrow away.
+        Text(
+            label, fontSize = TextSize.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
         TextButton(onClick = onNext) { Text("›", fontSize = TextSize.heading) }
     }
 }

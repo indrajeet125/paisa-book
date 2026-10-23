@@ -98,13 +98,15 @@ fun IconRingChart(
 ) {
     val total = slices.sumOf { it.value }
     if (total <= 0) return
-    // Two lines of caption text per label (name, then %), scaled with the text size setting.
-    val slot = 34f * LocalDensity.current.fontScale
+    // Up to two lines of name plus one of %, scaled with the text size setting.
+    val fontScale = LocalDensity.current.fontScale
+    val slot = 48f * fontScale
+    val firstLine = 9f * fontScale // middle of the name's first line, where the leader line ends
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val width = maxWidth.value
         val height = maxHeight.value
         val side = min(width, height)
-        val ring = side * 0.3f // outer radius of the donut, in dp
+        val ring = side * 0.27f // outer radius of the donut, in dp; a little smaller leaves room for names
         val cx = width / 2f
         val cy = height / 2f
         // Labels sit in the free space left and right of the ring, never on top of it.
@@ -123,7 +125,7 @@ fun IconRingChart(
         for (right in listOf(true, false)) {
             val onSide = slices.indices.filter { (cos(angles[it]) >= 0) == right }
                 .sortedBy { sin(angles[it]) }
-            val ys = onSide.map { i -> cy + (ring + 14f) * sin(angles[i]).toFloat() - slot / 3f }.toMutableList()
+            val ys = onSide.map { i -> cy + (ring + 14f) * sin(angles[i]).toFloat() - firstLine }.toMutableList()
             for (k in 1 until ys.size) ys[k] = max(ys[k], ys[k - 1] + slot)
             if (ys.isNotEmpty()) ys[ys.lastIndex] = min(ys.last(), height - slot)
             for (k in ys.lastIndex - 1 downTo 0) ys[k] = min(ys[k], ys[k + 1] - slot)
@@ -137,7 +139,7 @@ fun IconRingChart(
                 val right = cos(a) >= 0
                 val from = Offset((cx + (ring + 1f) * cos(a)).toFloat().dp.toPx(), (cy + (ring + 1f) * sin(a)).toFloat().dp.toPx())
                 val elbow = Offset((cx + (ring + 9f) * cos(a)).toFloat().dp.toPx(), (cy + (ring + 9f) * sin(a)).toFloat().dp.toPx())
-                val labelY = (labelTop[i] + slot / 3f).dp.toPx()
+                val labelY = (labelTop[i] + firstLine).dp.toPx()
                 val end = Offset((if (right) cx + ring + gap - 3f else cx - ring - gap + 3f).dp.toPx(), labelY)
                 val path = Path().apply {
                     moveTo(from.x, from.y)
@@ -147,7 +149,7 @@ fun IconRingChart(
                 drawPath(path, s.color, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
             }
         }
-        DonutChart(slices, centerTitle, formatValue, Modifier.size((side * 0.6f).dp))
+        DonutChart(slices, centerTitle, formatValue, Modifier.size((ring * 2f).dp))
         slices.forEachIndexed { i, s ->
             val right = cos(angles[i]) >= 0
             Column(
@@ -158,7 +160,7 @@ fun IconRingChart(
             ) {
                 Text(
                     listOf(s.icon, s.label).filter { it.isNotBlank() }.joinToString(" "),
-                    fontSize = TextSize.caption, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = TextSize.caption, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text("${(s.value * 1000 / total + 5) / 10}%", fontSize = TextSize.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
