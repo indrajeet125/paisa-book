@@ -37,7 +37,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedVisibility
+import com.example.expensetracker.AppFeatures
+import com.example.expensetracker.ExportReports
 import com.example.expensetracker.ManageCategories
+import com.example.expensetracker.SavingsGoals
+import com.example.expensetracker.ShoppingLists
+import androidx.compose.ui.semantics.contentDescription
 import com.example.expensetracker.RecurringAndTemplates
 import com.example.expensetracker.data.backup.ImportMode
 import com.example.expensetracker.domain.money.Currencies
@@ -126,7 +131,20 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         CollapsibleSection(title, summary, openSection == id, { openSection = if (openSection == id) null else id }, content)
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text(stringResource(R.string.tab_more), fontSize = TextSize.heading, modifier = Modifier.padding(bottom = 8.dp))
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.tab_more), fontSize = TextSize.heading, modifier = Modifier.weight(1f))
+            // ✨ opens the list of everything the app can do.
+            val featuresLabel = stringResource(R.string.app_features)
+            TextButton(onClick = { open(AppFeatures) }, modifier = Modifier.semantics { contentDescription = featuresLabel }) {
+                Text("✨ $featuresLabel", fontSize = TextSize.body)
+            }
+        }
+
+        Section("planning", stringResource(R.string.planning_tools), stringResource(R.string.planning_summary)) {
+            FieldRow("🎯 " + stringResource(R.string.savings_goals), "", { open(SavingsGoals) })
+            FieldRow("🛒 " + stringResource(R.string.shopping_lists), "", { open(ShoppingLists) })
+            FieldRow("📄 " + stringResource(R.string.reports_export), "", { open(ExportReports) })
+        }
 
         Section("general", stringResource(R.string.general), "${languageName(language)} · $currency") {
             FieldRow(stringResource(R.string.language), languageName(language), { pickLanguage = true })
@@ -218,6 +236,11 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
 
         Section("privacy", stringResource(R.string.privacy), stringResource(R.string.summary_privacy)) {
             Text(stringResource(R.string.privacy_text), fontSize = TextSize.caption, color = Color.Gray)
+        }
+
+        val version = remember { appVersion(context) }
+        Section("about", stringResource(R.string.about), stringResource(R.string.version_x, version)) {
+            FieldRow("✨ " + stringResource(R.string.app_features), "", { open(AppFeatures) })
         }
         Spacer(Modifier.height(32.dp))
     }

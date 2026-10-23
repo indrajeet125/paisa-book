@@ -52,6 +52,12 @@ object Dates {
         set(Calendar.MILLISECOND, 0)
     }.timeInMillis
 
+    /** Start of the calendar quarter (Jan, Apr, Jul or Oct) containing [millis]. */
+    fun quarterStart(millis: Long): Long = addMonths(monthStart(millis), -(cal(millis).get(Calendar.MONTH) % 3))
+
+    /** Start of the half year (1 Jan or 1 Jul) containing [millis]. */
+    fun halfYearStart(millis: Long): Long = addMonths(monthStart(millis), -(cal(millis).get(Calendar.MONTH) % 6))
+
     /** Start of the Sunday-to-Saturday week containing [millis] (same weeks as the calendar grid). */
     fun weekStart(millis: Long): Long = addDays(dayStart(millis), 1 - dayOfWeek(millis))
 

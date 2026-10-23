@@ -115,4 +115,32 @@ class BackupRulesTest {
         val text = json.encodeToString(BackupPayload.serializer(), payload)
         assertEquals(payload, json.decodeFromString(BackupPayload.serializer(), text))
     }
+
+    private fun category(id: String, name: String, parent: String? = null) =
+        com.example.expensetracker.data.db.CategoryEntity(id, name, com.example.expensetracker.domain.model.CategoryKind.EXPENSE, parent, "🏷️", 0, 0)
+
+    @Test
+    fun sameNamedCategoriesFromAnotherPhoneAreNotDuplicated() {
+        val local = deviceA().copy(
+            categories = listOf(category("rentA", "Rent"), category("billsA", "Bills"), category("elecA", "Electricity", "billsA")),
+            budgets = listOf(com.example.expensetracker.data.db.BudgetEntity("budA", "rentA", 5_000, "INR", 1, 1)),
+        )
+        val incoming = deviceA().copy(
+            categories = listOf(category("rentB", "rent"), category("billsB", "Bills"), category("elecB", "Electricity", "billsB"), category("gasB", "Gas", "billsB")),
+            transactions = listOf(txn("t2", "cash").copy(categoryId = "rentB"), txn("t3", "cash").copy(categoryId = "elecB")),
+            budgets = listOf(com.example.expensetracker.data.db.BudgetEntity("budB", "rentB", 9_000, "INR", 1, 5)), // newer
+            bookmarks = listOf(
+                com.example.expensetracker.data.db.BookmarkEntity(
+                    "bm", "Rent", Json.encodeToString(TransactionEntity.serializer(), txn("tpl", "cash").copy(categoryId = "rentB")), 1, 1,
+                ),
+            ),
+        )
+        val merged = BackupRules.merge(local, incoming)
+        assertEquals(listOf("rentA", "billsA", "elecA", "gasB"), merged.categories.map { it.id }) // only the new subcategory is added
+        assertEquals("billsA", merged.categories.single { it.id == "gasB" }.parentId)
+        assertEquals(mapOf("t2" to "rentA", "t3" to "elecA"), merged.transactions.filter { it.id != "t1" }.associate { it.id to it.categoryId })
+        assertEquals(listOf("budB" to "rentA"), merged.budgets.map { it.id to it.categoryId }) // one budget per category, newer wins
+        assertTrue(merged.bookmarks.single().templateJson.contains("\"rentA\""))
+        assertTrue(BackupRules.validate(merged).isEmpty())
+    }
 }

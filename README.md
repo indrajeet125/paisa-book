@@ -80,5 +80,4 @@ docs/         architecture, feature inventory, implementation plan
 - [docs/architecture.md](docs/architecture.md): data model, migrations, money rules, backup format
 - [docs/feature-inventory.md](docs/feature-inventory.md): features and acceptance criteria
 - [docs/FEATURES.md](docs/FEATURES.md): every feature and its status
-- [docs/release-roadmap.md](docs/release-roadmap.md): milestones and development phases
 - [docs/CHANGELOG.md](docs/CHANGELOG.md) · [docs/SECURITY.md](docs/SECURITY.md) · [LICENSE.md](LICENSE.md)

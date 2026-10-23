@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -39,7 +42,13 @@ import com.example.expensetracker.ui.accounts.EditAccountScreen
 import com.example.expensetracker.ui.common.LockScreen
 import com.example.expensetracker.ui.main.MainScreen
 import com.example.expensetracker.ui.search.SearchScreen
+import com.example.expensetracker.ui.planning.GoalDetailScreen
+import com.example.expensetracker.ui.planning.GoalsScreen
+import com.example.expensetracker.ui.planning.ShoppingListScreen
+import com.example.expensetracker.ui.planning.ShoppingListsScreen
 import com.example.expensetracker.ui.settings.ActivityScreen
+import com.example.expensetracker.ui.settings.AppFeaturesScreen
+import com.example.expensetracker.ui.settings.ReportsScreen
 import com.example.expensetracker.ui.settings.CategoriesScreen
 import com.example.expensetracker.ui.settings.RecurringScreen
 import com.example.expensetracker.ui.split.EditExpenseScreen
@@ -103,22 +112,38 @@ fun MainNavigation() {
       entryProvider =
         entryProvider {
           entry<Main> { MainScreen(vm, open) }
-          entry<EditTransaction> { EditTransactionScreen(vm, it, open, back) }
-          entry<EditAccount> { EditAccountScreen(vm, it.id, back) }
-          entry<AccountDetail> { AccountDetailScreen(vm, it.id, open, back) }
-          entry<EditExpense> { EditExpenseScreen(vm, it, back) }
-          entry<ExpenseDetail> { ExpenseDetailScreen(vm, it.id, open, back) }
-          entry<FriendDetail> { FriendDetailScreen(vm, it.id, open, back) }
-          entry<GroupDetail> { GroupDetailScreen(vm, it.id, open, back) }
-          entry<EditGroup> { EditGroupScreen(vm, it.id, back) }
-          entry<SettleUp> { SettleUpScreen(vm, it, back) }
-          entry<Search> { SearchScreen(vm, open, back) }
-          entry<CategoryDetail> { CategoryDetailScreen(vm, it, open, back) }
-          entry<ActivityFeed> { ActivityScreen(vm, back) }
-          entry<RecurringAndTemplates> { RecurringScreen(vm, open, back) }
-          entry<ManageCategories> { CategoriesScreen(vm, back) }
+          entry<EditTransaction> { Readable { EditTransactionScreen(vm, it, open, back) } }
+          entry<EditAccount> { Readable { EditAccountScreen(vm, it.id, back) } }
+          entry<AccountDetail> { Readable { AccountDetailScreen(vm, it.id, open, back) } }
+          entry<EditExpense> { Readable { EditExpenseScreen(vm, it, back) } }
+          entry<ExpenseDetail> { Readable { ExpenseDetailScreen(vm, it.id, open, back) } }
+          entry<FriendDetail> { Readable { FriendDetailScreen(vm, it.id, open, back) } }
+          entry<GroupDetail> { Readable { GroupDetailScreen(vm, it.id, open, back) } }
+          entry<EditGroup> { Readable { EditGroupScreen(vm, it.id, back) } }
+          entry<SettleUp> { Readable { SettleUpScreen(vm, it, back) } }
+          entry<Search> { Readable { SearchScreen(vm, open, back) } }
+          entry<CategoryDetail> { Readable { CategoryDetailScreen(vm, it, open, back) } }
+          entry<ActivityFeed> { Readable { ActivityScreen(vm, back) } }
+          entry<RecurringAndTemplates> { Readable { RecurringScreen(vm, open, back) } }
+          entry<ManageCategories> { Readable { CategoriesScreen(vm, back) } }
+          entry<SavingsGoals> { Readable { GoalsScreen(vm, open, back) } }
+          entry<GoalDetail> { Readable { GoalDetailScreen(vm, it.id, back) } }
+          entry<ShoppingLists> { Readable { ShoppingListsScreen(vm, open, back) } }
+          entry<ShoppingListDetail> { Readable { ShoppingListScreen(vm, it.id, back) } }
+          entry<ExportReports> { Readable { ReportsScreen(vm, back) } }
+          entry<AppFeatures> { Readable { AppFeaturesScreen(back) } }
         },
     )
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))
+  }
+}
+
+/** Widest a form or detail screen gets; on a tablet it is centred instead of stretched edge to edge. */
+private val MaxReadableWidth = 720.dp
+
+@Composable
+private fun Readable(content: @Composable () -> Unit) {
+  Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.widthIn(max = MaxReadableWidth)) { content() }
   }
 }

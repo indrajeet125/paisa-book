@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -48,6 +49,7 @@ import com.example.expensetracker.ui.common.RepeatField
 import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.model.Transaction
 import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.model.Worth
 import com.example.expensetracker.domain.model.newId
 import com.example.expensetracker.domain.money.AmountExpression
 import com.example.expensetracker.domain.money.Currencies
@@ -139,6 +141,7 @@ private fun TransactionForm(
     var note by rememberSaveable { mutableStateOf(start?.note.orEmpty()) }
     var description by rememberSaveable { mutableStateOf(start?.description.orEmpty()) }
     var receiptPath by rememberSaveable { mutableStateOf(existing?.receiptPath) }
+    var worth by rememberSaveable { mutableStateOf(existing?.worth) }
     var repeat by rememberSaveable { mutableStateOf<Frequency?>(null) }
     var picker by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -197,6 +200,7 @@ private fun TransactionForm(
             description = description.trim(),
             createdAt = existing?.createdAt ?: 0,
             receiptPath = receiptPath,
+            worth = if (type == TransactionType.EXPENSE) worth else null,
         )
     }
 
@@ -288,6 +292,7 @@ private fun TransactionForm(
             FormGap()
             FormTextRow(stringResource(R.string.description), description, { description = it }, accentColor, singleLine = false, onFocused = { padOpen = false })
             Column(Modifier.padding(horizontal = 16.dp)) {
+                if (type == TransactionType.EXPENSE) WorthField(worth) { worth = it }
                 ReceiptField(vm, receiptPath) { receiptPath = it }
                 if (existing == null) RepeatField(repeat) { repeat = it }
                 error?.let { Text(it, color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(top = 4.dp)) }
@@ -399,5 +404,23 @@ private fun SaveButton(onSave: () -> Unit, accentColor: Color, modifier: Modifie
         colors = ButtonDefaults.buttonColors(containerColor = accentColor),
     ) {
         Text(stringResource(R.string.save), fontSize = TextSize.item, fontWeight = FontWeight.Bold, color = Color.White)
+    }
+}
+
+/** "Was it worth it?" with three small choices; tapping the chosen one again clears it. */
+@Composable
+private fun WorthField(value: Worth?, onChange: (Worth?) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(stringResource(R.string.worth_question), fontSize = TextSize.body, color = Color.Gray)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(Worth.WORTH_IT to ("👍" to R.string.worth_it), Worth.OKAY to ("😐" to R.string.worth_okay), Worth.REGRET to ("👎" to R.string.worth_regret))
+                .forEach { (w, label) ->
+                    FilterChip(
+                        selected = value == w,
+                        onClick = { onChange(if (value == w) null else w) },
+                        label = { Text("${label.first} ${stringResource(label.second)}", fontSize = TextSize.caption) },
+                    )
+                }
+        }
     }
 }

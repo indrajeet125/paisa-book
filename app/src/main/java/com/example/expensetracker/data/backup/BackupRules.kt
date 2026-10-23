@@ -1,8 +1,11 @@
 package com.example.expensetracker.data.backup
 
+import com.example.expensetracker.data.db.BudgetEntity
+import com.example.expensetracker.data.db.CategoryEntity
 import com.example.expensetracker.data.db.RecurringTemplateData
 import com.example.expensetracker.data.db.TransactionEntity
 import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.report.CategoryMatching
 import kotlinx.serialization.json.Json
 
 /** Pure checks and merge rules for backup data. No Android or database access. */
@@ -115,7 +118,8 @@ object BackupRules {
     fun merge(local: BackupData, incoming: BackupData): BackupData {
         val localSelf = local.people.single { it.isSelf }.id
         val incomingSelf = incoming.people.single { it.isSelf }.id
-        val inc = remapPerson(incoming, from = incomingSelf, to = localSelf)
+        // Each phone gives "Rent" its own id: categories with the same name are the same category.
+        val inc = remapCategories(remapPerson(incoming, from = incomingSelf, to = localSelf), categoryMatches(local.categories, incoming.categories))
 
         fun <T> pick(localRows: List<T>, incomingRows: List<T>, id: (T) -> String, updatedAt: (T) -> Long): Pair<List<T>, Set<String>> {
             val result = linkedMapOf<String, T>()
@@ -158,7 +162,7 @@ object BackupRules {
             payers = children(local.payers, inc.payers, { it.expenseId }, expensesFromIncoming),
             shares = children(local.shares, inc.shares, { it.expenseId }, expensesFromIncoming),
             settlements = settlements,
-            budgets = pick(local.budgets, inc.budgets, { it.id }, { it.updatedAt }).first,
+            budgets = onePerCategory(pick(local.budgets, inc.budgets, { it.id }, { it.updatedAt }).first, local.budgets.map { it.id }.toSet()),
             recurringRules = pick(local.recurringRules, inc.recurringRules, { it.id }, { it.updatedAt }).first,
             bookmarks = pick(local.bookmarks, inc.bookmarks, { it.id }, { it.updatedAt }).first,
             // Comments and activity are never edited: keep the union.
@@ -172,6 +176,63 @@ object BackupRules {
             shoppingItems = children(local.shoppingItems, inc.shoppingItems, { it.listId }, listsFromIncoming),
         )
     }
+
+    /** Category names compared without case or extra spaces: "Rent", "rent " and "RENT" match. */
+    fun nameKey(name: String): String = CategoryMatching.key(name)
+
+    /**
+     * Incoming category id → local category id for categories that are the same but were created
+     * on different phones: a main category matches a local main category of the same kind and
+     * name; a subcategory matches a local subcategory with the same name under the (matched)
+     * parent. Ids that already exist locally are the same record and are not remapped.
+     */
+    fun categoryMatches(local: List<CategoryEntity>, incoming: List<CategoryEntity>): Map<String, String> {
+        val localIds = local.map { it.id }.toSet()
+        val result = linkedMapOf<String, String>()
+        val localMains = local.filter { it.parentId == null }.groupBy { it.kind to nameKey(it.name) }
+        incoming.filter { it.parentId == null && it.id !in localIds }.forEach { c ->
+            localMains[c.kind to nameKey(c.name)]?.firstOrNull()?.let { result[c.id] = it.id }
+        }
+        val localSubs = local.filter { it.parentId != null }.groupBy { it.parentId to nameKey(it.name) }
+        incoming.filter { it.parentId != null && it.id !in localIds }.forEach { c ->
+            val parent = result[c.parentId] ?: c.parentId
+            localSubs[parent to nameKey(c.name)]?.firstOrNull { it.kind == c.kind }?.let { result[c.id] = it.id }
+        }
+        return result
+    }
+
+    /** Points everything in [data] that uses a category in [map] at its replacement, and drops the replaced categories. */
+    fun remapCategories(data: BackupData, map: Map<String, String>): BackupData {
+        if (map.isEmpty()) return data
+        fun id(value: String?) = value?.let { map[it] ?: it }
+        return data.copy(
+            categories = data.categories.filterNot { it.id in map }.map { it.copy(parentId = id(it.parentId)) },
+            transactions = data.transactions.map { it.copy(categoryId = id(it.categoryId)) },
+            expenses = data.expenses.map { it.copy(categoryId = id(it.categoryId)) },
+            budgets = data.budgets.map { it.copy(categoryId = id(it.categoryId)) },
+            recurringRules = data.recurringRules.map { rule ->
+                val t = runCatching { json.decodeFromString(RecurringTemplateData.serializer(), rule.templateJson) }.getOrNull() ?: return@map rule
+                val remapped = t.copy(
+                    transaction = t.transaction?.let { it.copy(categoryId = id(it.categoryId)) },
+                    expense = t.expense?.let { it.copy(categoryId = id(it.categoryId)) },
+                )
+                rule.copy(templateJson = json.encodeToString(RecurringTemplateData.serializer(), remapped))
+            },
+            bookmarks = data.bookmarks.map { b ->
+                val t = runCatching { json.decodeFromString(TransactionEntity.serializer(), b.templateJson) }.getOrNull() ?: return@map b
+                b.copy(templateJson = json.encodeToString(TransactionEntity.serializer(), t.copy(categoryId = id(t.categoryId))))
+            },
+        )
+    }
+
+    /**
+     * At most one budget per category (and one overall budget): when both phones had one, the
+     * newer wins and the local one wins a tie.
+     */
+    private fun onePerCategory(budgets: List<BudgetEntity>, localIds: Set<String>): List<BudgetEntity> =
+        budgets.groupBy { it.categoryId }.values.map { same ->
+            same.maxWith(compareBy<BudgetEntity> { it.updatedAt }.thenBy { if (it.id in localIds) 1 else 0 })
+        }
 
     private fun remapPerson(data: BackupData, from: String, to: String): BackupData {
         if (from == to) return data

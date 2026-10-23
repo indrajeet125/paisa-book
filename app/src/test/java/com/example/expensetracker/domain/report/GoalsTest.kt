@@ -53,6 +53,37 @@ class GoalsTest {
     }
 
     @Test
+    fun steadyPlanAndCurrentPace() {
+        // Started 1 Jul, deadline 1 Jan: by 23 Oct a steady plan would have about 62 % saved.
+        val start = date(2026, 7, 1)
+        val goal = SavingsGoal(id = "g", name = "G", targetMinor = 1_200_000, currency = "INR", deadline = date(2027, 1, 1), createdAt = start)
+        val p = Goals.progress(
+            listOf(goal),
+            listOf(
+                GoalContribution(goalId = "g", amountMinor = 200_000, date = date(2026, 8, 5)),
+                GoalContribution(goalId = "g", amountMinor = 100_000, date = date(2026, 9, 5)),
+            ),
+            now,
+        ).single()
+        val expected = Goals.planned(1_200_000, start, date(2027, 1, 1), now)!!
+        assertTrue(expected in 740_000..750_000) // 114 of 184 days ≈ 62 % of 1,200,000
+        assertEquals(expected, p.plannedMinor)
+        assertTrue(p.behindPlan) // saved 300,000
+        assertEquals(100_000L, p.averagePerMonthMinor) // 300,000 over Aug, Sep, Oct
+        assertEquals(9, p.monthsAtCurrentPace) // 900,000 left at 100,000 a month
+    }
+
+    @Test
+    fun planIsClampedAndRoundedHalfUp() {
+        assertEquals(0L, Goals.planned(1_000, 100, 200, 50))
+        assertEquals(1_000L, Goals.planned(1_000, 100, 200, 500))
+        assertEquals(333L, Goals.planned(1_000, 0 + 1, 4, 2)) // 1000 × 1/3 = 333.3
+        assertEquals(667L, Goals.planned(1_000, 1, 4, 3)) // 666.7
+        assertNull(Goals.planned(1_000, 0, 4, 3)) // no start time
+        assertEquals(0L, Goals.averagePerMonth(-500, now, now))
+    }
+
+    @Test
     fun deadlineLaterThisMonthLeavesOneMonth() {
         assertEquals(1, Goals.monthsBetween(now, date(2026, 10, 30)))
         assertEquals(0, Goals.monthsBetween(now, date(2026, 10, 1)))

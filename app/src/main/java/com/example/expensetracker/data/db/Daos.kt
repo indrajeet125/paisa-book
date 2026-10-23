@@ -37,6 +37,38 @@ interface CategoryDao {
 
     @Query("DELETE FROM category WHERE id = :id")
     suspend fun delete(id: String)
+
+    // --- Combining a duplicate category into another (see RoomCategoryRepository.merge) ---
+
+    @Query("UPDATE txn SET categoryId = :into, updatedAt = :now WHERE categoryId = :from")
+    suspend fun moveTransactions(from: String, into: String, now: Long)
+
+    @Query("UPDATE shared_expense SET categoryId = :into, updatedAt = :now WHERE categoryId = :from")
+    suspend fun moveExpenses(from: String, into: String, now: Long)
+
+    @Query("SELECT COUNT(*) FROM budget WHERE categoryId = :id")
+    suspend fun budgetCount(id: String): Int
+
+    @Query("DELETE FROM budget WHERE categoryId = :id")
+    suspend fun deleteBudgets(id: String)
+
+    @Query("UPDATE budget SET categoryId = :into, updatedAt = :now WHERE categoryId = :from")
+    suspend fun moveBudgets(from: String, into: String, now: Long)
+
+    @Query("UPDATE category SET parentId = :into WHERE parentId = :from")
+    suspend fun moveSubcategories(from: String, into: String)
+
+    @Query("SELECT * FROM recurring_rule")
+    suspend fun recurringRules(): List<RecurringRuleEntity>
+
+    @Query("UPDATE recurring_rule SET templateJson = :json, updatedAt = :now WHERE id = :id")
+    suspend fun setRuleTemplate(id: String, json: String, now: Long)
+
+    @Query("SELECT * FROM bookmark")
+    suspend fun bookmarks(): List<BookmarkEntity>
+
+    @Query("UPDATE bookmark SET templateJson = :json, updatedAt = :now WHERE id = :id")
+    suspend fun setBookmarkTemplate(id: String, json: String, now: Long)
 }
 
 @Dao

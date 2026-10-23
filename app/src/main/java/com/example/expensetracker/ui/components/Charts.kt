@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -97,12 +98,18 @@ fun IconRingChart(
 ) {
     val total = slices.sumOf { it.value }
     if (total <= 0) return
+    // Two lines of caption text per label (name, then %), scaled with the text size setting.
+    val slot = 34f * LocalDensity.current.fontScale
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val side = min(maxWidth.value, maxHeight.value)
-        // Positions as fractions of the chart size: ring edge, end of the line, label centre.
-        val ringEdge = 0.31f
-        val lineEnd = 0.35f
-        val labelAt = 0.42f
+        val width = maxWidth.value
+        val height = maxHeight.value
+        val side = min(width, height)
+        val ring = side * 0.3f // outer radius of the donut, in dp
+        val cx = width / 2f
+        val cy = height / 2f
+        // Labels sit in the free space left and right of the ring, never on top of it.
+        val gap = 18f
+        val labelWidth = (width / 2f - ring - gap - 4f).coerceAtLeast(48f)
         val angles = run {
             var start = 0f
             slices.map { s ->
@@ -111,24 +118,43 @@ fun IconRingChart(
                 Math.toRadians((start + sweep / 2f - 90f).toDouble()).also { start += sweep }
             }
         }
-        // A thin line in the slice colour from the ring out towards each label.
-        Canvas(Modifier.size(side.dp)) {
-            val c = Offset(size.width / 2f, size.height / 2f)
-            val unit = size.minDimension
+        // Each side's labels start level with their slice, then are pushed apart so none overlap.
+        val labelTop = FloatArray(slices.size)
+        for (right in listOf(true, false)) {
+            val onSide = slices.indices.filter { (cos(angles[it]) >= 0) == right }
+                .sortedBy { sin(angles[it]) }
+            val ys = onSide.map { i -> cy + (ring + 14f) * sin(angles[i]).toFloat() - slot / 3f }.toMutableList()
+            for (k in 1 until ys.size) ys[k] = max(ys[k], ys[k - 1] + slot)
+            if (ys.isNotEmpty()) ys[ys.lastIndex] = min(ys.last(), height - slot)
+            for (k in ys.lastIndex - 1 downTo 0) ys[k] = min(ys[k], ys[k + 1] - slot)
+            for (k in ys.indices) ys[k] = max(ys[k], if (k == 0) 0f else ys[k - 1] + slot)
+            onSide.forEachIndexed { k, i -> labelTop[i] = ys[k] }
+        }
+        // Leader line in the slice colour: out of the ring, then across to its label.
+        Canvas(Modifier.matchParentSize()) {
             slices.forEachIndexed { i, s ->
                 val a = angles[i]
-                val from = c + Offset((unit * ringEdge * cos(a)).toFloat(), (unit * ringEdge * sin(a)).toFloat())
-                val to = c + Offset((unit * lineEnd * cos(a)).toFloat(), (unit * lineEnd * sin(a)).toFloat())
-                drawLine(s.color, from, to, strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
+                val right = cos(a) >= 0
+                val from = Offset((cx + (ring + 1f) * cos(a)).toFloat().dp.toPx(), (cy + (ring + 1f) * sin(a)).toFloat().dp.toPx())
+                val elbow = Offset((cx + (ring + 9f) * cos(a)).toFloat().dp.toPx(), (cy + (ring + 9f) * sin(a)).toFloat().dp.toPx())
+                val labelY = (labelTop[i] + slot / 3f).dp.toPx()
+                val end = Offset((if (right) cx + ring + gap - 3f else cx - ring - gap + 3f).dp.toPx(), labelY)
+                val path = Path().apply {
+                    moveTo(from.x, from.y)
+                    lineTo(elbow.x, elbow.y)
+                    lineTo(end.x, end.y)
+                }
+                drawPath(path, s.color, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
             }
         }
         DonutChart(slices, centerTitle, formatValue, Modifier.size((side * 0.6f).dp))
         slices.forEachIndexed { i, s ->
-            val a = angles[i]
+            val right = cos(angles[i]) >= 0
             Column(
-                Modifier.offset(x = (side * labelAt * cos(a)).toFloat().dp, y = (side * labelAt * sin(a)).toFloat().dp)
-                    .widthIn(max = (side * 0.26f).dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.align(Alignment.TopStart)
+                    .offset(x = (if (right) cx + ring + gap else cx - ring - gap - labelWidth).dp, y = labelTop[i].dp)
+                    .width(labelWidth.dp),
+                horizontalAlignment = if (right) Alignment.Start else Alignment.End,
             ) {
                 Text(
                     listOf(s.icon, s.label).filter { it.isNotBlank() }.joinToString(" "),

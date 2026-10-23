@@ -147,4 +147,23 @@ class RoomRepositoriesTest {
         }
         assertTrue(expenses.observeExpenses().first().isEmpty())
     }
+
+    @Test
+    fun combiningDuplicateCategoriesMovesEverythingAndDeletesTheCopy() = runTest {
+        val categories = RoomCategoryRepository(db.categoryDao(), db, clock)
+        val budgets = RoomBudgetRepository(db, clock)
+        val cash = accounts.save(Account(name = "Cash"))
+        val keep = categories.save(com.example.expensetracker.domain.model.Category(name = "Gym", kind = com.example.expensetracker.domain.model.CategoryKind.EXPENSE))
+        val copy = categories.save(com.example.expensetracker.domain.model.Category(name = "gym", kind = com.example.expensetracker.domain.model.CategoryKind.EXPENSE))
+        val copySub = categories.save(com.example.expensetracker.domain.model.Category(name = "Yoga", kind = keep.kind, parentId = copy.id))
+        val t = transactions.save(Transaction(type = TransactionType.EXPENSE, amountMinor = 500, currency = "INR", date = 1, accountId = cash.id, categoryId = copy.id))
+        budgets.save(com.example.expensetracker.domain.model.Budget(categoryId = copy.id, amountMinor = 1_000, currency = "INR"))
+
+        categories.merge(com.example.expensetracker.domain.report.CategoryMatching.duplicates(categories.observeCategories().first()))
+
+        assertEquals(keep.id, transactions.getTransaction(t.id)!!.categoryId)
+        assertEquals(null, categories.getCategory(copy.id))
+        assertEquals(keep.id, categories.getCategory(copySub.id)!!.parentId) // its subcategory moved over
+        assertEquals(listOf(keep.id), budgets.observeBudgets().first().map { it.categoryId })
+    }
 }

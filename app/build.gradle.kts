@@ -108,6 +108,14 @@ kotlin {
     jvmToolchain(17)
 }
 
+// Print every unit test as it finishes (PASSED / FAILED / SKIPPED), with the full error for failures.
+tasks.withType<Test>().configureEach {
+  testLogging {
+    events("passed", "failed", "skipped")
+    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+  }
+}
+
 ksp {
     // Exported schemas are committed so migrations can be reviewed and tested.
     arg("room.schemaLocation", "$projectDir/schemas")

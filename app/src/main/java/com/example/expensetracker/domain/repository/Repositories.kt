@@ -39,6 +39,8 @@ interface CategoryRepository {
     suspend fun getCategory(id: String): Category?
     suspend fun save(category: Category): Category
     suspend fun delete(id: String)
+    /** Combines each duplicate category (key) into the one to keep (value); see CategoryMatching. */
+    suspend fun merge(duplicates: Map<String, String>)
 }
 
 interface TransactionRepository {

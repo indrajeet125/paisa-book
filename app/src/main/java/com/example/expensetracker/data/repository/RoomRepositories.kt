@@ -1,5 +1,9 @@
 package com.example.expensetracker.data.repository
 
+import androidx.room.RoomDatabase
+import androidx.room.withTransaction
+import com.example.expensetracker.data.backup.BackupData
+import com.example.expensetracker.data.backup.BackupRules
 import com.example.expensetracker.data.db.AccountDao
 import com.example.expensetracker.data.db.CategoryDao
 import com.example.expensetracker.data.db.GroupDao
@@ -56,7 +60,45 @@ class RoomAccountRepository(
     override suspend fun delete(id: String) = dao.delete(id)
 }
 
-class RoomCategoryRepository(private val dao: CategoryDao) : CategoryRepository {
+class RoomCategoryRepository(
+    private val dao: CategoryDao,
+    /** Needed only by [merge], which must change several tables at once. */
+    private val db: RoomDatabase? = null,
+    private val clock: Clock = System::currentTimeMillis,
+) : CategoryRepository {
+
+    /**
+     * Combines each duplicate (key) into the category to keep (value), all or nothing: entries,
+     * shared expenses, budgets (the kept category's budget wins), subcategories, recurring rules
+     * and templates move over, then the duplicate is deleted. Subcategories are done before main
+     * categories so a main category is empty when it goes.
+     */
+    override suspend fun merge(duplicates: Map<String, String>) {
+        if (duplicates.isEmpty()) return
+        val block: suspend () -> Unit = {
+            val now = clock()
+            val rows = duplicates.keys.associateWith { dao.get(it) }
+            val ordered = duplicates.entries.sortedBy { if (rows[it.key]?.parentId != null) 0 else 1 }
+            for ((from, into) in ordered) {
+                val a = rows[from] ?: continue
+                val b = dao.get(into) ?: continue
+                require(a.id != b.id && a.kind == b.kind) { "Only categories of the same kind can be combined" }
+                require(a.parentId != null || b.parentId == null) { "A main category can only be combined with a main category" }
+                dao.moveTransactions(from, into, now)
+                dao.moveExpenses(from, into, now)
+                if (dao.budgetCount(into) > 0) dao.deleteBudgets(from) else dao.moveBudgets(from, into, now)
+                dao.moveSubcategories(from, into)
+            }
+            // Templates keep the category inside their stored JSON.
+            val remapped = BackupRules.remapCategories(BackupData(recurringRules = dao.recurringRules(), bookmarks = dao.bookmarks()), duplicates)
+            val oldRules = dao.recurringRules().associateBy { it.id }
+            remapped.recurringRules.filter { it.templateJson != oldRules[it.id]?.templateJson }.forEach { dao.setRuleTemplate(it.id, it.templateJson, now) }
+            val oldBookmarks = dao.bookmarks().associateBy { it.id }
+            remapped.bookmarks.filter { it.templateJson != oldBookmarks[it.id]?.templateJson }.forEach { dao.setBookmarkTemplate(it.id, it.templateJson, now) }
+            ordered.forEach { (from, _) -> if (rows[from] != null) dao.delete(from) }
+        }
+        if (db != null) db.withTransaction { block() } else block()
+    }
     override fun observeCategories(): Flow<List<Category>> =
         dao.observeAll().map { list -> list.map { it.toDomain() } }
 

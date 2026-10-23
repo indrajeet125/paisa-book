@@ -2,6 +2,8 @@ package com.example.expensetracker
 
 import android.app.Application
 import android.content.Context
+import com.example.expensetracker.data.export.ReportExporter
+import com.example.expensetracker.data.export.ReportFiles
 import com.example.expensetracker.data.backup.BackupManager
 import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.files.ReceiptScanner
@@ -60,7 +62,7 @@ class AppContainer(context: Context) {
     val lock = AppLock(settings)
 
     val accounts: AccountRepository = RoomAccountRepository(database.accountDao())
-    val categories: CategoryRepository = RoomCategoryRepository(database.categoryDao())
+    val categories: CategoryRepository = RoomCategoryRepository(database.categoryDao(), database)
     val transactions: TransactionRepository = RoomTransactionRepository(database.transactionDao())
     val people: PersonRepository = RoomPersonRepository(database.personDao())
     val groups: GroupRepository = RoomGroupRepository(database.groupDao(), database.personDao())
@@ -70,6 +72,8 @@ class AppContainer(context: Context) {
     val budgets: BudgetRepository = RoomBudgetRepository(database)
     val goals: SavingsGoalRepository = RoomSavingsGoalRepository(database)
     val shopping: ShoppingRepository = RoomShoppingRepository(database)
+    /** PDF / Excel reports, labelled in the app's language. */
+    val reports = ReportFiles(context.applicationContext, ReportExporter { settings.localizedContext() })
     val recurring: RecurringRepository = RoomRecurringRepository(database) { n ->
         settings.localizedContext().getString(R.string.msg_recurring_added, n)
     }

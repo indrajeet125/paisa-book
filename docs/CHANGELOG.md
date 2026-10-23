@@ -4,6 +4,65 @@ All notable changes to this project. Dates are when the change was committed.
 
 Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 
+## [3.0.0] — unreleased (being tested)
+
+### Added
+- **Savings goals** (More → Planning & tools):
+  - Target, optional date and icon.
+  - Add or take out money, with history.
+  - Amount needed per month (rounded up), plan mark on the progress bar, pace and months to go.
+- **Budget groups**: Bills, Occasional costs, Debt, Savings, Fun. Set on a main category; the
+  Budget page groups budgets with subtotals and shows spending per group.
+- **Loans**: Lend / Borrow now saves a real loan.
+  - Optional interest, per year or per month (2 % a month = 24 % a year), and a repay-by date.
+  - The friend screen lists loans: overdue in red, due soon in amber, interest so far, paid back,
+    amount to close, and a "Record repayment" button.
+  - Repayments pay the oldest loan first, interest before principal.
+- **Shopping lists**: items with quantity and price, tick off while shopping, total against an
+  optional budget, bought / to-buy split.
+- **"Was it worth it?"** on expenses, and a money-weighted monthly worth-it score in Trends.
+- **Trends**:
+  - Daily average per month with a month-end projection.
+  - Average spending by weekday.
+  - 12-month cash-flow table with savings rate.
+- **Stats**: custom date range (Period ▾ → Custom range); the arrows move the range by its own
+  length.
+- **Reports** (More → Planning & tools):
+  - PDF report: totals, categories with bars, cash flow, balances, every entry; page numbers.
+  - Excel workbook with six formatted sheets.
+  - Any period. Save to a file you pick, or share.
+- **✨ App features** page (More, top right, and More → About), with "new" marks.
+- **Tablets and landscape**: side rail instead of the bottom bar from 600 dp; forms and detail
+  screens are centred at a readable width.
+- Gradle prints each unit test as it finishes (PASSED / FAILED).
+- `docs/compatibility.md`: supported devices, how the numbers are worked out, phone regression
+  checklist.
+
+- **Stats periods**: Weekly, Monthly, Quarterly, 6 months, Yearly or a custom range
+  (Period ▾). Quarters and half years follow the calendar.
+
+### Fixed
+- **Duplicate categories after a merge import.** The same category made on two phones (for
+  example "Rent") was added twice. Categories now match by type and name (ignoring capitals and
+  spaces), and subcategories match within their parent. Entries, budgets (one per category) and
+  templates point at the existing category.
+- **Categories → "Combine"** cleans up duplicates already imported. Entries, budgets,
+  subcategories, repeating entries and templates move to one category, in one database
+  transaction.
+- **Ring chart labels overlapped** when small slices sat next to each other. Labels now sit
+  left and right of the ring, are pushed apart so none overlap, and have elbow leader lines.
+- **Months missing from graphs.** Trends showed only 6 months and the category graph 8, so
+  older entries never appeared. Both now show 12 months, and each chart says which months it
+  covers.
+
+### Changed
+- All new money maths uses exact integers or BigDecimal, rounded half-up once at the end. Loan
+  interest, goal plans, projections and percentages all work this way.
+
+### Database
+- Schema v5: goals, contributions, shopping lists and items, loan fields, worth
+  rating, budget group. Adds only; migration from v4 is tested.
+
 ## [2.0.0] — unreleased (being tested)
 
 ### Added

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the report the user just chose to share is exposed, read-only, to the app they pick. -->
+<paths>
+    <cache-path name="reports" path="reports/" />
+</paths>

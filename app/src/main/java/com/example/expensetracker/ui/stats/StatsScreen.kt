@@ -38,6 +38,9 @@ import com.example.expensetracker.domain.model.Budget
 import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Budgets
+import com.example.expensetracker.domain.report.BudgetGroups
+import com.example.expensetracker.domain.report.BudgetGroupSection
+import com.example.expensetracker.ui.planning.budgetGroupLabel
 import com.example.expensetracker.domain.report.BudgetProgress
 import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.Reports
@@ -49,6 +52,9 @@ import com.example.expensetracker.ui.common.ExpenseColor
 import com.example.expensetracker.ui.common.FieldRow
 import com.example.expensetracker.ui.common.IncomeColor
 import com.example.expensetracker.ui.common.PeriodNavigator
+import com.example.expensetracker.ui.common.DateRangeDialog
+import com.example.expensetracker.ui.common.rangeLabel
+import androidx.compose.ui.platform.LocalResources
 import com.example.expensetracker.ui.common.WithLedger
 import com.example.expensetracker.ui.common.rememberCategoryColors
 import com.example.expensetracker.ui.components.BarSeries
@@ -60,6 +66,12 @@ import com.example.expensetracker.ui.components.GroupedBarChart
 import com.example.expensetracker.ui.components.LineChart
 import com.example.expensetracker.ui.components.LineSeries
 import com.example.expensetracker.domain.report.Trends
+import com.example.expensetracker.domain.report.CashFlowRow
+import com.example.expensetracker.domain.report.Insights
+import com.example.expensetracker.domain.report.WorthScores
+import com.example.expensetracker.domain.report.WorthSummary
+import com.example.expensetracker.domain.money.allocate
+import androidx.compose.ui.text.style.TextAlign
 
 
 private enum class StatsMode {
@@ -69,14 +81,54 @@ private enum class StatsMode {
     val canBeAnnual get() = this == INCOME || this == EXPENSE
 }
 
+/** Length of the period the income and expense pages cover. Quarters and half years follow the calendar. */
+private enum class StatsPeriod(val title: Int) {
+    WEEK(R.string.weekly), MONTH(R.string.monthly), QUARTER(R.string.quarterly), HALF_YEAR(R.string.half_yearly),
+    YEAR(R.string.annually), CUSTOM(R.string.custom_range);
+
+    /** [from, to) of the period containing [at] (not used for CUSTOM). */
+    fun range(at: Long): Pair<Long, Long> {
+        val from = when (this) {
+            WEEK -> Dates.weekStart(at)
+            QUARTER -> Dates.quarterStart(at)
+            HALF_YEAR -> Dates.halfYearStart(at)
+            YEAR -> Dates.yearStart(at)
+            MONTH, CUSTOM -> Dates.monthStart(at)
+        }
+        return from to step(from, 1)
+    }
+
+    /** The start of the period [n] periods after the one starting at [from]. */
+    fun step(from: Long, n: Int): Long = when (this) {
+        WEEK -> Dates.addDays(from, 7 * n)
+        QUARTER -> Dates.addMonths(from, 3 * n)
+        HALF_YEAR -> Dates.addMonths(from, 6 * n)
+        YEAR -> Dates.addYears(from, n)
+        MONTH, CUSTOM -> Dates.addMonths(from, n)
+    }
+
+    /** "Oct 2026", "Jul – Sep 2026", "2026", or a day range for a week. */
+    fun label(from: Long, to: Long): String = when (this) {
+        MONTH -> Dates.format(from, "MMM yyyy")
+        YEAR -> Dates.format(from, "yyyy")
+        QUARTER, HALF_YEAR -> Dates.format(from, "MMM") + " – " + Dates.format(to - 1, "MMM yyyy")
+        WEEK, CUSTOM -> rangeLabel(from, to)
+    }
+}
+
 /**
- * Income or spending by category for a month or a year, and monthly budgets.
+ * Income or spending by category for a week, month, quarter, half year, year or any range, and monthly budgets.
  * Shared expenses count only your share.
  */
 @Composable
 fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     var start by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
-    var yearly by rememberSaveable { mutableStateOf(false) }
+    var period by rememberSaveable { mutableStateOf(StatsPeriod.MONTH) }
+    // The CUSTOM period is [customFrom, customTo).
+    var customFrom by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
+    var customTo by rememberSaveable { mutableLongStateOf(Dates.addMonths(Dates.monthStart(System.currentTimeMillis()), 1)) }
+    var choosingPeriod by remember { mutableStateOf(false) }
+    var pickingRange by remember { mutableStateOf(false) }
     // One page per mode; swipe or tap a tab. Opens on spending, and the page survives rotation.
     val pager = rememberPagerState(initialPage = StatsMode.EXPENSE.ordinal, pageCount = { StatsMode.entries.size })
     val scope = rememberCoroutineScope()
@@ -85,27 +137,38 @@ fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     val rates by vm.rates.collectAsStateWithLifecycle()
 
     WithLedger(vm, modifier) { ledger ->
-        fun periodFor(m: StatsMode): Pair<Long, Long> {
-            val annual = yearly && m.canBeAnnual
-            val from = if (annual) Dates.yearStart(start) else Dates.monthStart(start)
-            return from to (if (annual) Dates.addYears(from, 1) else Dates.addMonths(from, 1))
-        }
-        val annual = yearly && mode.canBeAnnual
+        // Budgets and trends are always monthly; the category pages use the chosen period.
+        fun periodOf(m: StatsMode) = if (m.canBeAnnual) period else StatsPeriod.MONTH
+        fun periodFor(m: StatsMode): Pair<Long, Long> =
+            if (periodOf(m) == StatsPeriod.CUSTOM) customFrom to customTo else periodOf(m).range(start)
+        val shown = periodOf(mode)
+        // Whole days in the custom range, so the arrows move it by its own length.
+        val rangeDays = ((customTo - customFrom + 12 * 3_600_000L) / 86_400_000L).toInt().coerceAtLeast(1)
         val (from, to) = periodFor(mode)
         val entries = remember(ledger, from, to) { Reports.entries(ledger, from, to) }
         val totals = Reports.totals(entries, currency, rates)
 
         Column(modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PeriodNavigator(
-                    if (annual) Dates.format(from, "yyyy") else Dates.format(from, "MMM yyyy"),
-                    { start = if (annual) Dates.addYears(from, -1) else Dates.addMonths(from, -1) },
-                    { start = if (annual) Dates.addYears(from, 1) else Dates.addMonths(from, 1) },
-                )
+                if (shown == StatsPeriod.CUSTOM) {
+                    PeriodNavigator(
+                        rangeLabel(customFrom, customTo),
+                        { customFrom = Dates.addDays(customFrom, -rangeDays); customTo = Dates.addDays(customTo, -rangeDays) },
+                        { customFrom = Dates.addDays(customFrom, rangeDays); customTo = Dates.addDays(customTo, rangeDays) },
+                        Modifier.weight(1f, fill = false),
+                    )
+                } else {
+                    PeriodNavigator(
+                        shown.label(from, to),
+                        { start = shown.step(from, -1) },
+                        { start = shown.step(from, 1) },
+                        Modifier.weight(1f, fill = false),
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 if (mode.canBeAnnual) {
-                    OutlinedButton(onClick = { yearly = !yearly }, modifier = Modifier.padding(end = 12.dp)) {
-                        Text(stringResource(if (yearly) R.string.annually else R.string.monthly))
+                    OutlinedButton(onClick = { choosingPeriod = true }, modifier = Modifier.padding(end = 12.dp)) {
+                        Text(stringResource(period.title) + " ▾")
                     }
                 }
             }
@@ -141,6 +204,18 @@ fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
                 }
             }
         }
+    }
+
+    if (choosingPeriod) {
+        val res = LocalResources.current
+        ChoiceDialog(
+            stringResource(R.string.period), StatsPeriod.entries, { res.getString(it.title) },
+            { choice -> if (choice == StatsPeriod.CUSTOM) pickingRange = true else period = choice },
+            { choosingPeriod = false },
+        )
+    }
+    if (pickingRange) {
+        DateRangeDialog(customFrom, customTo, { a, b -> customFrom = a; customTo = b; period = StatsPeriod.CUSTOM }, { pickingRange = false })
     }
 }
 
@@ -263,13 +338,32 @@ private fun BudgetView(vm: AppViewModel, ledger: Ledger, entries: List<com.examp
     val budgets by vm.budgets.collectAsStateWithLifecycle()
     val rates by vm.rates.collectAsStateWithLifecycle()
     val progress = remember(ledger, entries, budgets, rates) { Budgets.progress(ledger, entries, budgets, rates) }
+    val sections = remember(ledger, progress) { BudgetGroups.sections(ledger, progress) }
+    val groupTotals = remember(ledger, entries, currency, rates) { BudgetGroups.totals(ledger, entries, currency, rates) }
+    // Group headings only make sense once at least one category has a group.
+    val grouped = ledger.categories.any { it.budgetGroup != null }
     var editing by remember { mutableStateOf<Budget?>(null) }
     var adding by remember { mutableStateOf(false) }
 
     LazyColumn(Modifier.fillMaxSize()) {
         if (progress.isEmpty()) item { EmptyState(stringResource(R.string.no_budgets), stringResource(R.string.no_budgets_hint)) }
-        items(progress, key = { it.budget.id }) { p -> BudgetRow(ledger, p) { editing = p.budget } }
+        items(progress.filter { it.budget.categoryId == null }, key = { it.budget.id }) { p -> BudgetRow(ledger, p) { editing = p.budget } }
+        sections.forEach { section ->
+            if (grouped) item(key = "group-${section.group}") { BudgetGroupHeader(section) }
+            items(section.budgets, key = { it.budget.id }) { p -> BudgetRow(ledger, p) { editing = p.budget } }
+        }
         item { TextButton(onClick = { adding = true }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.set_budget)) } }
+        if (grouped && groupTotals.isNotEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.spending_by_group), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+                )
+            }
+            items(groupTotals, key = { "total-${it.group}" }) { t ->
+                ShareRow(t.percentBp, ChartColors.categorical().let { it[(t.group?.ordinal ?: 5) % it.size] }, stringResource(budgetGroupLabel(t.group)), Money.format(t.amountMinor, currency))
+            }
+        }
     }
 
     if (adding || editing != null) {
@@ -282,6 +376,23 @@ private fun BudgetView(vm: AppViewModel, ledger: Ledger, entries: List<com.examp
             onDelete = { vm.deleteBudget(it) },
             onDismiss = { adding = false; editing = null },
         )
+    }
+}
+
+/** "Bills & obligations   ₹ 8,000 of ₹ 10,000" above the budgets of one group. */
+@Composable
+private fun BudgetGroupHeader(section: BudgetGroupSection) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(budgetGroupLabel(section.group)), fontWeight = FontWeight.Bold, fontSize = TextSize.body, modifier = Modifier.weight(1f))
+        section.currency?.let { cur ->
+            Text(
+                stringResource(R.string.amount_of_amount, Money.format(section.spentMinor, cur), Money.format(section.limitMinor, cur)),
+                fontSize = TextSize.caption, color = if (section.spentMinor > section.limitMinor) ExpenseColor else Color.Gray,
+            )
+        }
     }
 }
 
@@ -398,8 +509,9 @@ private fun TrendsView(vm: AppViewModel, ledger: Ledger, month: Long, currency: 
     val format: (Long) -> String = { Money.format(it, currency) }
     val compact: (Long) -> String = { Money.compact(it, currency, withSymbol = false) }
 
-    // 1. Six months ending with the selected one.
-    val monthStarts = (5 downTo 0).map { Dates.addMonths(month, -it) }
+    // 1. Twelve months ending with the selected one (the ‹ › arrows move the window).
+    val monthStarts = (11 downTo 0).map { Dates.addMonths(month, -it) }
+    val windowLabel = Dates.format(monthStarts.first(), "MMM yyyy") + " – " + Dates.format(month, "MMM yyyy")
     val monthly = remember(ledger, month, currency, rates) {
         Trends.periodTotals(ledger, monthStarts + Dates.addMonths(month, 1), currency, rates)
     }
@@ -429,11 +541,33 @@ private fun TrendsView(vm: AppViewModel, ledger: Ledger, month: Long, currency: 
         yearMonths.map { Trends.balanceAt(ledger, minOf(Dates.addMonths(it, 1), now), currency, rates) }
     }
 
+    // 4. Daily average per month (only days that have begun count) and where this month is heading.
+    val dailyAverages = remember(ledger, month, currency, rates) {
+        monthStarts.mapIndexed { i, m ->
+            val bounds = (0..Dates.daysInMonth(m)).map { Dates.addDays(m, it) }
+            Insights.dailyAverage(monthly[i].expenseMinor, Insights.daysStarted(bounds, now))
+        }
+    }
+    val elapsedDays = Insights.daysStarted(dayBounds, now)
+    val projected = if (elapsedDays in 1 until days) Insights.projected(monthly.last().expenseMinor, elapsedDays, days) else null
+
+    // 5. Average spending per weekday this month.
+    val weekdays = remember(ledger, month, currency, rates) {
+        val dayTotals = Trends.periodTotals(ledger, dayBounds, currency, rates).map { it.expenseMinor }
+        Insights.weekdayAverages(dayBounds, dayTotals, now) { Dates.dayOfWeek(it) }
+    }
+    val sunday = Dates.weekStart(month)
+    val weekdayLabels = (0 until 7).map { Dates.format(Dates.addDays(sunday, it), "EEE") }
+
+    // 6. Cash flow for the last 12 months, and 7. how worthwhile this month's spending felt.
+    val cashFlow = remember(ledger, month, currency, rates) { Insights.cashFlow(ledger, yearMonths + Dates.addMonths(month, 1), currency, rates) }
+    val worth = remember(ledger, month, currency, rates) { WorthScores.of(Reports.entries(ledger, month, Dates.addMonths(month, 1)), currency, rates) }
+
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             ChartCard(
                 stringResource(R.string.chart_income_vs_expense),
-                stringResource(R.string.chart_last_6_months),
+                windowLabel,
                 monthLabels.indices.map { i ->
                     monthLabels[i] to "${format(monthly[i].incomeMinor)} / ${format(monthly[i].expenseMinor)}"
                 },
@@ -485,6 +619,105 @@ private fun TrendsView(vm: AppViewModel, ledger: Ledger, month: Long, currency: 
                 )
             }
         }
+        item {
+            ChartCard(
+                stringResource(R.string.daily_average),
+                stringResource(R.string.daily_average_hint),
+                monthLabels.indices.map { i -> monthLabels[i] to format(dailyAverages[i]) },
+            ) {
+                GroupedBarChart(
+                    labels = monthLabels,
+                    series = listOf(BarSeries(stringResource(R.string.daily_average), expenseColor, dailyAverages)),
+                    formatAxis = compact,
+                    formatValue = format,
+                )
+                projected?.let { Text(stringResource(R.string.projected_month, format(it)), fontSize = TextSize.body, modifier = Modifier.padding(top = 8.dp)) }
+            }
+        }
+        item {
+            ChartCard(
+                stringResource(R.string.by_weekday),
+                stringResource(R.string.by_weekday_hint),
+                weekdayLabels.indices.map { i -> weekdayLabels[i] to format(weekdays[i]) },
+            ) {
+                GroupedBarChart(
+                    labels = weekdayLabels,
+                    series = listOf(BarSeries(stringResource(R.string.daily_average), expenseColor, weekdays)),
+                    formatAxis = compact,
+                    formatValue = format,
+                )
+            }
+        }
+        item { CashFlowCard(cashFlow, currency) }
+        if (worth.ratedMinor > 0 || worth.unrated > 0) item { WorthCard(worth, currency) }
         item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+/** Month | income | spent | net | kept %, newest month first, with a total row; compact amounts fit a phone. */
+@Composable
+private fun CashFlowCard(rows: List<CashFlowRow>, currency: String) {
+    val short: (Long) -> String = { Money.compact(it, currency, withSymbol = false) }
+    @Composable
+    fun Line(cells: List<String>, bold: Boolean = false, colors: List<Color> = emptyList()) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+            cells.forEachIndexed { i, text ->
+                Text(
+                    text, fontSize = TextSize.caption, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                    color = colors.getOrNull(i) ?: Color.Unspecified, maxLines = 1,
+                    textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
+                    modifier = Modifier.weight(if (i == 0) 1.2f else 1f),
+                )
+            }
+        }
+    }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.cash_flow), fontWeight = FontWeight.Bold, fontSize = TextSize.item)
+            Text(stringResource(R.string.cash_flow_hint), fontSize = TextSize.caption, color = Color.Gray)
+            Spacer(Modifier.height(8.dp))
+            Line(listOf(stringResource(R.string.report_month), stringResource(R.string.income), stringResource(R.string.expenses), stringResource(R.string.report_net), "%"), bold = true)
+            HorizontalDivider()
+            rows.asReversed().forEach { r ->
+                Line(
+                    listOf(Dates.format(r.from, "MMM yy"), short(r.incomeMinor), short(r.expenseMinor), short(r.netMinor), r.savingsRateBp?.let { "${(it + if (it >= 0) 50 else -50) / 100}%" } ?: "—"),
+                    colors = listOf(Color.Unspecified, IncomeColor, ExpenseColor, if (r.netMinor < 0) ExpenseColor else Color.Unspecified),
+                )
+            }
+            HorizontalDivider()
+            val income = rows.sumOf { it.incomeMinor }
+            val spent = rows.sumOf { it.expenseMinor }
+            val kept = Insights.ratioBp(income - spent, income)
+            Line(
+                listOf(stringResource(R.string.total), short(income), short(spent), short(income - spent), kept?.let { "${(it + if (it >= 0) 50 else -50) / 100}%" } ?: "—"),
+                bold = true,
+            )
+            Text(stringResource(R.string.savings_rate) + " = " + stringResource(R.string.report_net) + " ÷ " + stringResource(R.string.income), fontSize = TextSize.tiny, color = Color.Gray)
+        }
+    }
+}
+
+/** This month's worth-it score with the money behind each answer. */
+@Composable
+private fun WorthCard(w: WorthSummary, currency: String) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.worth_score), fontWeight = FontWeight.Bold, fontSize = TextSize.item)
+            Text(stringResource(R.string.worth_score_hint), fontSize = TextSize.caption, color = Color.Gray)
+            w.scoreBp?.let { bp ->
+                Text(
+                    "${(bp + 50) / 100} %", fontSize = TextSize.display, fontWeight = FontWeight.Medium,
+                    color = when { bp >= 7_000 -> IncomeColor; bp >= 4_000 -> Color(0xFFE08A00); else -> ExpenseColor },
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+                val parts = listOf(w.worthItMinor, w.okayMinor, w.regretMinor)
+                val percents = if (w.ratedMinor > 0) allocate(10_000, parts) else listOf(0L, 0L, 0L)
+                listOf("👍 " + stringResource(R.string.worth_it), "😐 " + stringResource(R.string.worth_okay), "👎 " + stringResource(R.string.worth_regret))
+                    .forEachIndexed { i, label ->
+                        ShareRow(percents[i].toInt(), listOf(IncomeColor, Color(0xFFE08A00), ExpenseColor)[i], label, Money.format(parts[i], currency))
+                    }
+            }
+            if (w.unrated > 0) Text(stringResource(R.string.worth_unrated, w.unrated), fontSize = TextSize.caption, color = Color.Gray)
+        }
     }
 }

@@ -53,6 +53,9 @@ import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Entry
 import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.Reports
+import com.example.expensetracker.domain.report.LoanInfo
+import com.example.expensetracker.domain.report.LoanStatus
+import com.example.expensetracker.domain.report.Loans
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.common.*
 import com.example.expensetracker.ui.components.ChartColors
@@ -296,6 +299,7 @@ fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onB
                     }
                 }
             }
+            val loans = remember(ledger, id) { Loans.withPerson(ledger.settlements, ledger.selfId, id, System.currentTimeMillis()) }
             LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                 item {
                     Column(Modifier.padding(16.dp)) {
@@ -321,6 +325,20 @@ fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onB
                         }
                     }
                     HorizontalDivider()
+                }
+                if (loans.isNotEmpty()) {
+                    item(key = "loans") {
+                        SectionTitle(stringResource(R.string.loans))
+                        Text(stringResource(R.string.loans_hint), fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+                    items(loans, key = { "loan-" + it.loan.id }) { info ->
+                        LoanRow(info) {
+                            // Repayment goes from the borrower back to the lender, prefilled with what closes the loan.
+                            val (payer, payee) = if (info.lent) id to ledger.selfId else ledger.selfId to id
+                            open(SettleUp(fromId = payer, toId = payee, amountMinor = info.totalDueMinor, currency = info.loan.currency))
+                        }
+                    }
+                    item(key = "loans-end") { HorizontalDivider(thickness = 6.dp, color = MaterialTheme.colorScheme.surfaceVariant) }
                 }
                 if (entries.isEmpty()) item { EmptyState(stringResource(R.string.nothing_shared), stringResource(R.string.nothing_shared_hint, friend.name)) }
                 items(entries, key = { it.id }) { entry ->
@@ -411,6 +429,51 @@ fun GroupDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onBa
         }
     }
     DeletePaymentDialog(vm, deletingPayment) { deletingPayment = null }
+}
+
+/**
+ * One loan: who lent, its status against the due date (red when overdue), interest and
+ * repayments so far, and what it takes to close it.
+ */
+@Composable
+private fun LoanRow(info: LoanInfo, onRepay: () -> Unit) {
+    val cur = info.loan.currency
+    val repaid = info.status == LoanStatus.REPAID
+    val due = info.loan.dueAt?.let { Dates.format(it, "dd MMM yyyy") }
+    val (statusText, statusColor) = when (info.status) {
+        LoanStatus.REPAID -> stringResource(R.string.loan_repaid) to IncomeColor
+        LoanStatus.OVERDUE -> stringResource(R.string.loan_overdue, due.orEmpty()) to ExpenseColor
+        LoanStatus.DUE_SOON -> stringResource(R.string.loan_due_soon, due.orEmpty()) to Color(0xFFE08A00)
+        LoanStatus.ON_TIME -> stringResource(R.string.loan_due_on, due.orEmpty()) to Color.Gray
+        LoanStatus.NO_DUE_DATE -> "" to Color.Gray
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(if (info.lent) R.string.loan_lent else R.string.loan_borrowed, Money.format(info.loan.amountMinor, cur)),
+                fontSize = TextSize.item, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f),
+                color = if (repaid) Color.Gray else Color.Unspecified,
+            )
+            Text(Dates.format(info.loan.date, "dd MMM yyyy"), fontSize = TextSize.caption, color = Color.Gray)
+        }
+        if (statusText.isNotEmpty()) Text(statusText, fontSize = TextSize.body, color = statusColor)
+        if (info.loan.interestBp > 0) {
+            Text(stringResource(R.string.loan_interest, Money.format(info.interestMinor, cur), Loans.formatRate(info.loan.interestBp)), fontSize = TextSize.caption, color = Color.Gray)
+        }
+        if (info.repaidMinor + info.interestPaidMinor > 0) {
+            Text(stringResource(R.string.loan_paid_back, Money.format(info.repaidMinor + info.interestPaidMinor, cur)), fontSize = TextSize.caption, color = Color.Gray)
+        }
+        if (!repaid) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.loan_to_close, Money.format(info.totalDueMinor, cur)), fontSize = TextSize.body,
+                    fontWeight = FontWeight.Bold, color = if (info.lent) IncomeColor else ExpenseColor, modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onRepay) { Text(stringResource(R.string.record_repayment)) }
+            }
+        }
+    }
+    HorizontalDivider()
 }
 
 @Composable
@@ -652,6 +715,10 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
             var date by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
             val loanNote = stringResource(R.string.loan_note)
             var note by rememberSaveable { mutableStateOf(if (key.loan != null) loanNote else "") }
+            // Loans only: optional yearly or monthly interest and a date to repay by.
+            var rate by rememberSaveable { mutableStateOf("") }
+            var ratePerMonth by rememberSaveable { mutableStateOf(false) }
+            var dueAt by rememberSaveable { mutableStateOf<Long?>(null) }
             var picker by remember { mutableStateOf<String?>(null) }
             var error by remember { mutableStateOf<String?>(null) }
             val involvesSelf = from == ledger.selfId || to == ledger.selfId
@@ -673,6 +740,24 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                 }
                 DateTimeRow(stringResource(R.string.date), date, { date = it }, MaterialTheme.colorScheme.primary)
                 OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                val rateBp = Loans.parseRateBp(rate, ratePerMonth)
+                if (key.loan != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                        OutlinedTextField(
+                            rate, { rate = it }, label = { Text(stringResource(R.string.interest_rate)) }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = rateBp == null,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FilterChip(!ratePerMonth, { ratePerMonth = false }, label = { Text(stringResource(R.string.per_year)) }, modifier = Modifier.padding(start = 8.dp))
+                        FilterChip(ratePerMonth, { ratePerMonth = true }, label = { Text(stringResource(R.string.per_month)) }, modifier = Modifier.padding(start = 4.dp))
+                    }
+                    // 2 % a month is 24 % a year as simple interest; show what will be stored.
+                    if (ratePerMonth && rateBp != null && rateBp > 0) {
+                        Text("= ${Loans.formatRate(rateBp)} % " + stringResource(R.string.per_year), fontSize = TextSize.caption, color = Color.Gray)
+                    }
+                    FieldRow(stringResource(R.string.due_date), dueAt?.let { Dates.format(it, "dd MMM yyyy") } ?: stringResource(R.string.no_date), { picker = "due" })
+                    if (dueAt != null) TextButton(onClick = { dueAt = null }) { Text(stringResource(R.string.no_date)) }
+                }
                 error?.let { Text(it, color = ExpenseColor) }
                 Button(
                     onClick = {
@@ -683,6 +768,7 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                             target == from -> res.getString(R.string.err_same_person)
                             minor == null || minor <= 0 -> res.getString(R.string.err_amount)
                             accountId != null && ledger.account(accountId)?.currency != currency -> res.getString(R.string.err_account_currency)
+                            key.loan != null && rateBp == null -> res.getString(R.string.err_rate)
                             else -> null
                         }
                         if (error == null) {
@@ -691,6 +777,9 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                                     id = newId(), fromPersonId = from, toPersonId = target!!, amountMinor = minor!!,
                                     currency = currency, date = date, groupId = key.groupId,
                                     accountId = if (involvesSelf) accountId else null, note = note.trim(),
+                                    isLoan = key.loan != null,
+                                    interestBp = if (key.loan != null) rateBp ?: 0 else 0,
+                                    dueAt = if (key.loan != null) dueAt else null,
                                 ),
                                 onBack,
                             )
@@ -704,6 +793,8 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                 "from" -> ChoiceDialog(stringResource(R.string.paid_by), candidates, { it.name }, { from = it.id }, { picker = null })
                 "to" -> ChoiceDialog(stringResource(R.string.paid_to), candidates, { it.name }, { to = it.id }, { picker = null })
                 "currency" -> ChoiceDialog(stringResource(R.string.currency), Currencies.common, { it }, { currency = it }, { picker = null })
+                // Due at the end of the picked day.
+                "due" -> DatePickDialog(dueAt ?: Dates.addMonths(date, 1), { dueAt = Dates.addDays(Dates.dayStart(it), 1) - 1 }, { picker = null })
                 "account" -> ChoiceDialog(
                     stringResource(R.string.account), listOf<String?>(null) + ledger.accounts.filter { !it.archived && it.currency == currency }.map { it.id },
                     { ledger.account(it)?.name ?: res.getString(R.string.not_tracked) }, { accountId = it }, { picker = null },

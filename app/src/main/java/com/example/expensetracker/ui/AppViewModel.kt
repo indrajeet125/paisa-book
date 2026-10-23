@@ -18,6 +18,11 @@ import com.example.expensetracker.domain.model.Account
 import com.example.expensetracker.domain.model.ActivityEntry
 import com.example.expensetracker.domain.model.Bookmark
 import com.example.expensetracker.domain.model.Budget
+import com.example.expensetracker.domain.model.BudgetGroup
+import com.example.expensetracker.domain.model.GoalContribution
+import com.example.expensetracker.domain.model.SavingsGoal
+import com.example.expensetracker.domain.model.ShoppingItem
+import com.example.expensetracker.domain.model.ShoppingList
 import com.example.expensetracker.domain.model.Category
 import com.example.expensetracker.domain.model.ExpenseComment
 import com.example.expensetracker.domain.model.FriendGroup
@@ -32,6 +37,13 @@ import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.receipt.ParsedReceipt
 import com.example.expensetracker.domain.receipt.ReceiptParser
 import com.example.expensetracker.domain.report.Ledger
+import com.example.expensetracker.domain.report.PeriodReport
+import com.example.expensetracker.domain.report.PeriodReports
+import com.example.expensetracker.domain.report.CategoryMatching
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import com.example.expensetracker.data.export.ReportFormat
+import com.example.expensetracker.ui.common.Dates
 import com.example.expensetracker.i18n.DefaultNames
 import com.example.expensetracker.i18n.UiText
 import com.example.expensetracker.i18n.text
@@ -47,6 +59,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 
 sealed interface LedgerState {
@@ -97,6 +111,12 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         c.recurring.observeRules().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val bookmarks: StateFlow<List<Bookmark>> = c.bookmarks.observeBookmarks().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val activity: StateFlow<List<ActivityEntry>> = c.activity.observeRecent().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val goals: StateFlow<List<SavingsGoal>> = c.goals.observeGoals().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val contributions: StateFlow<List<GoalContribution>> =
+        c.goals.observeContributions().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val shoppingLists: StateFlow<List<ShoppingList>> = c.shopping.observeLists().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val shoppingItems: StateFlow<List<ShoppingItem>> = c.shopping.observeItems().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun comments(expenseId: String): Flow<List<ExpenseComment>> = c.comments.observeComments(expenseId)
 
@@ -176,14 +196,36 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
      * Edits a category. [shownName] is the (possibly translated) name the user saw; if they kept it,
      * the stored name is left as is so built-in names keep following the app language.
      */
-    fun updateCategory(id: String, shownName: String, name: String, icon: String, color: Int, onSuccess: () -> Unit = {}) =
+    fun updateCategory(id: String, shownName: String, name: String, icon: String, color: Int, budgetGroup: BudgetGroup?, onSuccess: () -> Unit = {}) =
         act(onSuccess) {
             val stored = c.categories.getCategory(id) ?: return@act
             val newName = name.trim().let { if (it == shownName) stored.name else it }
-            c.categories.save(stored.copy(name = newName, icon = icon.trim().ifEmpty { stored.icon }, color = color))
+            c.categories.save(stored.copy(name = newName, icon = icon.trim().ifEmpty { stored.icon }, color = color, budgetGroup = budgetGroup))
         }
 
     fun deleteCategory(id: String, onSuccess: () -> Unit = {}) = act(onSuccess) { c.categories.delete(id) }
+
+    /** How many categories have the same name as another (e.g. two "Rent" after an import); compared as stored. */
+    val duplicateCategories: StateFlow<Int> = c.categories.observeCategories()
+        .map { CategoryMatching.duplicates(it).size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Combines same-named categories into one; their entries, budgets and templates move over. */
+    fun combineDuplicateCategories() = act {
+        val duplicates = CategoryMatching.duplicates(c.categories.observeCategories().first())
+        c.categories.merge(duplicates)
+        if (duplicates.isNotEmpty()) message(text(R.string.msg_categories_combined, duplicates.size))
+    }
+
+    // --- Savings goals and shopping lists ---
+    fun saveGoal(goal: SavingsGoal, onSuccess: () -> Unit = {}) = act(onSuccess) { c.goals.saveGoal(goal) }
+    fun deleteGoal(id: String, onSuccess: () -> Unit = {}) = act(onSuccess) { c.goals.deleteGoal(id) }
+    fun addContribution(contribution: GoalContribution) = act { c.goals.addContribution(contribution) }
+    fun deleteContribution(id: String) = act { c.goals.deleteContribution(id) }
+    fun saveShoppingList(list: ShoppingList, onSuccess: () -> Unit = {}) = act(onSuccess) { c.shopping.saveList(list) }
+    fun deleteShoppingList(id: String, onSuccess: () -> Unit = {}) = act(onSuccess) { c.shopping.deleteList(id) }
+    fun saveShoppingItem(item: ShoppingItem) = act { c.shopping.saveItem(item) }
+    fun deleteShoppingItem(id: String) = act { c.shopping.deleteItem(id) }
 
     // --- People and groups ---
     fun savePerson(p: Person, onSuccess: () -> Unit = {}) = act(onSuccess) { c.people.save(p); log(R.string.log_saved_friend, p.name, entityId = p.id) }
@@ -315,6 +357,46 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
                 message(text(R.string.msg_csv_failed, e.message.orEmpty()))
             }
         }
+    }
+
+    // --- PDF / Excel reports ---
+    private val _reportWorking = MutableStateFlow(false)
+    /** True while a report is being written; the buttons wait. */
+    val reportWorking: StateFlow<Boolean> = _reportWorking.asStateFlow()
+
+    fun reportFileName(format: ReportFormat, from: Long, to: Long) = c.reports.fileName(format, from, to)
+
+    /** The report for [from, to) from the current data, with names in the app language. */
+    private fun buildReport(from: Long, to: Long): Pair<Ledger, PeriodReport>? {
+        val ledger = (state.value as? LedgerState.Ready)?.ledger ?: return null
+        // Month boundaries inside the period, so the cash-flow sheet has one row per month.
+        val months = generateSequence(Dates.addMonths(Dates.monthStart(from), 1)) { Dates.addMonths(it, 1) }.takeWhile { it < to }.toList()
+        return ledger to PeriodReports.build(ledger, from, to, months, c.settings.mainCurrency.value, c.settings.rates.value, System.currentTimeMillis())
+    }
+
+    private fun report(from: Long, to: Long, write: suspend (Ledger, PeriodReport) -> Unit) {
+        if (_reportWorking.value) return
+        _reportWorking.value = true
+        viewModelScope.launch {
+            try {
+                val (ledger, report) = withContext(Dispatchers.Default) { buildReport(from, to) } ?: return@launch
+                write(ledger, report)
+            } catch (e: Exception) {
+                message(text(R.string.msg_report_failed, e.message ?: e.javaClass.simpleName))
+            } finally {
+                _reportWorking.value = false
+            }
+        }
+    }
+
+    fun saveReport(uri: Uri, format: ReportFormat, from: Long, to: Long) = report(from, to) { ledger, r ->
+        c.reports.save(uri, format, ledger, r)
+        message(text(R.string.msg_report_saved))
+    }
+
+    /** Writes the report to a private file and hands back a link for the share sheet. */
+    fun shareReport(format: ReportFormat, from: Long, to: Long, onReady: (Uri) -> Unit) = report(from, to) { ledger, r ->
+        onReady(c.reports.forSharing(format, ledger, r))
     }
 
     fun readBackup(uri: Uri, password: String? = null) = load(uri) { c.backup.read(uri, password) }

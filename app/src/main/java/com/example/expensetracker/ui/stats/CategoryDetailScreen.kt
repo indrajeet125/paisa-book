@@ -51,7 +51,7 @@ import com.example.expensetracker.ui.transaction.EntryRow
 import com.example.expensetracker.ui.transaction.entryTarget
 
 /** Months shown in the graph, ending with the selected month. */
-private const val GRAPH_MONTHS = 8
+private const val GRAPH_MONTHS = 12
 
 /**
  * One category for a month: total, split by subcategory (tap one to focus on it), its total over
@@ -107,12 +107,18 @@ fun CategoryDetailScreen(vm: AppViewModel, key: CategoryDetail, open: (NavKey) -
                     SplitRow(label, s.percentBp, s.amountMinor, currency, subId == id, accent) { subId = if (subId == id) null else id }
                 }
                 item {
+                    // Say which months the graph covers; the ‹ › arrows above move it.
+                    Text(
+                        Dates.format(graphMonths.first(), "MMM yyyy") + " – " + Dates.format(month, "MMM yyyy"),
+                        fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(start = 16.dp, top = 12.dp),
+                    )
                     LineChart(
                         xLabels = graphMonths.map { Dates.format(it, "MMM") },
                         series = listOf(LineSeries(main.name, lineColor, graph)),
                         formatAxis = { Money.compact(it, currency, withSymbol = false) },
                         formatValue = { Money.format(it, currency) },
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        labelEvery = 2,
                     )
                     HorizontalDivider()
                 }

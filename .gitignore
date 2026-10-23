@@ -63,3 +63,6 @@ replay_pid*
 
 # Reference screenshots from the owner's phone (contain real amounts) - never commit
 /pic/
+
+# Local planning notes (development phases)
+docs/release-roadmap.md

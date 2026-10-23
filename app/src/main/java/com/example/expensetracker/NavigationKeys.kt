@@ -47,3 +47,17 @@ enum class LoanKind { LEND, BORROW }
 @Serializable data object RecurringAndTemplates : NavKey
 
 @Serializable data object ManageCategories : NavKey
+
+@Serializable data object SavingsGoals : NavKey
+
+@Serializable data class GoalDetail(val id: String) : NavKey
+
+@Serializable data object ShoppingLists : NavKey
+
+@Serializable data class ShoppingListDetail(val id: String) : NavKey
+
+/** PDF report and Excel export. */
+@Serializable data object ExportReports : NavKey
+
+/** What the app can do (More → ✨). */
+@Serializable data object AppFeatures : NavKey

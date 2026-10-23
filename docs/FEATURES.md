@@ -66,19 +66,19 @@ waiting for phone testing · ⏳ planned
 | Backup file (optional password), restore, safety copies, CSV export | ✅ 📱 |
 | Smooth sliding screen transitions | 🧪 |
 
-## Planned
+## Planning & tools (new in 3.0, 🧪 = built and unit-tested, waiting for phone test)
 
 | Feature | Status |
 |---|---|
-| Savings goals (put money aside towards a target) | ⏳ |
-| Loan due dates and interest | ⏳ |
-| Shopping lists with a budget | ⏳ |
-| "Was it worth it?" rating of purchases | ⏳ |
-| Balance trend chart and cash-flow table | ⏳ |
-| Daily average spending graph | ⏳ |
-| Custom date range for stats | ⏳ |
-| Budget groups (obligations, true expenses, debt, goals, fun) | ⏳ |
-| PDF report (summary, charts, category table, entries) | ⏳ |
-| Excel (.xlsx) export with formatted sheets | ⏳ |
+| Savings goals: target, date, add / take out money, needed per month, plan mark, pace | 🧪 |
+| Budget groups (bills, occasional costs, debt, savings, fun) with subtotals and spending per group | 🧪 |
+| Loans: interest per year or per month, repay-by date, overdue in red, repayments (interest first), "Record repayment" | 🧪 |
+| Shopping lists: items, quantity, price, tick off, total vs budget | 🧪 |
+| "Was it worth it?" on expenses and a monthly worth-it score | 🧪 |
+| Trends: daily average with month-end projection, weekday pattern, 12-month cash-flow table | 🧪 |
+| Stats for any date range | 🧪 |
+| PDF report and Excel (.xlsx) workbook for any period; save or share | 🧪 |
+| ✨ App features page | 🧪 |
+| Tablets and landscape: side rail, readable width | 🧪 |
 
 Not possible in a local-only app: bank syncing, cloud sync, sharing with other users.
