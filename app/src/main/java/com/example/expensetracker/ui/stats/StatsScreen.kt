@@ -157,17 +157,16 @@ fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
                         rangeLabel(customFrom, customTo),
                         { customFrom = Dates.addDays(customFrom, -rangeDays); customTo = Dates.addDays(customTo, -rangeDays) },
                         { customFrom = Dates.addDays(customFrom, rangeDays); customTo = Dates.addDays(customTo, rangeDays) },
-                        Modifier.weight(1f, fill = false),
+                        Modifier.weight(1f),
                     )
                 } else {
                     PeriodNavigator(
                         shown.label(from, to),
                         { start = shown.step(from, -1) },
                         { start = shown.step(from, 1) },
-                        Modifier.weight(1f, fill = false),
+                        Modifier.weight(1f),
                     )
                 }
-                Spacer(Modifier.weight(1f))
                 if (mode.canBeAnnual) {
                     OutlinedButton(onClick = { choosingPeriod = true }, modifier = Modifier.padding(end = 12.dp)) {
                         Text(stringResource(period.title) + " ▾")
