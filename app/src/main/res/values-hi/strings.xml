@@ -682,4 +682,17 @@
     <string name="combine_categories_q">एक जैसे नाम वाली श्रेणियाँ मिलाएँ?</string>
     <string name="combine_categories_hint">एंट्री, बजट, उपश्रेणियाँ, दोहराने वाली एंट्री और टेम्पलेट उस नाम की पहली श्रेणी में चले जाएँगे; कॉपी हटा दी जाएँगी। रकम नहीं बदलेगी।</string>
     <string name="msg_categories_combined">%1$d दोहरी श्रेणियाँ मिलाई गईं</string>
+    <string name="keep_display_q">यह भाषा और रूप रखें?</string>
+    <string name="going_back_in">%1$d सेकंड में वापस</string>
+    <string name="keep">रखें</string>
+    <string name="pin_wait">बहुत ज़्यादा गलत कोशिशें। %1$s बाद फिर कोशिश करें</string>
+    <string name="pin_tries_left">गलत पिन। रुकने से पहले %1$d कोशिशें बाकी</string>
+    <string name="forgot_pin">पिन भूल गए?</string>
+    <string name="forgot_pin_prompt">नया पिन रखने के लिए फ़ोन के लॉक से खोलें</string>
+    <string name="no_phone_lock">इस फ़ोन में स्क्रीन लॉक नहीं है, इसलिए ऐप पिन वापस नहीं मिल सकता। एकमात्र रास्ता ऐप का डेटा मिटाकर बैकअप फ़ाइल रिस्टोर करना है।</string>
+    <string name="erase_app_data">ऐप डेटा मिटाएँ</string>
+    <string name="erase_q">ऐप का सारा डेटा मिटाएँ?</string>
+    <string name="erase_hint">इस फ़ोन की हर एंट्री, खाता और दोस्त हट जाएगा। सिर्फ़ बैकअप फ़ाइल से वापस आ सकते हैं।</string>
+    <string name="budget_vs_spent">बजट बनाम खर्च</string>
+    <string name="budget_vs_spent_hint">बार खर्च दिखाते हैं; डैश वाली रेखा बजट है। लाल हिस्सा बजट से ज़्यादा है।</string>
 </resources>

@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.expensetracker.R
 import com.example.expensetracker.data.security.BiometricOutcome
+import com.example.expensetracker.data.security.PinLockout
 import com.example.expensetracker.domain.model.Frequency
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.ui.AppViewModel
@@ -128,6 +129,26 @@ fun LockScreen(vm: AppViewModel) {
     }
     // Offer fingerprint / face once per lock. Saved across rotation so the prompt is not stacked
     // again; the lock itself lives outside the activity, so recreation never unlocks the app.
+    // Wrong-PIN wait: ticks every second; the keypad is off until it ends.
+    val lockout by vm.pinLockout.collectAsStateWithLifecycle()
+    var waitMs by remember { mutableLongStateOf(vm.pinWaitRemaining()) }
+    LaunchedEffect(lockout) {
+        while (true) {
+            waitMs = vm.pinWaitRemaining()
+            if (waitMs <= 0) break
+            kotlinx.coroutines.delay(1_000)
+        }
+    }
+    val waiting = waitMs > 0
+    var forgot by remember { mutableStateOf(false) }
+    val phoneLockTitle = stringResource(R.string.forgot_pin_prompt)
+    val startForgot = {
+        if (activity != null && BiometricUnlock.canUsePhoneLock(context)) {
+            BiometricUnlock.promptPhoneLock(activity, phoneLockTitle, onSuccess = { vm.unlockWithPhoneLock() }, onProblem = { p -> problem = p })
+        } else {
+            forgot = true // no screen lock on the phone: explain the only way out
+        }
+    }
     var autoPrompted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(biometric) {
         if (biometric && !autoPrompted) {
@@ -144,7 +165,20 @@ fun LockScreen(vm: AppViewModel) {
         Text("🔒", fontSize = 40.sp)
         Text(stringResource(R.string.enter_pin), fontSize = TextSize.title, modifier = Modifier.padding(vertical = 12.dp))
         Text("●".repeat(pin.length).ifEmpty { " " }, fontSize = TextSize.display, letterSpacing = 6.sp)
-        if (error) Text(stringResource(R.string.wrong_pin), color = ExpenseColor, modifier = Modifier.padding(top = 8.dp))
+        when {
+            waiting -> {
+                val seconds = (waitMs + 999) / 1000
+                Text(
+                    stringResource(R.string.pin_wait, "%d:%02d".format(java.util.Locale.ROOT, seconds / 60, seconds % 60)),
+                    color = ExpenseColor, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            error && PinLockout.freeTriesLeft(lockout) > 0 -> Text(
+                stringResource(R.string.pin_tries_left, PinLockout.freeTriesLeft(lockout)),
+                color = ExpenseColor, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+            )
+            error -> Text(stringResource(R.string.wrong_pin), color = ExpenseColor, modifier = Modifier.padding(top = 8.dp))
+        }
         problem?.let { p ->
             Text(
                 stringResource(
@@ -170,7 +204,7 @@ fun LockScreen(vm: AppViewModel) {
                             .size(72.dp)
                             .clip(RoundedCornerShape(36.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable(enabled = !checking, role = Role.Button) {
+                            .clickable(enabled = !checking && !waiting, role = Role.Button) {
                                 when (key) {
                                     "⌫" -> pin = pin.dropLast(1)
                                     "✓" -> if (pin.length >= 4) {
@@ -197,6 +231,26 @@ fun LockScreen(vm: AppViewModel) {
         if (checking) CircularProgressIndicator(Modifier.padding(top = 16.dp))
         if (biometric) {
             TextButton(onClick = { showPrompt() }, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.use_biometric)) }
+        }
+        TextButton(onClick = startForgot) { Text(stringResource(R.string.forgot_pin)) }
+    }
+    if (forgot) {
+        // No phone screen lock to prove the owner: the data is never opened without the PIN.
+        val eraseLabel = stringResource(R.string.erase_app_data)
+        var confirmErase by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { forgot = false },
+            title = { Text(stringResource(R.string.forgot_pin)) },
+            text = { Text(stringResource(R.string.no_phone_lock)) },
+            confirmButton = { TextButton(onClick = { confirmErase = true }) { Text(eraseLabel, color = ExpenseColor) } },
+            dismissButton = { TextButton(onClick = { forgot = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+        if (confirmErase) {
+            ConfirmDialog(
+                stringResource(R.string.erase_q), stringResource(R.string.erase_hint), eraseLabel,
+                onConfirm = { (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).clearApplicationUserData() },
+                onDismiss = { confirmErase = false },
+            )
         }
     }
 }

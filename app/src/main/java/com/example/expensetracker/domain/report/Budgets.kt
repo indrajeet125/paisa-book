@@ -2,7 +2,9 @@ package com.example.expensetracker.domain.report
 
 import com.example.expensetracker.domain.model.Budget
 import com.example.expensetracker.domain.model.BudgetGroup
+import com.example.expensetracker.domain.model.Category
 import com.example.expensetracker.domain.model.CategoryKind
+import com.example.expensetracker.domain.money.CurrencyConverter
 import com.example.expensetracker.domain.money.ExchangeRate
 import com.example.expensetracker.domain.money.allocate
 
@@ -21,14 +23,63 @@ object Budgets {
      */
     fun progress(ledger: Ledger, entries: List<Entry>, budgets: List<Budget>, rates: List<ExchangeRate>): List<BudgetProgress> =
         budgets.map { b ->
-            val spent = if (b.categoryId == null) {
-                Reports.totals(entries, b.currency, rates).expenseMinor
-            } else {
-                Reports.categoryTotals(ledger, entries, CategoryKind.EXPENSE, b.currency, rates)
+            val category = ledger.category(b.categoryId)
+            val spent = when {
+                b.categoryId == null -> Reports.totals(entries, b.currency, rates).expenseMinor
+                // A subcategory budget counts only that subcategory.
+                category?.parentId != null -> subcategorySpent(ledger, entries, category.parentId, category.id, b.currency, rates)
+                else -> Reports.categoryTotals(ledger, entries, CategoryKind.EXPENSE, b.currency, rates)
                     .firstOrNull { it.category?.id == b.categoryId }?.amountMinor ?: 0L
             }
             BudgetProgress(b, spent)
         }.sortedWith(compareBy({ it.budget.categoryId != null }, { -it.fraction }))
+
+    private fun subcategorySpent(ledger: Ledger, entries: List<Entry>, mainId: String, subId: String, currency: String, rates: List<ExchangeRate>): Long =
+        Reports.entriesOfCategory(ledger, entries, CategoryKind.EXPENSE, mainId, subId).sumOf { e ->
+            CurrencyConverter.convert(Reports.categoryAmount(e, CategoryKind.EXPENSE)?.second ?: 0L, e.currency, currency, rates) ?: 0L
+        }
+
+    /**
+     * One bar per category for the "budget vs spent" chart, largest spending first: each main
+     * category (or, with [bySubcategory], each subcategory, plus spending filed on a main category
+     * itself) that has spending or a budget. Budgets in another currency are converted where a
+     * rate exists, otherwise the bar has no budget line.
+     */
+    fun vsSpent(
+        ledger: Ledger,
+        entries: List<Entry>,
+        budgets: List<Budget>,
+        currency: String,
+        rates: List<ExchangeRate>,
+        bySubcategory: Boolean,
+    ): List<BudgetBar> {
+        val spent = linkedMapOf<String, Long>()
+        if (bySubcategory) {
+            Reports.categoryTotals(ledger, entries, CategoryKind.EXPENSE, currency, rates).mapNotNull { it.category }.forEach { main ->
+                Reports.subcategoryTotals(ledger, entries, CategoryKind.EXPENSE, main.id, currency, rates).forEach { t ->
+                    spent[t.category?.id ?: main.id] = t.amountMinor
+                }
+            }
+        } else {
+            Reports.categoryTotals(ledger, entries, CategoryKind.EXPENSE, currency, rates).forEach { t -> t.category?.let { spent[it.id] = t.amountMinor } }
+        }
+        val budgetOf = budgets.filter { it.categoryId != null }.associate { b ->
+            b.categoryId!! to CurrencyConverter.convert(b.amountMinor, b.currency, currency, rates)
+        }
+        // Categories at this level that have a budget but no spending still get a (empty) bar.
+        val budgetedHere = budgetOf.keys.filter { id -> ledger.category(id)?.let { (it.parentId != null) == bySubcategory } == true }
+        return (spent.keys + budgetedHere).distinct().mapNotNull { id ->
+            val category = ledger.category(id) ?: return@mapNotNull null
+            // By subcategory, a main category's bar is only what was filed on it directly; its
+            // budget covers all its subcategories, so no budget line is drawn there.
+            BudgetBar(category, spent[id] ?: 0L, if (bySubcategory && category.parentId == null) null else budgetOf[id])
+        }.sortedByDescending { it.spentMinor }
+    }
+}
+
+/** A bar of the "budget vs spent" chart; [budgetMinor] is null when the category has no budget. */
+data class BudgetBar(val category: Category, val spentMinor: Long, val budgetMinor: Long?) {
+    val overMinor get() = budgetMinor?.let { (spentMinor - it).coerceAtLeast(0) } ?: 0L
 }
 
 /** Spending of one budget group (null = categories without a group). */

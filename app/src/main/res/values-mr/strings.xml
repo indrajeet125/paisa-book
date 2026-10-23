@@ -682,4 +682,17 @@
     <string name="combine_categories_q">एकाच नावाच्या श्रेणी एकत्र करायच्या?</string>
     <string name="combine_categories_hint">नोंदी, बजेट, उपश्रेणी, पुन्हा होणाऱ्या नोंदी व साचे त्या नावाच्या पहिल्या श्रेणीत जातील; प्रती काढल्या जातील. रक्कम बदलणार नाही.</string>
     <string name="msg_categories_combined">%1$d दुहेरी श्रेणी एकत्र केल्या</string>
+    <string name="keep_display_q">ही भाषा आणि रूप ठेवायचे?</string>
+    <string name="going_back_in">%1$d सेकंदांत परत</string>
+    <string name="keep">ठेवा</string>
+    <string name="pin_wait">खूप चुकीचे प्रयत्न. %1$s नंतर पुन्हा प्रयत्न करा</string>
+    <string name="pin_tries_left">चुकीचा पिन. थांबण्यापूर्वी %1$d प्रयत्न बाकी</string>
+    <string name="forgot_pin">पिन विसरलात?</string>
+    <string name="forgot_pin_prompt">नवीन पिन ठेवण्यासाठी फोनच्या लॉकने उघडा</string>
+    <string name="no_phone_lock">या फोनला स्क्रीन लॉक नाही, त्यामुळे ॲप पिन परत मिळू शकत नाही. एकमेव मार्ग म्हणजे ॲपचा डेटा पुसून बॅकअप फाइल पुनर्संचयित करणे.</string>
+    <string name="erase_app_data">ॲप डेटा पुसा</string>
+    <string name="erase_q">ॲपचा सर्व डेटा पुसायचा?</string>
+    <string name="erase_hint">या फोनवरील प्रत्येक नोंद, खाते आणि मित्र हटतील. फक्त बॅकअप फाइलने परत आणता येईल.</string>
+    <string name="budget_vs_spent">बजेट विरुद्ध खर्च</string>
+    <string name="budget_vs_spent_hint">बार खर्च दाखवतात; तुटक रेषा बजेट आहे. लाल भाग बजेटपेक्षा जास्त आहे.</string>
 </resources>

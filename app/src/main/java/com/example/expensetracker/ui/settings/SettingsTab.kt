@@ -59,7 +59,7 @@ import com.example.expensetracker.ui.common.FieldRow
 import com.example.expensetracker.utils.AppLanguage
 import java.io.File
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
@@ -124,6 +124,15 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     )
     fun onOff(on: Boolean) = resources.getString(if (on) R.string.state_on else R.string.state_off)
 
+    val languageLabel = "🌐 " + stringResource(R.string.language).let { local ->
+        val english = stringResource(R.string.language_en)
+        if (local == english) local else "$local · $english"
+    }
+    /** English and the default look, then a restart if the language changed. Data is not touched. */
+    fun resetDisplay() {
+        if (vm.resetDisplay()) context.findActivity()?.recreate()
+    }
+
     // One section open at a time keeps the screen short; the open one survives rotation.
     var openSection by rememberSaveable { mutableStateOf<String?>(null) }
     @Composable
@@ -133,6 +142,9 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tab_more), fontSize = TextSize.heading, modifier = Modifier.weight(1f))
+            TextButton(onClick = { pickLanguage = true }, modifier = Modifier.semantics { contentDescription = languageLabel }) {
+                Text("🌐", fontSize = TextSize.title)
+            }
             // ✨ opens the list of everything the app can do.
             val featuresLabel = stringResource(R.string.app_features)
             TextButton(onClick = { open(AppFeatures) }, modifier = Modifier.semantics { contentDescription = featuresLabel }) {
@@ -147,7 +159,8 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         }
 
         Section("general", stringResource(R.string.general), "${languageName(language)} · $currency") {
-            FieldRow(stringResource(R.string.language), languageName(language), { pickLanguage = true })
+            // "🌐 भाषा · Language": the globe and the English word stay findable in any language.
+            FieldRow(languageLabel, languageName(language), { pickLanguage = true })
             FieldRow(stringResource(R.string.main_currency), "$currency (${Currencies.symbol(currency)})", { pickCurrency = true })
             Text(stringResource(R.string.main_currency_hint), fontSize = TextSize.caption, color = Color.Gray)
             FieldRow(stringResource(R.string.categories), "", { open(ManageCategories) })
@@ -158,6 +171,7 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             FieldRow(stringResource(R.string.theme), themeName(themeMode), { picking = "theme" })
             FieldRow(stringResource(R.string.color_theme), colorName(colorTheme), { picking = "color" })
             FieldRow(stringResource(R.string.text_size), textSizeName(textScale), { picking = "text" })
+            ResetDisplayButton(::resetDisplay)
         }
 
         Section("rates", stringResource(R.string.manual_rates), stringResource(R.string.summary_rates, rates.size)) {
@@ -245,20 +259,23 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         Spacer(Modifier.height(32.dp))
     }
 
+    // Every language / look change can be kept or undone for 15 s (see KeepDisplayDialog).
     when (picking) {
-        "theme" -> ChoiceDialog(stringResource(R.string.theme), ThemeMode.entries, ::themeName, vm::setThemeMode, { picking = null })
-        "color" -> ChoiceDialog(stringResource(R.string.color_theme), ColorTheme.entries, ::colorName, vm::setColorTheme, { picking = null })
-        "text" -> ChoiceDialog(stringResource(R.string.text_size), TextScale.entries, ::textSizeName, vm::setTextScale, { picking = null })
+        "theme" -> ChoiceDialog(stringResource(R.string.theme), ThemeMode.entries, ::themeName, { vm.changeDisplay(vm.currentDisplay().copy(themeMode = it)) }, { picking = null })
+        "color" -> ChoiceDialog(stringResource(R.string.color_theme), ColorTheme.entries, ::colorName, { vm.changeDisplay(vm.currentDisplay().copy(colorTheme = it)) }, { picking = null })
+        "text" -> ChoiceDialog(stringResource(R.string.text_size), TextScale.entries, ::textSizeName, { vm.changeDisplay(vm.currentDisplay().copy(textScale = it)) }, { picking = null })
     }
 
     if (pickLanguage) {
-        ChoiceDialog(stringResource(R.string.language), AppLanguage.entries, ::languageName, { picked ->
-            if (picked != language) {
-                vm.setLanguage(picked)
+        ChoiceDialog(
+            languageLabel, AppLanguage.entries, ::languageName,
+            { picked ->
                 // Recreate so every screen, date and number picks up the new language.
-                context.findActivity()?.recreate()
-            }
-        }, { pickLanguage = false })
+                if (vm.changeDisplay(vm.currentDisplay().copy(language = picked))) context.findActivity()?.recreate()
+            },
+            { pickLanguage = false },
+            footer = { ResetDisplayButton { pickLanguage = false; resetDisplay() } },
+        )
     }
     if (pickCurrency) {
         ChoiceDialog(stringResource(R.string.main_currency), Currencies.common, { "$it (${Currencies.symbol(it)})" }, vm::setMainCurrency, { pickCurrency = false })
@@ -349,7 +366,7 @@ private fun RateDialog(mainCurrency: String, onSave: (String, String, String) ->
 }
 
 @Composable
-private fun PinSetupDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun PinSetupDialog(onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     val valid = pin.length in 4..8 && pin.all { it.isDigit() } && pin == again
@@ -515,4 +532,12 @@ private fun countLabel(key: String): String = when (key) {
     "recurringRules" -> stringResource(R.string.count_recurring)
     "templates" -> stringResource(R.string.count_templates)
     else -> key
+}
+
+/** "↺ Reset display (English)": always written in English so it can be found from any language. */
+@Composable
+private fun ResetDisplayButton(onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text("↺ " + stringResource(R.string.reset_display_en))
+    }
 }

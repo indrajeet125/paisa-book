@@ -2,6 +2,8 @@ package com.example.expensetracker.ui.components
 
 import com.example.expensetracker.theme.TextSize
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
@@ -588,5 +590,67 @@ fun PercentBadge(percentBp: Int, color: Color, modifier: Modifier = Modifier) {
             fontSize = TextSize.caption, fontWeight = FontWeight.Bold,
             color = if (color.luminance() > 0.5f) Color.Black else Color.White,
         )
+    }
+}
+
+/** One bar of [BudgetBarChart]: what was spent and, when set, the budget it is held against. */
+data class BudgetBarItem(val label: String, val icon: String, val spent: Long, val budget: Long?, val color: Color)
+
+/**
+ * Vertical "budget vs spent" bars, one per category, scrolling sideways when there are many.
+ * Spending up to the budget is drawn in the category colour and the part above it in the
+ * expense red; a dashed line marks the budget. Tap a bar to read its figures.
+ */
+@Composable
+fun BudgetBarChart(items: List<BudgetBarItem>, formatAxis: (Long) -> String, formatValue: (Long) -> String, modifier: Modifier = Modifier) {
+    if (items.isEmpty()) return
+    var selected by remember(items) { mutableStateOf<Int?>(null) }
+    val over = ChartColors.expense()
+    val neutral = ChartColors.neutral()
+    val grid = ChartColors.grid()
+    val maxValue = items.maxOf { max(it.spent, it.budget ?: 0L) }
+    val (axisMax, _) = niceAxis(maxValue)
+    val readout = selected?.let { i ->
+        val bar = items[i]
+        "${bar.icon} ${bar.label}: ${formatValue(bar.spent)}" + (bar.budget?.let { b -> " / ${formatValue(b)}" } ?: "")
+    }
+    val plotHeight = 160.dp
+    Column(modifier.semantics { contentDescription = items.joinToString("; ") { "${it.label} ${formatValue(it.spent)}" + (it.budget?.let { b -> " / ${formatValue(b)}" } ?: "") } }) {
+        Readout(readout)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            items.forEachIndexed { i, item ->
+                Column(
+                    Modifier.width(64.dp).pointerInput(items) { detectTapGestures { selected = if (selected == i) null else i } }
+                        .background(if (selected == i) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f) else Color.Transparent),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(formatAxis(item.spent), fontSize = TextSize.tiny, color = if (item.budget != null && item.spent > item.budget) over else ChartColors.axisText(), maxLines = 1)
+                    Canvas(Modifier.width(64.dp).height(plotHeight)) {
+                        val bottom = size.height
+                        fun yAt(v: Long) = bottom - size.height * (v.toDouble() / axisMax).toFloat()
+                        val barW = 22.dp.toPx()
+                        val left = (size.width - barW) / 2
+                        drawLine(grid, Offset(0f, bottom), Offset(size.width, bottom), strokeWidth = 1.dp.toPx())
+                        val budget = item.budget
+                        val within = if (budget == null) item.spent else min(item.spent, budget)
+                        if (within > 0) {
+                            drawRoundRect(item.color, Offset(left, yAt(within)), Size(barW, bottom - yAt(within)), CornerRadius(if (item.spent > within) 0f else 4.dp.toPx()))
+                        }
+                        if (budget != null && item.spent > budget) {
+                            // The part over budget, in red, stacked on top with a rounded end.
+                            drawRoundRect(over, Offset(left, yAt(item.spent)), Size(barW, yAt(budget) - yAt(item.spent)), CornerRadius(4.dp.toPx()))
+                        }
+                        if (budget != null) {
+                            val y = yAt(budget)
+                            drawLine(neutral, Offset(left - 8.dp.toPx(), y), Offset(left + barW + 8.dp.toPx(), y), strokeWidth = 2.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 4f)))
+                        }
+                    }
+                    Text(item.icon, fontSize = TextSize.body)
+                    Text(item.label, fontSize = TextSize.tiny, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 2.dp))
+                }
+            }
+        }
     }
 }

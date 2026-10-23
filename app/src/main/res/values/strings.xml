@@ -682,4 +682,24 @@
     <string name="combine_categories_q">Combine same-named categories?</string>
     <string name="combine_categories_hint">Entries, budgets, subcategories, repeating entries and templates move to the first category with that name; the copies are removed. Amounts do not change.</string>
     <string name="msg_categories_combined">Combined %1$d duplicate categories</string>
+    <!-- Always English, in every app language: a way back for someone who cannot read the current one. -->
+    <string name="language_en" translatable="false">Language</string>
+    <string name="reset_display_en" translatable="false">Reset display (English)</string>
+    <string name="keep_display_en" translatable="false">Keep this language and look?</string>
+    <string name="going_back_en" translatable="false">Going back in %1$d s</string>
+    <string name="keep_en" translatable="false">Keep</string>
+    <string name="undo_en" translatable="false">Undo</string>
+    <string name="keep_display_q">Keep this language and look?</string>
+    <string name="going_back_in">Going back in %1$d s</string>
+    <string name="keep">Keep</string>
+    <string name="pin_wait">Too many wrong tries. Try again in %1$s</string>
+    <string name="pin_tries_left">Wrong PIN. %1$d tries left before a wait</string>
+    <string name="forgot_pin">Forgot PIN?</string>
+    <string name="forgot_pin_prompt">Unlock with your phone\'s lock to set a new PIN</string>
+    <string name="no_phone_lock">This phone has no screen lock, so the app PIN can\'t be recovered. The only way in is to erase the app\'s data and restore a backup file.</string>
+    <string name="erase_app_data">Erase app data</string>
+    <string name="erase_q">Erase all app data?</string>
+    <string name="erase_hint">Every entry, account and friend on this phone is deleted. Only a backup file can bring them back.</string>
+    <string name="budget_vs_spent">Budget vs spent</string>
+    <string name="budget_vs_spent_hint">Bars show spending; the dashed line is the budget. Red is the part over budget.</string>
 </resources>

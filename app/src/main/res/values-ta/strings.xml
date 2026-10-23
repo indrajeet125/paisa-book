@@ -682,4 +682,17 @@
     <string name="combine_categories_q">ஒரே பெயருள்ள வகைகளை இணைக்கவா?</string>
     <string name="combine_categories_hint">பதிவுகள், பட்ஜெட்கள், துணை வகைகள், மீண்டும் வரும் பதிவுகள், வார்ப்புருக்கள் அந்தப் பெயரின் முதல் வகைக்குச் செல்லும்; நகல்கள் நீக்கப்படும். தொகைகள் மாறாது.</string>
     <string name="msg_categories_combined">%1$d நகல் வகைகள் இணைக்கப்பட்டன</string>
+    <string name="keep_display_q">இந்த மொழியும் தோற்றமும் வைக்கவா?</string>
+    <string name="going_back_in">%1$d விநாடியில் திரும்பும்</string>
+    <string name="keep">வை</string>
+    <string name="pin_wait">பல தவறான முயற்சிகள். %1$s கழித்து மீண்டும் முயலவும்</string>
+    <string name="pin_tries_left">தவறான பின். காத்திருப்புக்கு முன் %1$d முயற்சிகள் மீதம்</string>
+    <string name="forgot_pin">பின் மறந்துவிட்டதா?</string>
+    <string name="forgot_pin_prompt">புதிய பின் அமைக்க போனின் பூட்டால் திறக்கவும்</string>
+    <string name="no_phone_lock">இந்த போனில் திரைப் பூட்டு இல்லை, எனவே செயலி பின்னை மீட்க முடியாது. செயலித் தரவை அழித்து காப்புக் கோப்பை மீட்பதே ஒரே வழி.</string>
+    <string name="erase_app_data">செயலித் தரவை அழி</string>
+    <string name="erase_q">செயலியின் எல்லாத் தரவையும் அழிக்கவா?</string>
+    <string name="erase_hint">இந்த போனிலுள்ள ஒவ்வொரு பதிவும், கணக்கும், நண்பரும் நீக்கப்படும். காப்புக் கோப்பு மட்டுமே திரும்பக் கொண்டுவரும்.</string>
+    <string name="budget_vs_spent">பட்ஜெட் vs செலவு</string>
+    <string name="budget_vs_spent_hint">பட்டைகள் செலவைக் காட்டும்; கோட்டுக் கோடு பட்ஜெட். சிவப்பு பகுதி பட்ஜெட்டைத் தாண்டியது.</string>
 </resources>

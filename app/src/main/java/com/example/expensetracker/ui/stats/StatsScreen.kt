@@ -58,6 +58,8 @@ import androidx.compose.ui.platform.LocalResources
 import com.example.expensetracker.ui.common.WithLedger
 import com.example.expensetracker.ui.common.rememberCategoryColors
 import com.example.expensetracker.ui.components.BarSeries
+import com.example.expensetracker.ui.components.BudgetBarChart
+import com.example.expensetracker.ui.components.BudgetBarItem
 import com.example.expensetracker.ui.components.ChartColors
 import com.example.expensetracker.ui.components.ChartSlice
 import com.example.expensetracker.ui.components.ColorDot
@@ -345,7 +347,32 @@ private fun BudgetView(vm: AppViewModel, ledger: Ledger, entries: List<com.examp
     var editing by remember { mutableStateOf<Budget?>(null) }
     var adding by remember { mutableStateOf(false) }
 
+    var bySub by rememberSaveable { mutableStateOf(false) }
+    val bars = remember(ledger, entries, budgets, currency, rates, bySub) { Budgets.vsSpent(ledger, entries, budgets, currency, rates, bySub) }
+    val colorOf = rememberCategoryColors(ledger)
+
     LazyColumn(Modifier.fillMaxSize()) {
+        if (bars.isNotEmpty()) {
+            item(key = "budget-chart") {
+                ChartCard(
+                    stringResource(R.string.budget_vs_spent), stringResource(R.string.budget_vs_spent_hint),
+                    bars.map { b ->
+                        "${b.category.icon} ${b.category.name}" to Money.format(b.spentMinor, currency) + (b.budgetMinor?.let { " / " + Money.format(it, currency) } ?: "")
+                    },
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(!bySub, { bySub = false }, label = { Text(stringResource(R.string.category)) })
+                        FilterChip(bySub, { bySub = true }, label = { Text(stringResource(R.string.report_subcategory)) })
+                    }
+                    BudgetBarChart(
+                        bars.map { b -> BudgetBarItem(b.category.name, b.category.icon, b.spentMinor, b.budgetMinor, colorOf(ledger.rootCategory(b.category.id) ?: b.category)) },
+                        formatAxis = { Money.compact(it, currency, withSymbol = false) },
+                        formatValue = { Money.format(it, currency) },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+        }
         if (progress.isEmpty()) item { EmptyState(stringResource(R.string.no_budgets), stringResource(R.string.no_budgets_hint)) }
         items(progress.filter { it.budget.categoryId == null }, key = { it.budget.id }) { p -> BudgetRow(ledger, p) { editing = p.budget } }
         sections.forEach { section ->
@@ -399,7 +426,7 @@ private fun BudgetGroupHeader(section: BudgetGroupSection) {
 /** One budget (goal) with spent / left and a progress bar; red once it is exceeded. */
 @Composable
 internal fun BudgetRow(ledger: Ledger, p: BudgetProgress, onClick: () -> Unit) {
-    val name = p.budget.categoryId?.let { id -> ledger.category(id)?.let { "${it.icon} ${it.name}" } } ?: stringResource(R.string.all_spending)
+    val name = budgetCategoryName(ledger, p.budget.categoryId) ?: stringResource(R.string.all_spending)
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row {
             Text(name, fontSize = TextSize.item, modifier = Modifier.weight(1f))
@@ -436,7 +463,9 @@ internal fun BudgetDialog(
     var amount by remember { mutableStateOf(existing?.let { Money.toPlain(it.amountMinor, it.currency) }.orEmpty()) }
     var picking by remember { mutableStateOf(false) }
     val allSpending = stringResource(R.string.all_spending)
-    val choices = listOf<String?>(null) + ledger.categories.filter { it.kind == CategoryKind.EXPENSE && it.parentId == null }.map { it.id }
+    // Main categories, each followed by its subcategories, so a budget can be set at either level.
+    val choices = listOf<String?>(null) + ledger.categories.filter { it.kind == CategoryKind.EXPENSE && it.parentId == null }
+        .flatMap { main -> listOf(main.id) + ledger.categories.filter { it.parentId == main.id }.map { it.id } }
     val available = choices.filter { it == existing?.categoryId || it !in usedCategories }
     val minor = Money.parse(amount, currency)
 
@@ -446,7 +475,7 @@ internal fun BudgetDialog(
         text = {
             Column {
                 FieldRow(
-                    stringResource(R.string.budget_for), categoryId?.let { ledger.category(it)?.name } ?: stringResource(R.string.all_spending),
+                    stringResource(R.string.budget_for), budgetCategoryName(ledger, categoryId) ?: stringResource(R.string.all_spending),
                     if (existing == null) ({ picking = true }) else null,
                 )
                 OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.limit_per_month, currency)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),)
@@ -467,7 +496,7 @@ internal fun BudgetDialog(
         },
     )
     if (picking) {
-        ChoiceDialog(stringResource(R.string.budget_for), available, { id -> id?.let { ledger.category(it)?.name } ?: allSpending }, { categoryId = it }, { picking = false })
+        ChoiceDialog(stringResource(R.string.budget_for), available, { id -> budgetCategoryName(ledger, id)?.let { n -> if (ledger.category(id)?.parentId != null) "      $n" else n } ?: allSpending }, { categoryId = it }, { picking = false })
     }
 }
 
@@ -720,4 +749,11 @@ private fun WorthCard(w: WorthSummary, currency: String) {
             if (w.unrated > 0) Text(stringResource(R.string.worth_unrated, w.unrated), fontSize = TextSize.caption, color = Color.Gray)
         }
     }
+}
+
+/** "🍔 Food" for a main category, "🍔 Food / Milk" for a subcategory; null for none. */
+private fun budgetCategoryName(ledger: Ledger, id: String?): String? {
+    val c = ledger.category(id) ?: return null
+    val root = ledger.rootCategory(id)
+    return if (c.parentId != null && root != null) "${root.icon} ${root.name} / ${c.name}" else "${c.icon} ${c.name}"
 }

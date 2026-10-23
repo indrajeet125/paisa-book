@@ -30,6 +30,34 @@ object BiometricUnlock {
     fun isAvailable(context: Context): Boolean =
         BiometricManager.from(context).canAuthenticate(BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
 
+    /** True when the phone has a screen lock (PIN, pattern, password) or fingerprint that can prove the owner. */
+    fun canUsePhoneLock(context: Context): Boolean =
+        BiometricManager.from(context).canAuthenticate(WITH_DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+
+    /**
+     * "Forgot PIN?": asks for the phone's own screen lock (or fingerprint). Only the phone's owner
+     * knows it, so passing it may unlock the app and set a new app PIN.
+     */
+    fun promptPhoneLock(activity: FragmentActivity, title: String, onSuccess: () -> Unit, onProblem: (BiometricOutcome) -> Unit) {
+        val prompt = BiometricPrompt(
+            activity,
+            ContextCompat.getMainExecutor(activity),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    val outcome = BiometricOutcomes.fromErrorCode(errorCode)
+                    if (outcome != BiometricOutcome.CANCELLED) onProblem(outcome)
+                }
+            },
+        )
+        try {
+            prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(title).setAllowedAuthenticators(WITH_DEVICE_CREDENTIAL).build())
+        } catch (e: IllegalArgumentException) {
+            onProblem(BiometricOutcome.UNAVAILABLE)
+        }
+    }
+
     /**
      * Shows the prompt. [onSuccess] unlocks; [onProblem] receives a user-facing reason when the
      * prompt could not be used (lockout, no hardware, …). A plain cancel reports nothing: the PIN

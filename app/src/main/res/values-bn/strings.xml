@@ -682,4 +682,17 @@
     <string name="combine_categories_q">একই নামের বিভাগ একত্র করবেন?</string>
     <string name="combine_categories_hint">এন্ট্রি, বাজেট, উপবিভাগ, পুনরাবৃত্ত এন্ট্রি ও টেমপ্লেট ওই নামের প্রথম বিভাগে যাবে; কপিগুলো মুছে যাবে। টাকার পরিমাণ বদলাবে না।</string>
     <string name="msg_categories_combined">%1$dটি দ্বিগুণ বিভাগ একত্র করা হয়েছে</string>
+    <string name="keep_display_q">এই ভাষা ও চেহারা রাখবেন?</string>
+    <string name="going_back_in">%1$d সেকেন্ডে ফিরে যাবে</string>
+    <string name="keep">রাখুন</string>
+    <string name="pin_wait">অনেক বেশি ভুল চেষ্টা। %1$s পরে আবার চেষ্টা করুন</string>
+    <string name="pin_tries_left">ভুল পিন। অপেক্ষার আগে %1$dটি চেষ্টা বাকি</string>
+    <string name="forgot_pin">পিন ভুলে গেছেন?</string>
+    <string name="forgot_pin_prompt">নতুন পিন দিতে ফোনের লক দিয়ে খুলুন</string>
+    <string name="no_phone_lock">এই ফোনে স্ক্রিন লক নেই, তাই অ্যাপের পিন ফেরানো যাবে না। একমাত্র উপায় অ্যাপের ডেটা মুছে ব্যাকআপ ফাইল রিস্টোর করা।</string>
+    <string name="erase_app_data">অ্যাপের ডেটা মুছুন</string>
+    <string name="erase_q">অ্যাপের সব ডেটা মুছবেন?</string>
+    <string name="erase_hint">এই ফোনের প্রতিটি এন্ট্রি, অ্যাকাউন্ট ও বন্ধু মুছে যাবে। শুধু ব্যাকআপ ফাইল দিয়ে ফেরানো যাবে।</string>
+    <string name="budget_vs_spent">বাজেট বনাম খরচ</string>
+    <string name="budget_vs_spent_hint">বার খরচ দেখায়; ড্যাশ রেখা বাজেট। লাল অংশ বাজেটের বেশি।</string>
 </resources>

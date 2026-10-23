@@ -48,6 +48,9 @@ import com.example.expensetracker.ui.planning.ShoppingListScreen
 import com.example.expensetracker.ui.planning.ShoppingListsScreen
 import com.example.expensetracker.ui.settings.ActivityScreen
 import com.example.expensetracker.ui.settings.AppFeaturesScreen
+import com.example.expensetracker.ui.settings.KeepDisplayDialog
+import com.example.expensetracker.ui.settings.PinSetupDialog
+import com.example.expensetracker.ui.settings.findActivity
 import com.example.expensetracker.ui.settings.ReportsScreen
 import com.example.expensetracker.ui.settings.CategoriesScreen
 import com.example.expensetracker.ui.settings.RecurringScreen
@@ -135,6 +138,15 @@ fun MainNavigation() {
         },
     )
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))
+
+    // After a language / look change: keep it, or it goes back by itself after 15 s.
+    val displayUndo by vm.displayUndo.collectAsStateWithLifecycle()
+    displayUndo?.let { undo ->
+      KeepDisplayDialog(undo, onKeep = vm::keepDisplay, onUndo = { if (vm.undoDisplay()) context.findActivity()?.recreate() })
+    }
+    // "Forgot PIN?" passed the phone's own lock: choose a new app PIN now.
+    val askNewPin by vm.askNewPin.collectAsStateWithLifecycle()
+    if (askNewPin) PinSetupDialog(onSave = { vm.setPin(it); vm.newPinAsked() }, onDismiss = vm::newPinAsked)
   }
 }
 

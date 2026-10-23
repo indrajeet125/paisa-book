@@ -49,4 +49,38 @@ class BudgetsTest {
         assertEquals(0.8f, food.fraction, 0.001f)
         assertEquals("total", progress.first().budget.id) // total budget listed first
     }
+
+    @Test
+    fun budgetVsSpentByCategoryAndBySubcategory() {
+        val ledger = Ledger(
+            categories = listOf(
+                Category(id = "food", name = "Food", kind = CategoryKind.EXPENSE),
+                Category(id = "milk", name = "Milk", kind = CategoryKind.EXPENSE, parentId = "food"),
+                Category(id = "fruit", name = "Fruit", kind = CategoryKind.EXPENSE, parentId = "food"),
+                Category(id = "rent", name = "Rent", kind = CategoryKind.EXPENSE),
+            ),
+            people = listOf(Person(id = "me", name = "You", isSelf = true)),
+            transactions = listOf(
+                Transaction(type = TransactionType.EXPENSE, amountMinor = 3_000, currency = "INR", date = 1, accountId = "a", categoryId = "milk"),
+                Transaction(type = TransactionType.EXPENSE, amountMinor = 500, currency = "INR", date = 1, accountId = "a", categoryId = "food"),
+            ),
+        )
+        val entries = Reports.entries(ledger)
+        val budgets = listOf(
+            Budget(id = "b1", categoryId = "food", amountMinor = 2_000, currency = "INR"),
+            Budget(id = "b2", categoryId = "milk", amountMinor = 2_500, currency = "INR"),
+            Budget(id = "b3", categoryId = "rent", amountMinor = 9_000, currency = "INR"),
+        )
+        // By category: food (all of it) and rent (budget, nothing spent yet).
+        val mains = Budgets.vsSpent(ledger, entries, budgets, "INR", emptyList(), bySubcategory = false)
+        assertEquals(listOf("food" to 3_500L, "rent" to 0L), mains.map { it.category.id to it.spentMinor })
+        assertEquals(1_500L, mains[0].overMinor)
+        assertEquals(9_000L, mains[1].budgetMinor)
+        // By subcategory: milk with its own budget, and what was filed on Food itself without a line.
+        val subs = Budgets.vsSpent(ledger, entries, budgets, "INR", emptyList(), bySubcategory = true)
+        assertEquals(listOf("milk" to 2_500L, "food" to null), subs.map { it.category.id to it.budgetMinor })
+        assertEquals(500L, subs[0].overMinor)
+        // A subcategory budget counts only that subcategory.
+        assertEquals(3_000L, Budgets.progress(ledger, entries, budgets, emptyList()).single { it.budget.id == "b2" }.spentMinor)
+    }
 }

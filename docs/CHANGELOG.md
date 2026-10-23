@@ -41,6 +41,23 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - **Stats periods**: Weekly, Monthly, Quarterly, 6 months, Yearly or a custom range
   (Period ▾). Quarters and half years follow the calendar.
 
+- **PIN safety**:
+  - 5 free tries, then waits of 30 s, 1 min, 5 min, 15 min and 1 h. The count survives restarts,
+    and setting the phone clock back does not skip a wait.
+  - **Forgot PIN?** unlocks with the phone's own screen lock or fingerprint, then asks for a new
+    PIN.
+  - On a phone without a screen lock, the only way in is erasing the app data. The data is never
+    opened without the PIN.
+- **Language and look safety**:
+  - 🌐 at the top of More, and the language row always reads "Language" in English too.
+  - After changing language, theme, colour or text size, a "Keep?" box goes back automatically
+    after 15 s.
+  - "Reset display (English)" restores English and the default look.
+- **Budget vs spent chart** on the Budget page:
+  - A vertical bar per category or subcategory, with a dashed budget line; the part over budget
+    is red.
+  - Budgets can now be set on subcategories.
+
 ### Fixed
 - **Duplicate categories after a merge import.** The same category made on two phones (for
   example "Rent") was added twice. Categories now match by type and name (ignoring capitals and

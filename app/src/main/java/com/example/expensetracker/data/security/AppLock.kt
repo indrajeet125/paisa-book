@@ -26,14 +26,28 @@ class AppLock(private val settings: AppSettings, private val clock: () -> Long =
         if (settings.pinEnabled.value && clock() - since > GRACE_MS) _locked.value = true
     }
 
-    /** Called after the system fingerprint/face prompt succeeded. */
+    /** Called after the system fingerprint/face prompt or the phone's screen lock succeeded. */
     fun unlockTrusted() {
+        settings.setPinLockout(LockoutState())
         _locked.value = false
     }
 
+    /** Time to wait before the PIN may be tried again (0 = it may be tried now). */
+    fun waitRemaining(): Long = PinLockout.remaining(settings.pinLockout.value, clock())
+
+    /**
+     * Checks [pin] unless a wait is running (then it is refused without checking). A wrong PIN
+     * counts towards the wait; the right one clears the count.
+     */
     suspend fun unlock(pin: String): Boolean {
+        if (waitRemaining() > 0) return false
         val ok = withContext(Dispatchers.Default) { settings.verifyPin(pin) }
-        if (ok) _locked.value = false
+        if (ok) {
+            settings.setPinLockout(LockoutState())
+            _locked.value = false
+        } else {
+            settings.setPinLockout(PinLockout.afterFailure(settings.pinLockout.value, clock()))
+        }
         return ok
     }
 

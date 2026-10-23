@@ -88,4 +88,22 @@ class AppLockTest {
         assertEquals(BiometricOutcome.UNAVAILABLE, BiometricOutcomes.fromErrorCode(12))
         assertEquals(BiometricOutcome.FAILED, BiometricOutcomes.fromErrorCode(999))
     }
+
+    @Test
+    fun wrongPinsStartAWaitThatEvenTheRightPinCannotSkip() = runTest {
+        settings.setPin("1234")
+        val lock = AppLock(settings) { now }
+        repeat(PinLockout.FREE_TRIES) { assertFalse(lock.unlock("0000")) }
+        assertEquals(30_000L, lock.waitRemaining())
+        assertFalse(lock.unlock("1234")) // refused while waiting
+        assertTrue(lock.locked.value)
+
+        // The count survives an app restart (new AppSettings / AppLock).
+        val restarted = AppLock(AppSettings(context) { now }) { now }
+        assertEquals(30_000L, restarted.waitRemaining())
+
+        now += 30_000
+        assertTrue(restarted.unlock("1234"))
+        assertEquals(0, restarted.let { AppSettings(context) { now }.pinLockout.value.failures })
+    }
 }

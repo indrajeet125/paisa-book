@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import com.example.expensetracker.data.export.ReportFormat
 import com.example.expensetracker.ui.common.Dates
+import com.example.expensetracker.ui.settings.DisplaySettings
+import com.example.expensetracker.ui.settings.DisplayUndo
 import com.example.expensetracker.i18n.DefaultNames
 import com.example.expensetracker.i18n.UiText
 import com.example.expensetracker.i18n.text
@@ -310,6 +312,49 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     fun setThemeMode(mode: ThemeMode) = c.settings.setThemeMode(mode)
     fun setColorTheme(theme: ColorTheme) = c.settings.setColorTheme(theme)
     fun setTextScale(scale: TextScale) = c.settings.setTextScale(scale)
+
+    // --- Language and look with a 15-second "Keep?" (survives the restart a language change needs) ---
+    private val _displayUndo = MutableStateFlow<DisplayUndo?>(null)
+    val displayUndo: StateFlow<DisplayUndo?> = _displayUndo.asStateFlow()
+
+    fun currentDisplay() = DisplaySettings(language.value, themeMode.value, colorTheme.value, textScale.value)
+
+    private fun applyDisplay(d: DisplaySettings) {
+        c.settings.setLanguage(d.language)
+        c.settings.setThemeMode(d.themeMode)
+        c.settings.setColorTheme(d.colorTheme)
+        c.settings.setTextScale(d.textScale)
+    }
+
+    /**
+     * Applies [next] and starts the countdown to undo it. Several changes in a row go back to the
+     * look from before the first one. Returns true when the language changed (the caller recreates
+     * the screen).
+     */
+    fun changeDisplay(next: DisplaySettings): Boolean {
+        val current = currentDisplay()
+        if (next == current) return false
+        val original = _displayUndo.value?.previous ?: current
+        applyDisplay(next)
+        _displayUndo.value = DisplayUndo(original, System.currentTimeMillis() + DisplayUndo.SECONDS * 1_000L)
+        return next.language != current.language
+    }
+
+    fun keepDisplay() {
+        _displayUndo.value = null
+    }
+
+    /** Goes back to the look before the change; returns true when the language changed back. */
+    fun undoDisplay(): Boolean {
+        val undo = _displayUndo.value ?: return false
+        _displayUndo.value = null
+        val languageChanged = undo.previous.language != language.value
+        applyDisplay(undo.previous)
+        return languageChanged
+    }
+
+    /** English and the default look; data is never touched. */
+    fun resetDisplay(): Boolean = changeDisplay(DisplaySettings.DEFAULTS)
     fun setRate(from: String, to: String, rate: String) = act { c.settings.setRate(from, to, rate) }
     fun removeRate(from: String, to: String) = c.settings.removeRate(from, to)
     fun setPin(pin: String) = act({ message(text(R.string.msg_pin_on)) }) { c.settings.setPin(pin) }
@@ -322,6 +367,24 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     fun setBiometricEnabled(enabled: Boolean) = c.settings.setBiometricEnabled(enabled)
     fun unlockWithBiometric() = c.lock.unlockTrusted()
+
+    /** Wrong PIN tries in a row and any wait they caused. */
+    val pinLockout = c.settings.pinLockout
+    fun pinWaitRemaining(): Long = c.lock.waitRemaining()
+
+    private val _askNewPin = MutableStateFlow(false)
+    /** True after "Forgot PIN?": the app is open and a new PIN should be chosen. */
+    val askNewPin: StateFlow<Boolean> = _askNewPin.asStateFlow()
+
+    /** "Forgot PIN?" passed the phone's own screen lock: open the app and ask for a new PIN. */
+    fun unlockWithPhoneLock() {
+        c.lock.unlockTrusted()
+        _askNewPin.value = true
+    }
+
+    fun newPinAsked() {
+        _askNewPin.value = false
+    }
 
     fun onAppBackground() = c.lock.onBackground()
     fun onAppForeground() = c.lock.onForeground()

@@ -109,6 +109,11 @@ Install the new APK **over** the previous version. Do not uninstall it first. Th
 - [ ] Pay the rest. The loan shows **Repaid ✓**.
 
 ### Look and size
+- [ ] 🌐 at the top of More opens the language list. Pick বাংলা and do nothing: after 15 s it goes
+  back. Pick it again and press **Keep**: it stays.
+- [ ] **Reset display (English)** returns English and the default look; all data is unchanged.
+- [ ] Budget page → Budget vs spent: bars per category and per subcategory, the dashed budget
+  line, and a red top when over budget. Set a budget on a subcategory.
 - [ ] Rotate to landscape. The tabs move to a side rail and nothing is cut off.
 - [ ] Set text size **Extra large** and the phone font to its largest. Entry form, Stats, More
   and the goal and loan rows still read correctly.
@@ -116,5 +121,8 @@ Install the new APK **over** the previous version. Do not uninstall it first. Th
 - [ ] Each language. More → ✨ App features shows the list in that language.
 
 ### Security
+- [ ] Enter a wrong PIN 5 times. A 30 s wait starts with a countdown, and the right PIN is refused
+  until it ends. Close and reopen the app: the wait is still there.
+- [ ] **Forgot PIN?** asks for the phone lock. After it passes, set a new PIN, and it works.
 - [ ] PIN and fingerprint lock still work after the update.
 - [ ] Phone settings → Apps → Permissions shows no internet access.

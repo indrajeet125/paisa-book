@@ -682,4 +682,17 @@
     <string name="combine_categories_q">ఒకే పేరున్న వర్గాలను కలపాలా?</string>
     <string name="combine_categories_hint">ఎంట్రీలు, బడ్జెట్‌లు, ఉపవర్గాలు, పునరావృత ఎంట్రీలు, టెంప్లేట్‌లు ఆ పేరున్న మొదటి వర్గానికి వెళ్తాయి; నకళ్లు తొలగుతాయి. మొత్తాలు మారవు.</string>
     <string name="msg_categories_combined">%1$d నకిలీ వర్గాలను కలిపారు</string>
+    <string name="keep_display_q">ఈ భాష, రూపం ఉంచాలా?</string>
+    <string name="going_back_in">%1$d సెకన్లలో వెనక్కి</string>
+    <string name="keep">ఉంచు</string>
+    <string name="pin_wait">చాలా తప్పు ప్రయత్నాలు. %1$s తర్వాత మళ్లీ ప్రయత్నించండి</string>
+    <string name="pin_tries_left">తప్పు పిన్. వేచి ఉండే ముందు %1$d ప్రయత్నాలు మిగిలాయి</string>
+    <string name="forgot_pin">పిన్ మర్చిపోయారా?</string>
+    <string name="forgot_pin_prompt">కొత్త పిన్ కోసం ఫోన్ లాక్‌తో తెరవండి</string>
+    <string name="no_phone_lock">ఈ ఫోన్‌కు స్క్రీన్ లాక్ లేదు, కాబట్టి యాప్ పిన్ తిరిగి పొందలేరు. యాప్ డేటాను తొలగించి బ్యాకప్ ఫైల్‌ను రీస్టోర్ చేయడమే ఏకైక మార్గం.</string>
+    <string name="erase_app_data">యాప్ డేటా తొలగించు</string>
+    <string name="erase_q">యాప్ డేటా మొత్తం తొలగించాలా?</string>
+    <string name="erase_hint">ఈ ఫోన్‌లోని ప్రతి ఎంట్రీ, ఖాతా, స్నేహితుడు తొలగుతారు. బ్యాకప్ ఫైల్ మాత్రమే వాటిని తిరిగి తెస్తుంది.</string>
+    <string name="budget_vs_spent">బడ్జెట్ vs ఖర్చు</string>
+    <string name="budget_vs_spent_hint">బార్‌లు ఖర్చును చూపిస్తాయి; డాష్ గీత బడ్జెట్. ఎరుపు భాగం బడ్జెట్ దాటినది.</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.example.expensetracker.data.prefs
 
+import com.example.expensetracker.data.security.LockoutState
 import android.content.Context
 import com.example.expensetracker.data.security.Crypto
 import com.example.expensetracker.domain.money.CurrencyConverter
@@ -70,11 +71,13 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         val hash = Crypto.deriveKey(pin.toCharArray(), salt)
         prefs.edit().putString(KEY_PIN_SALT, Crypto.hex(salt)).putString(KEY_PIN_HASH, Crypto.hex(hash)).apply()
         _pinEnabled.value = true
+        setPinLockout(LockoutState())
     }
 
     fun clearPin() {
         prefs.edit().remove(KEY_PIN_SALT).remove(KEY_PIN_HASH).putBoolean(KEY_BIOMETRIC, false).apply()
         _pinEnabled.value = false
+        setPinLockout(LockoutState())
         _biometricEnabled.value = false
     }
 
@@ -85,6 +88,18 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
     fun setBiometricEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_BIOMETRIC, enabled && _pinEnabled.value).apply()
         _biometricEnabled.value = enabled && _pinEnabled.value
+    }
+
+    private val _pinLockout = MutableStateFlow(
+        LockoutState(prefs.getInt(KEY_PIN_FAILS, 0), prefs.getLong(KEY_PIN_LAST_FAIL, 0), prefs.getLong(KEY_PIN_LOCKED_UNTIL, 0))
+    )
+    /** Wrong PIN tries in a row and any wait they caused; survives restarts. */
+    val pinLockout: StateFlow<LockoutState> = _pinLockout.asStateFlow()
+
+    fun setPinLockout(state: LockoutState) {
+        prefs.edit().putInt(KEY_PIN_FAILS, state.failures).putLong(KEY_PIN_LAST_FAIL, state.lastFailureAt)
+            .putLong(KEY_PIN_LOCKED_UNTIL, state.lockedUntil).apply()
+        _pinLockout.value = state
     }
 
     /** Slow on purpose (key derivation); call off the main thread. */
@@ -171,6 +186,9 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         const val KEY_REMINDERS = "reminders_enabled"
         const val KEY_LAST_REMINDER = "last_reminder_at"
         const val KEY_BIOMETRIC = "biometric_unlock"
+        const val KEY_PIN_FAILS = "pin_fails"
+        const val KEY_PIN_LAST_FAIL = "pin_last_fail"
+        const val KEY_PIN_LOCKED_UNTIL = "pin_locked_until"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_COLOR_THEME = "color_theme"
         const val KEY_TEXT_SCALE = "text_scale"
