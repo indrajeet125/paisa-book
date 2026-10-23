@@ -48,6 +48,7 @@ import com.example.expensetracker.ui.planning.ShoppingListScreen
 import com.example.expensetracker.ui.planning.ShoppingListsScreen
 import com.example.expensetracker.ui.settings.ActivityScreen
 import com.example.expensetracker.ui.settings.AppFeaturesScreen
+import com.example.expensetracker.ui.settings.HelpScreen
 import com.example.expensetracker.ui.settings.KeepDisplayDialog
 import com.example.expensetracker.ui.settings.PinSetupDialog
 import com.example.expensetracker.ui.settings.findActivity
@@ -135,6 +136,7 @@ fun MainNavigation() {
           entry<ShoppingListDetail> { Readable { ShoppingListScreen(vm, it.id, back) } }
           entry<ExportReports> { Readable { ReportsScreen(vm, back) } }
           entry<AppFeatures> { Readable { AppFeaturesScreen(back) } }
+          entry<HelpFaq> { Readable { HelpScreen(back) } }
         },
     )
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))

@@ -702,4 +702,25 @@
     <string name="erase_hint">Every entry, account and friend on this phone is deleted. Only a backup file can bring them back.</string>
     <string name="budget_vs_spent">Budget vs spent</string>
     <string name="budget_vs_spent_hint">Bars show spending; the dashed line is the budget. Red is the part over budget.</string>
+    <string name="help_faq">Help &amp; FAQ</string>
+    <string name="faq_q_data">Where is my data kept? Is it safe?</string>
+    <string name="faq_a_data">Only on this phone. The app has no internet permission, no account and no cloud, so nothing is sent anywhere. Add a PIN in Security for extra protection.</string>
+    <string name="faq_q_move">How do I move my data to a new phone?</string>
+    <string name="faq_a_move">Backup → Export backup, copy the file to the new phone, then Backup → Import backup there. Choose Merge to keep what is already on the new phone.</string>
+    <string name="faq_q_pin">I forgot my PIN. What now?</string>
+    <string name="faq_a_pin">On the lock screen tap Forgot PIN?, confirm with your phone\'s own screen lock or fingerprint, then set a new PIN. After 5 wrong tries the app makes you wait a little before the next try.</string>
+    <string name="faq_q_duplicate">Why does a category appear twice?</string>
+    <string name="faq_a_duplicate">Usually after importing a backup from another phone. Open Categories and tap Combine: entries and budgets move to one category and the copy is removed.</string>
+    <string name="faq_q_split">How do I split a bill or record a loan?</string>
+    <string name="faq_a_split">Open the Split tab, choose a friend or group and tap Add expense. For a loan, open the friend and tap Lend or Borrow; you can add interest and a repay-by date.</string>
+    <string name="faq_q_missing">Why are some amounts missing from totals?</string>
+    <string name="faq_a_missing">They are in another currency without an exchange rate. Add a rate in Exchange rates and they are counted.</string>
+    <string name="faq_q_undo">I deleted an entry by mistake. Can I get it back?</string>
+    <string name="faq_a_undo">Tap Undo on the message that appears right after deleting. Before every restore the app also keeps a safety copy you can go back to in Backup.</string>
+    <string name="faq_q_offline">Does the app need internet?</string>
+    <string name="faq_a_offline">No. Everything, including receipt reading and reports, works fully offline.</string>
+    <string name="faq_q_language">I changed the language and can\'t read it. How do I go back?</string>
+    <string name="faq_a_language">Do nothing for 15 seconds and it changes back by itself. Or tap 🌐 at the top of More and choose your language, or tap Reset display (English).</string>
+    <string name="faq_q_export">How do I get a PDF or Excel report?</string>
+    <string name="faq_a_export">Open Reports, pick a period, then Save to keep the file or Share to send it to an app you choose.</string>
 </resources>

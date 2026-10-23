@@ -61,3 +61,6 @@ enum class LoanKind { LEND, BORROW }
 
 /** What the app can do (More → ✨). */
 @Serializable data object AppFeatures : NavKey
+
+/** Help: frequently asked questions. */
+@Serializable data object HelpFaq : NavKey

@@ -28,15 +28,20 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.R
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import com.example.expensetracker.HelpFaq
 import com.example.expensetracker.theme.ThemeMode
 import com.example.expensetracker.theme.TextScale
 import com.example.expensetracker.theme.ColorTheme
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.AnimatedVisibility
 import com.example.expensetracker.AppFeatures
 import com.example.expensetracker.ExportReports
 import com.example.expensetracker.ManageCategories
@@ -133,14 +138,32 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         if (vm.resetDisplay()) context.findActivity()?.recreate()
     }
 
-    // One section open at a time keeps the screen short; the open one survives rotation.
-    var openSection by rememberSaveable { mutableStateOf<String?>(null) }
+    // The first screen is a grid of tiles; a settings tile opens just that section (back returns
+    // to the grid). The open page survives rotation.
+    var page by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = page != null) { page = null }
+    val pageTitle = when (page) {
+        "general" -> stringResource(R.string.general)
+        "appearance" -> stringResource(R.string.appearance)
+        "security" -> stringResource(R.string.security_reminders)
+        "rates" -> stringResource(R.string.manual_rates)
+        "backup" -> stringResource(R.string.backup_section)
+        "privacy" -> stringResource(R.string.privacy)
+        else -> ""
+    }
+    /** A settings section, shown only on its own page. */
     @Composable
-    fun Section(id: String, title: String, summary: String, content: @Composable ColumnScope.() -> Unit) =
-        CollapsibleSection(title, summary, openSection == id, { openSection = if (openSection == id) null else id }, content)
+    fun Section(id: String, @Suppress("UNUSED_PARAMETER") title: String, @Suppress("UNUSED_PARAMETER") summary: String, content: @Composable ColumnScope.() -> Unit) {
+        if (page == id) Column(content = content)
+    }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (page != null) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { page = null }) { Text("←", fontSize = TextSize.heading) }
+                Text(pageTitle, fontSize = TextSize.title, fontWeight = FontWeight.Medium)
+            }
+        } else Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tab_more), fontSize = TextSize.heading, modifier = Modifier.weight(1f))
             TextButton(onClick = { pickLanguage = true }, modifier = Modifier.semantics { contentDescription = languageLabel }) {
                 Text("🌐", fontSize = TextSize.title)
@@ -152,10 +175,23 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             }
         }
 
-        Section("planning", stringResource(R.string.planning_tools), stringResource(R.string.planning_summary)) {
-            FieldRow("🎯 " + stringResource(R.string.savings_goals), "", { open(SavingsGoals) })
-            FieldRow("🛒 " + stringResource(R.string.shopping_lists), "", { open(ShoppingLists) })
-            FieldRow("📄 " + stringResource(R.string.reports_export), "", { open(ExportReports) })
+        if (page == null) {
+            TileGrid(
+                listOf(
+                    Tile("⚙️", stringResource(R.string.general)) { page = "general" },
+                    Tile("🎨", stringResource(R.string.appearance)) { page = "appearance" },
+                    Tile("🔒", stringResource(R.string.security_reminders)) { page = "security" },
+                    Tile("🏷️", stringResource(R.string.categories)) { open(ManageCategories) },
+                    Tile("🔁", stringResource(R.string.recurring_and_templates)) { open(RecurringAndTemplates) },
+                    Tile("💱", stringResource(R.string.manual_rates)) { page = "rates" },
+                    Tile("🎯", stringResource(R.string.savings_goals)) { open(SavingsGoals) },
+                    Tile("🛒", stringResource(R.string.shopping_lists)) { open(ShoppingLists) },
+                    Tile("📄", stringResource(R.string.reports_export)) { open(ExportReports) },
+                    Tile("💾", stringResource(R.string.backup_section)) { page = "backup" },
+                    Tile("🛡️", stringResource(R.string.privacy)) { page = "privacy" },
+                    Tile("❓", stringResource(R.string.help_faq)) { open(HelpFaq) },
+                ),
+            )
         }
 
         Section("general", stringResource(R.string.general), "${languageName(language)} · $currency") {
@@ -253,8 +289,10 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         }
 
         val version = remember { appVersion(context) }
-        Section("about", stringResource(R.string.about), stringResource(R.string.version_x, version)) {
-            FieldRow("✨ " + stringResource(R.string.app_features), "", { open(AppFeatures) })
+        if (page == null) {
+            TextButton(onClick = { open(AppFeatures) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(stringResource(R.string.version_x, version) + " · ✨ " + stringResource(R.string.app_features), color = Color.Gray, fontSize = TextSize.caption)
+            }
         }
         Spacer(Modifier.height(32.dp))
     }
@@ -312,29 +350,6 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     ImportDialogs(vm, importState)
 }
 
-/** A card whose header shows [title] and a one-line [summary]; tapping it shows or hides [content]. */
-@Composable
-private fun CollapsibleSection(title: String, summary: String, expanded: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val state = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onToggle).semantics { stateDescription = state }.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                if (!expanded) Text(summary, fontSize = TextSize.caption, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Text(if (expanded) "▾" else "▸", fontSize = TextSize.title, color = Color.Gray)
-        }
-        AnimatedVisibility(expanded) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
-                HorizontalDivider(Modifier.padding(bottom = 4.dp))
-                content()
-            }
-        }
-    }
-}
 
 @Composable
 private fun RateDialog(mainCurrency: String, onSave: (String, String, String) -> Unit, onDismiss: () -> Unit) {
@@ -539,5 +554,36 @@ private fun countLabel(key: String): String = when (key) {
 private fun ResetDisplayButton(onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text("↺ " + stringResource(R.string.reset_display_en))
+    }
+}
+
+/** One tile of the More grid: an icon over a short label. */
+private class Tile(val icon: String, val label: String, val onClick: () -> Unit)
+
+/** Three tiles per row on phones, four from 600 dp (tablets, landscape). */
+@Composable
+private fun TileGrid(tiles: List<Tile>) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 600.dp) 4 else 3
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            tiles.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { t ->
+                        Column(
+                            Modifier.weight(1f).heightIn(min = 96.dp).clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                                .clickable(role = Role.Button, onClick = t.onClick).padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(t.icon, fontSize = 28.sp)
+                            Text(t.label, fontSize = TextSize.caption, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                    // Keep the last row aligned with the others.
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
     }
 }
