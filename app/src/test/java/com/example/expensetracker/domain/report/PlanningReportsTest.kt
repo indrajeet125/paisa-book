@@ -106,4 +106,19 @@ class PlanningReportsTest {
         assertEquals(5_000, WorthSummary(0, 1, 0, 0).scoreBp) // exactly half
         assertEquals(6_667, WorthSummary(2, 0, 1, 0).scoreBp) // 66.666… % rounds up
     }
+
+    @Test
+    fun shoppingDeadlineStatusAndReminders() {
+        val list = ShoppingList(id = "l", name = "Diwali", currency = "INR", deadline = 100_000_000)
+        val left = Shopping.summary(list, listOf(ShoppingItem(listId = "l", name = "Diya")))
+        val bought = Shopping.summary(list, listOf(ShoppingItem(listId = "l", name = "Diya", done = true)))
+        assertEquals(DeadlineStatus.ON_TIME, ShoppingDeadlines.status(left, 0))
+        assertEquals(DeadlineStatus.DUE_SOON, ShoppingDeadlines.status(left, 100_000_000 - 60_000))
+        assertEquals(DeadlineStatus.MISSED, ShoppingDeadlines.status(left, 100_000_001))
+        assertEquals(DeadlineStatus.DONE, ShoppingDeadlines.status(bought, 100_000_001))
+        assertEquals(DeadlineStatus.NONE, ShoppingDeadlines.status(Shopping.summary(list.copy(deadline = null), emptyList()), 0))
+        assertEquals(listOf(100_000_000L - 300_000, 100_000_000L), ShoppingDeadlines.reminderTimes(100_000_000))
+        assertTrue(ShoppingDeadlines.needsReminder(left))
+        assertFalse(ShoppingDeadlines.needsReminder(bought)) // everything bought: no reminder
+    }
 }

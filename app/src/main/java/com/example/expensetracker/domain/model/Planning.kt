@@ -32,6 +32,8 @@ data class ShoppingList(
     val name: String,
     val budgetMinor: Long? = null,
     val currency: String,
+    /** Buy everything by this time; null = no deadline. Added in schema v6. */
+    val deadline: Long? = null,
     val archived: Boolean = false,
     val createdAt: Long = 0,
     val updatedAt: Long = 0,

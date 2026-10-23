@@ -722,4 +722,13 @@
     <string name="welcome_pin">पिन से सुरक्षित करें</string>
     <string name="welcome_start">शुरू करें</string>
     <string name="welcome_skip">छोड़ें</string>
+    <string name="buy_by">कब तक खरीदना है</string>
+    <string name="buy_by_x">%1$s तक खरीदें</string>
+    <string name="deadline_soon">जल्द: %1$s</string>
+    <string name="deadline_missed">समय निकल गया: %1$s</string>
+    <string name="deadline_done">सब खरीद लिया ✓</string>
+    <string name="shopping_channel">खरीदारी रिमाइंडर</string>
+    <string name="shopping_due_soon">%1$s: %2$s तक खरीदें</string>
+    <string name="shopping_missed">%1$s: समय निकल गया</string>
+    <string name="shopping_items_left">%1$d चीज़ें अभी खरीदनी हैं</string>
 </resources>

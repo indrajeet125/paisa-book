@@ -18,8 +18,8 @@ internal fun SavingsGoalEntity.toDomain() = SavingsGoal(id, name, targetMinor, c
 internal fun SavingsGoal.toEntity() = SavingsGoalEntity(id, name, targetMinor, currency, deadline, icon, archived, createdAt, updatedAt)
 internal fun GoalContributionEntity.toDomain() = GoalContribution(id, goalId, amountMinor, date, note, accountId, createdAt)
 internal fun GoalContribution.toEntity() = GoalContributionEntity(id, goalId, amountMinor, date, note, accountId, createdAt)
-internal fun ShoppingListEntity.toDomain() = ShoppingList(id, name, budgetMinor, currency, archived, createdAt, updatedAt)
-internal fun ShoppingList.toEntity() = ShoppingListEntity(id, name, budgetMinor, currency, archived, createdAt, updatedAt)
+internal fun ShoppingListEntity.toDomain() = ShoppingList(id, name, budgetMinor, currency, deadline, archived, createdAt, updatedAt)
+internal fun ShoppingList.toEntity() = ShoppingListEntity(id, name, budgetMinor, currency, archived, createdAt, updatedAt, deadline)
 internal fun ShoppingItemEntity.toDomain() = ShoppingItem(id, listId, name, quantity, priceMinor, done, position)
 internal fun ShoppingItem.toEntity() = ShoppingItemEntity(id, listId, name, quantity, priceMinor, done, position)
 

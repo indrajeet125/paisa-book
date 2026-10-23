@@ -129,6 +129,11 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     val importState: StateFlow<ImportState> = _import.asStateFlow()
 
     init {
+        // Keep shopping-deadline alarms in step with the lists (deadline set, changed, items bought).
+        viewModelScope.launch {
+            combine(c.shopping.observeLists(), c.shopping.observeItems()) { lists, items -> lists to items }
+                .collect { (lists, items) -> c.shoppingReminders.reschedule(lists, items) }
+        }
         // Someone updating from an older version already has accounts: never show them the welcome page.
         viewModelScope.launch { if (!c.settings.onboarded.value && c.ledger.first().accounts.isNotEmpty()) c.settings.setOnboarded() }
         // Catch up on recurring entries whenever the app starts (the daily job also does this).

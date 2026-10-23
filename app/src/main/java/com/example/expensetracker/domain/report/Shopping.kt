@@ -92,3 +92,31 @@ object WorthScores {
         return WorthSummary(worthIt, okay, regret, unrated)
     }
 }
+
+/** Where a shopping list stands against its deadline. */
+enum class DeadlineStatus { NONE, DONE, ON_TIME, DUE_SOON, MISSED }
+
+object ShoppingDeadlines {
+    /** The "due soon" reminder fires this long before the deadline. */
+    const val REMIND_BEFORE_MS = 5 * 60_000L
+
+    /** Shown as "due soon" this long before the deadline. */
+    private const val SOON_MS = 24 * 60 * 60_000L
+
+    fun status(summary: ShoppingSummary, now: Long): DeadlineStatus {
+        val deadline = summary.list.deadline ?: return DeadlineStatus.NONE
+        return when {
+            summary.allDone -> DeadlineStatus.DONE
+            now > deadline -> DeadlineStatus.MISSED
+            deadline - now <= SOON_MS -> DeadlineStatus.DUE_SOON
+            else -> DeadlineStatus.ON_TIME
+        }
+    }
+
+    /** Reminder moments for a deadline: 5 minutes before it, and at it (missed). */
+    fun reminderTimes(deadline: Long): List<Long> = listOf(deadline - REMIND_BEFORE_MS, deadline)
+
+    /** True when a reminder for [summary] should still be shown: a deadline, items left to buy, not archived. */
+    fun needsReminder(summary: ShoppingSummary): Boolean =
+        summary.list.deadline != null && !summary.list.archived && summary.doneCount < summary.itemCount
+}

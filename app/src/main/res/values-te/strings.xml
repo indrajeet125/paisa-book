@@ -722,4 +722,13 @@
     <string name="welcome_pin">పిన్‌తో రక్షించండి</string>
     <string name="welcome_start">ప్రారంభించు</string>
     <string name="welcome_skip">దాటవేయి</string>
+    <string name="buy_by">ఎప్పటిలోగా కొనాలి</string>
+    <string name="buy_by_x">%1$s లోగా కొనండి</string>
+    <string name="deadline_soon">త్వరలో: %1$s</string>
+    <string name="deadline_missed">గడువు దాటింది: %1$s</string>
+    <string name="deadline_done">అన్నీ కొన్నారు ✓</string>
+    <string name="shopping_channel">షాపింగ్ రిమైండర్‌లు</string>
+    <string name="shopping_due_soon">%1$s: %2$s లోగా కొనండి</string>
+    <string name="shopping_missed">%1$s: గడువు దాటింది</string>
+    <string name="shopping_items_left">ఇంకా %1$d వస్తువులు కొనాలి</string>
 </resources>

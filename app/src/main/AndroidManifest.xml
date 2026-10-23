@@ -10,6 +10,9 @@
 
     <!-- Only for the optional local reminder. The app has no INTERNET permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Shopping-list deadline reminders: an on-time alarm, and setting it again after a restart. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".ExpenseTrackerApp"
@@ -29,6 +32,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Shopping deadline reminders (local alarms) and re-setting them after a restart. -->
+        <receiver
+            android:name=".work.ShoppingReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".work.ShoppingBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Hands a report the user chose to share to the app they pick (read-only, one file).
              Not exported: other apps get access only through the share they started. -->

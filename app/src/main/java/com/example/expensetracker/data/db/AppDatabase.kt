@@ -50,7 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun backupDao(): BackupDao
 
     companion object {
-        const val VERSION = 5
+        const val VERSION = 6
 
         /** Same file the pre-Room (v1) app used, so its data is migrated in place. */
         const val NAME = "expense_tracker.db"
@@ -59,7 +59,7 @@ abstract class AppDatabase : RoomDatabase() {
             val appContext = context.applicationContext
             LegacyDatabaseBackup.preserveV1Copy(appContext.getDatabasePath(name))
             return Room.databaseBuilder(appContext, AppDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .addCallback(SeedOnCreate)
                 .build()
         }

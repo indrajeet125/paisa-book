@@ -722,4 +722,13 @@
     <string name="welcome_pin">பின் மூலம் பாதுகாக்கவும்</string>
     <string name="welcome_start">தொடங்கு</string>
     <string name="welcome_skip">தவிர்</string>
+    <string name="buy_by">எப்போதுக்குள் வாங்க வேண்டும்</string>
+    <string name="buy_by_x">%1$s-க்குள் வாங்கவும்</string>
+    <string name="deadline_soon">விரைவில்: %1$s</string>
+    <string name="deadline_missed">கெடு கடந்தது: %1$s</string>
+    <string name="deadline_done">எல்லாம் வாங்கியாச்சு ✓</string>
+    <string name="shopping_channel">ஷாப்பிங் நினைவூட்டல்கள்</string>
+    <string name="shopping_due_soon">%1$s: %2$s-க்குள் வாங்கவும்</string>
+    <string name="shopping_missed">%1$s: கெடு கடந்தது</string>
+    <string name="shopping_items_left">இன்னும் %1$d பொருட்கள் வாங்க வேண்டும்</string>
 </resources>

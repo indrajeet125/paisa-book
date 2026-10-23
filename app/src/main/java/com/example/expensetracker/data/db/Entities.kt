@@ -329,6 +329,8 @@ data class ShoppingListEntity(
     val archived: Boolean,
     val createdAt: Long,
     val updatedAt: Long,
+    // Added in schema v6.
+    val deadline: Long? = null,
 )
 
 @Entity(

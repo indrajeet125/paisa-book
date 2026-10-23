@@ -729,4 +729,13 @@
     <string name="welcome_pin">Protect with a PIN</string>
     <string name="welcome_start">Start</string>
     <string name="welcome_skip">Skip</string>
+    <string name="buy_by">Buy by</string>
+    <string name="buy_by_x">Buy by %1$s</string>
+    <string name="deadline_soon">Due soon: %1$s</string>
+    <string name="deadline_missed">Deadline missed: %1$s</string>
+    <string name="deadline_done">All bought ✓</string>
+    <string name="shopping_channel">Shopping reminders</string>
+    <string name="shopping_due_soon">%1$s: buy by %2$s</string>
+    <string name="shopping_missed">%1$s: deadline missed</string>
+    <string name="shopping_items_left">%1$d items still to buy</string>
 </resources>

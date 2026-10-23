@@ -42,6 +42,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.R
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import com.example.expensetracker.domain.report.DeadlineStatus
+import com.example.expensetracker.domain.report.ShoppingDeadlines
+import com.example.expensetracker.ui.common.DatePickDialog
+import com.example.expensetracker.ui.common.Dates
+import com.example.expensetracker.ui.common.FieldRow
+import com.example.expensetracker.ui.common.TimePickDialog
 import com.example.expensetracker.ShoppingListDetail
 import com.example.expensetracker.domain.model.ShoppingItem
 import com.example.expensetracker.domain.model.ShoppingList
@@ -79,6 +92,7 @@ fun ShoppingListsScreen(vm: AppViewModel, open: (NavKey) -> Unit, onBack: () -> 
                     }
                     Text(stringResource(R.string.items_done, s.doneCount, s.itemCount), fontSize = TextSize.caption, color = Color.Gray)
                     BudgetLine(s)
+                    DeadlineLine(s)
                 }
                 HorizontalDivider()
             }
@@ -138,6 +152,7 @@ fun ShoppingListScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
                         )
                     }
                     BudgetLine(s)
+                    DeadlineLine(s)
                     Text(
                         listOfNotNull(
                             stringResource(R.string.bought_x, Money.format(s.boughtMinor, cur)),
@@ -273,6 +288,11 @@ private fun ListDialog(existing: ShoppingList?, currency: String, onSave: (Shopp
     val cur = existing?.currency ?: currency
     val budgetMinor = if (budget.isBlank()) null else parseAmount(budget, cur)
     val budgetOk = budget.isBlank() || (budgetMinor != null && budgetMinor > 0)
+    // Buy-by time: pick the day, then the time. A reminder comes 5 minutes before and when missed.
+    var deadline by remember { mutableStateOf(existing?.deadline) }
+    var picking by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.new_list else R.string.edit_list)) },
@@ -284,15 +304,45 @@ private fun ListDialog(existing: ShoppingList?, currency: String, onSave: (Shopp
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.padding(top = 8.dp),
                     isError = !budgetOk,
                 )
+                FieldRow(
+                    stringResource(R.string.buy_by),
+                    deadline?.let { Dates.format(it, "dd MMM yyyy, HH:mm") } ?: stringResource(R.string.no_date),
+                    { picking = "date" },
+                )
+                if (deadline != null) TextButton(onClick = { deadline = null }) { Text(stringResource(R.string.no_date)) }
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && budgetOk, onClick = {
                 val base = existing ?: ShoppingList(name = name, currency = cur)
-                onSave(base.copy(name = name.trim(), budgetMinor = budgetMinor))
+                onSave(base.copy(name = name.trim(), budgetMinor = budgetMinor, deadline = deadline))
+                // Reminders need the notification permission (Android 13 and later ask for it).
+                if (deadline != null && Build.VERSION.SDK_INT >= 33 &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                 onDismiss()
             }) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+    val start = deadline ?: Dates.withTime(Dates.addDays(System.currentTimeMillis(), 1), 18, 0)
+    when (picking) {
+        "date" -> DatePickDialog(start, { deadline = it; picking = "time" }, { if (picking == "date") picking = null })
+        "time" -> TimePickDialog(deadline ?: start, { deadline = it }, { picking = null })
+    }
+}
+
+/** "Buy by 25 Oct, 18:00"; amber within a day, red once missed, green when everything is bought. */
+@Composable
+private fun DeadlineLine(s: ShoppingSummary) {
+    val deadline = s.list.deadline ?: return
+    val now = remember { System.currentTimeMillis() }
+    val time = Dates.format(deadline, "dd MMM, HH:mm")
+    val (text, color) = when (ShoppingDeadlines.status(s, now)) {
+        DeadlineStatus.MISSED -> stringResource(R.string.deadline_missed, time) to ExpenseColor
+        DeadlineStatus.DUE_SOON -> stringResource(R.string.deadline_soon, time) to Color(0xFFE08A00)
+        DeadlineStatus.DONE -> stringResource(R.string.deadline_done) to IncomeColor
+        else -> stringResource(R.string.buy_by_x, time) to Color.Gray
+    }
+    Text(text, fontSize = TextSize.caption, color = color)
 }

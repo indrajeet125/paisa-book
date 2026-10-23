@@ -2,6 +2,7 @@ package com.example.expensetracker
 
 import android.app.Application
 import android.content.Context
+import com.example.expensetracker.work.ShoppingReminders
 import com.example.expensetracker.data.export.ReportExporter
 import com.example.expensetracker.data.export.ReportFiles
 import com.example.expensetracker.data.backup.BackupManager
@@ -72,6 +73,7 @@ class AppContainer(context: Context) {
     val budgets: BudgetRepository = RoomBudgetRepository(database)
     val goals: SavingsGoalRepository = RoomSavingsGoalRepository(database)
     val shopping: ShoppingRepository = RoomShoppingRepository(database)
+    val shoppingReminders = ShoppingReminders(context.applicationContext)
     /** PDF / Excel reports, labelled in the app's language. */
     val reports = ReportFiles(context.applicationContext, ReportExporter { settings.localizedContext() })
     val recurring: RecurringRepository = RoomRecurringRepository(database) { n ->
