@@ -77,7 +77,12 @@ docs/         architecture, feature inventory, implementation plan
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md): data model, migrations, money rules, backup format
-- [docs/feature-inventory.md](docs/feature-inventory.md): features and acceptance criteria
-- [docs/FEATURES.md](docs/FEATURES.md): every feature and its status
-- [docs/CHANGELOG.md](docs/CHANGELOG.md) · [docs/SECURITY.md](docs/SECURITY.md) · [LICENSE.md](LICENSE.md)
+| File | What it is for |
+|---|---|
+| [docs/FEATURES.md](docs/FEATURES.md) | Everything the app does, by screen, with its test status |
+| [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed in each version |
+| [docs/architecture.md](docs/architecture.md) | Layers, data model, migrations, money rules, backup format |
+| [docs/compatibility.md](docs/compatibility.md) | Supported devices, how the numbers are worked out, phone test checklist |
+| [docs/SECURITY.md](docs/SECURITY.md) | How data is protected, how to report a problem |
+| [CLAUDE.md](CLAUDE.md) | Rules for the coding assistant working on this project |
+| [LICENSE.md](LICENSE.md) | All rights reserved |

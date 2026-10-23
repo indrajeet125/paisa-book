@@ -20,10 +20,8 @@ google-services.json
 GoogleService-Info.plist
 
 # ---------- Personal / local-only files ----------
-# Project status and progress notes stay on the owner's PC
-STATUS.md
-progress.md
-docs/progress.md
+# Local development notes (status, plans, references)
+/dev/
 # App backups and exports made while testing may contain real financial data
 *.mmbackup
 money-history*.csv
@@ -60,9 +58,3 @@ desktop.ini
 *.tmp
 hs_err_pid*
 replay_pid*
-
-# Reference screenshots from the owner's phone (contain real amounts) - never commit
-/pic/
-
-# Local planning notes (development phases)
-docs/release-roadmap.md
