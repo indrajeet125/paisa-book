@@ -720,6 +720,8 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
             var ratePerMonth by rememberSaveable { mutableStateOf(false) }
             var dueAt by rememberSaveable { mutableStateOf<Long?>(null) }
             var picker by remember { mutableStateOf<String?>(null) }
+            // "from" or "to" while a new friend is being added from that picker.
+            var newFriendFor by remember { mutableStateOf<String?>(null) }
             var error by remember { mutableStateOf<String?>(null) }
             val involvesSelf = from == ledger.selfId || to == ledger.selfId
             val candidates = ledger.group(key.groupId)?.memberIds?.mapNotNull(ledger::person) ?: ledger.people.filter { !it.archived }
@@ -789,9 +791,12 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                 ) { Text(stringResource(R.string.save_payment)) }
             }
 
+            newFriendFor?.let { side ->
+                PersonDialog(null, onSave = { p -> vm.savePerson(p); if (side == "from") from = p.id else to = p.id }, onDismiss = { newFriendFor = null })
+            }
             when (picker) {
-                "from" -> ChoiceDialog(stringResource(R.string.paid_by), candidates, { it.name }, { from = it.id }, { picker = null })
-                "to" -> ChoiceDialog(stringResource(R.string.paid_to), candidates, { it.name }, { to = it.id }, { picker = null })
+                "from" -> ChoiceDialog(stringResource(R.string.paid_by), candidates, { it.name }, { from = it.id }, { picker = null }, footer = { TextButton(onClick = { picker = null; newFriendFor = "from" }) { Text("+ " + stringResource(R.string.add_new_friend)) } })
+                "to" -> ChoiceDialog(stringResource(R.string.paid_to), candidates, { it.name }, { to = it.id }, { picker = null }, footer = { TextButton(onClick = { picker = null; newFriendFor = "to" }) { Text("+ " + stringResource(R.string.add_new_friend)) } })
                 "currency" -> ChoiceDialog(stringResource(R.string.currency), Currencies.common, { it }, { currency = it }, { picker = null })
                 // Due at the end of the picked day.
                 "due" -> DatePickDialog(dueAt ?: Dates.addMonths(date, 1), { dueAt = Dates.addDays(Dates.dayStart(it), 1) - 1 }, { picker = null })
