@@ -117,7 +117,8 @@ installed app.
 | [docs/FEATURES.md](docs/FEATURES.md) | Everything the app does, by screen, with its test status |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed in each version |
 | [docs/architecture.md](docs/architecture.md) | Layers, data model, migrations, money rules, backup format |
-| [docs/compatibility.md](docs/compatibility.md) | Supported devices, how the numbers are worked out, phone test checklist |
+| [docs/compatibility.md](docs/compatibility.md) | Supported devices, how the numbers are worked out |
+| [docs/PHONE-TEST.md](docs/PHONE-TEST.md) | Everything to check on a phone before a release |
 | [docs/SECURITY.md](docs/SECURITY.md) | How data is protected, how to report a problem |
 | [CLAUDE.md](CLAUDE.md) | Rules for the coding assistant working on this project |
 | [LICENSE.md](LICENSE.md) | All rights reserved |

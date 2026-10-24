@@ -39,7 +39,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
 import com.example.expensetracker.EditTransaction
+import com.example.expensetracker.domain.capture.Captures
 import com.example.expensetracker.domain.model.Bookmark
+import com.example.expensetracker.domain.model.CapturedAlert
 import com.example.expensetracker.domain.model.Category
 import com.example.expensetracker.domain.model.Frequency
 import com.example.expensetracker.domain.model.RecurringRule
@@ -79,6 +81,8 @@ fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, open: (NavKey)
     val id = key.id
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
     val prefill = key.templateId?.let { t -> bookmarks.firstOrNull { it.id == t } }?.template
+    val pendingCaptures by vm.pendingCaptures.collectAsStateWithLifecycle()
+    val captured = key.captureId?.let { c -> pendingCaptures.firstOrNull { it.id == c } }
     val title = stringResource(if (id == null) R.string.add_transaction else R.string.edit_transaction)
     var confirmDelete by remember { mutableStateOf(false) }
     Scaffold(topBar = { BackTopBar(title, onBack) }) { padding ->
@@ -93,11 +97,14 @@ fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, open: (NavKey)
                 )
                 // Wait for the template to load so the form starts with its values.
                 key.templateId != null && prefill == null -> EmptyState(stringResource(R.string.loading), "", Modifier.padding(padding))
+                key.captureId != null && captured == null -> EmptyState(stringResource(R.string.loading), "", Modifier.padding(padding))
                 else -> TransactionForm(
                     vm, ledger, existing,
                     // A copy starts from the original's values but gets a new id and today's date.
-                    prefill ?: key.copyOf?.let { c -> ledger.transactions.firstOrNull { it.id == c } },
-                    onBack, Modifier.padding(padding),
+                    prefill ?: captured?.let { fromCapture(it, ledger) } ?: key.copyOf?.let { c -> ledger.transactions.firstOrNull { it.id == c } },
+                    // A captured payment leaves the review list once its entry is saved.
+                    captured?.let { a -> { vm.captureAdded(a.id); onBack() } } ?: onBack, Modifier.padding(padding),
+                    startDate = captured?.postedAt,
                     onDelete = id?.let { { confirmDelete = true } },
                     onCopy = id?.let { original -> { onBack(); open(EditTransaction(copyOf = original)) } },
                 )
@@ -122,6 +129,8 @@ private fun TransactionForm(
     modifier: Modifier,
     onDelete: (() -> Unit)? = null,
     onCopy: (() -> Unit)? = null,
+    /** Date of a new entry when not now, e.g. when a captured payment was made. */
+    startDate: Long? = null,
 ) {
     // Initial values come from the entry being edited, else from a template or the copied entry.
     val res = LocalResources.current
@@ -129,7 +138,7 @@ private fun TransactionForm(
     val activeAccounts = ledger.accounts.filter { !it.archived || it.id == existing?.accountId || it.id == existing?.toAccountId }
     var type by rememberSaveable { mutableStateOf(start?.type ?: TransactionType.EXPENSE) }
     var amount by rememberSaveable { mutableStateOf(start?.let { Money.toPlain(it.amountMinor, it.currency) } ?: "0") }
-    var date by rememberSaveable { mutableLongStateOf(existing?.date ?: System.currentTimeMillis()) }
+    var date by rememberSaveable { mutableLongStateOf(existing?.date ?: startDate ?: System.currentTimeMillis()) }
     var accountId by rememberSaveable { mutableStateOf(start?.accountId ?: activeAccounts.first().id) }
     var toAccountId by rememberSaveable { mutableStateOf(start?.toAccountId) }
     var toAmount by rememberSaveable {
@@ -382,6 +391,26 @@ fun TransactionHeader(selectedType: TransactionType, onTypeSelected: (Transactio
             }
         }
     }
+}
+
+/**
+ * A new entry from a captured payment: its amount, date and merchant (as the note), with the
+ * category and account used last time for that merchant when there is one.
+ */
+private fun fromCapture(alert: CapturedAlert, ledger: Ledger): Transaction {
+    val sameCurrency = ledger.accounts.filter { !it.archived && it.currency == alert.currency }
+    val accountId = Captures.suggestAccount(alert, sameCurrency, ledger.transactions)
+        ?: sameCurrency.firstOrNull()?.id
+        ?: ledger.accounts.first { !it.archived }.id
+    return Transaction(
+        type = alert.type,
+        amountMinor = alert.amountMinor,
+        currency = alert.currency,
+        date = alert.postedAt,
+        accountId = accountId,
+        categoryId = Captures.suggestCategory(alert.merchant, alert.type, ledger.transactions),
+        note = alert.merchant,
+    )
 }
 
 /** Compact outlined button with an icon, e.g. "🗑 Delete". */

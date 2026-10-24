@@ -35,22 +35,22 @@ private data class Feature(val text: Int, val isNew: Boolean = false)
 private val featureGroups: List<Pair<Pair<String, Int>, List<Feature>>> = listOf(
     ("💸" to R.string.feat_group_entries) to listOf(
         Feature(R.string.feat_entry), Feature(R.string.feat_calc), Feature(R.string.feat_categories),
-        Feature(R.string.feat_recurring), Feature(R.string.feat_scan),
+        Feature(R.string.feat_recurring), Feature(R.string.feat_scan), Feature(R.string.feat_auto_capture, isNew = true),
     ),
     ("📅" to R.string.feat_group_views) to listOf(Feature(R.string.feat_views), Feature(R.string.feat_search)),
     ("📊" to R.string.feat_group_stats) to listOf(
-        Feature(R.string.feat_stats), Feature(R.string.feat_trends), Feature(R.string.feat_cashflow, isNew = true), Feature(R.string.feat_range, isNew = true),
+        Feature(R.string.feat_stats), Feature(R.string.feat_trends), Feature(R.string.feat_cashflow), Feature(R.string.feat_range),
     ),
     ("🎯" to R.string.feat_group_plan) to listOf(
-        Feature(R.string.feat_budgets, isNew = true), Feature(R.string.feat_goals, isNew = true),
-        Feature(R.string.feat_shopping, isNew = true), Feature(R.string.feat_worth, isNew = true),
+        Feature(R.string.feat_budgets), Feature(R.string.feat_goals),
+        Feature(R.string.feat_shopping), Feature(R.string.feat_worth),
     ),
-    ("👥" to R.string.feat_group_split) to listOf(Feature(R.string.feat_split), Feature(R.string.feat_settle), Feature(R.string.feat_loans, isNew = true)),
+    ("👥" to R.string.feat_group_split) to listOf(Feature(R.string.feat_split), Feature(R.string.feat_settle), Feature(R.string.feat_loans)),
     ("💳" to R.string.feat_group_accounts) to listOf(Feature(R.string.feat_accounts), Feature(R.string.feat_currency)),
     ("🔒" to R.string.feat_group_data) to listOf(
-        Feature(R.string.feat_backup), Feature(R.string.feat_export, isNew = true), Feature(R.string.feat_lock), Feature(R.string.feat_offline),
+        Feature(R.string.feat_backup), Feature(R.string.feat_export), Feature(R.string.feat_lock), Feature(R.string.feat_offline),
     ),
-    ("🎨" to R.string.feat_group_look) to listOf(Feature(R.string.feat_theme), Feature(R.string.feat_languages), Feature(R.string.feat_tablet, isNew = true)),
+    ("🎨" to R.string.feat_group_look) to listOf(Feature(R.string.feat_theme), Feature(R.string.feat_languages), Feature(R.string.feat_tablet)),
 )
 
 /** Installed version name, e.g. "3.0.0". */

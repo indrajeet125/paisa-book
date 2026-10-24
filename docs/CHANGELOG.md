@@ -4,6 +4,32 @@ All notable changes to this project. Dates are when the change was committed.
 
 Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 
+## [3.2.0] — not released
+
+### Added
+- **Auto-capture of payments** (More → 📥 Auto-capture), off until switched on:
+  - Reads notifications of UPI, wallet, bank and SMS apps after the user allows notification
+    access. All other apps are ignored.
+  - Payments wait in a review list. **Add** opens a filled-in entry: amount, date, the name as
+    the note, and the category and account last used for that name. **Ignore** has Undo.
+  - Skips OTPs, offers, bills, payment requests, future and failed payments.
+  - The bank SMS and the UPI app's notification for one payment are added once.
+  - Paste a bank SMS, or share one to the app from the SMS app.
+  - "N payments to review" banner on Transactions, a notification per payment and a daily
+    reminder while some are waiting.
+  - Keeps only amount, name, date, reference and the last account digits; the message itself
+    is never stored or logged. Nothing leaves the phone.
+- ✨ App features and Help list auto-capture.
+- `docs/PHONE-TEST.md`: one checklist of everything to test on a phone (replaces the list in
+  `docs/compatibility.md`).
+
+### Fixed
+- Transactions: the period, ☆, 🔍 and Filter stay on one line when the month name is long.
+
+### Database
+- Schema v7: `captured_alert` table for the review list. Adds only; migration from v6 is tested.
+  Backups made by 3.2.0 cannot be restored by older versions.
+
 ## [3.1.0] — 2026-10-24
 
 ### Added

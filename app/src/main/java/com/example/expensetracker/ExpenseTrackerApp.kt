@@ -41,6 +41,12 @@ import com.example.expensetracker.domain.repository.SettlementRepository
 import com.example.expensetracker.domain.repository.SharedExpenseRepository
 import com.example.expensetracker.domain.repository.TransactionRepository
 import com.example.expensetracker.work.DailyWorker
+import com.example.expensetracker.data.repository.RoomCaptureRepository
+import com.example.expensetracker.domain.capture.AlertParser
+import com.example.expensetracker.domain.capture.CaptureResult
+import com.example.expensetracker.domain.repository.CaptureRepository
+import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -82,6 +88,19 @@ class AppContainer(context: Context) {
     val bookmarks: BookmarkRepository = RoomBookmarkRepository(database)
     val comments: CommentRepository = RoomCommentRepository(database)
     val activity: ActivityRepository = RoomActivityRepository(database)
+    val captures: CaptureRepository = RoomCaptureRepository(database)
+
+    /** A screen to open once the app is unlocked, e.g. the review list after tapping a notification. */
+    val openRequest = MutableStateFlow<NavKey?>(null)
+
+    /**
+     * Reads a bank / UPI message ([source] = app package, "shared" or "pasted") into the review
+     * list. The text is only parsed here; it is never stored or logged.
+     */
+    suspend fun capture(text: String, source: String, at: Long = System.currentTimeMillis()): CaptureResult {
+        val parsed = AlertParser.parse(text) ?: return CaptureResult.NotPayment
+        return if (captures.add(parsed, source, at)) CaptureResult.Added(parsed) else CaptureResult.Duplicate
+    }
 
     /** Live snapshot of all local data; re-emits whenever any table changes. */
     val ledger: Flow<Ledger> = combine(

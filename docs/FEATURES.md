@@ -93,4 +93,16 @@ waiting for phone testing · ⏳ planned
 | "+ New friend" from Lend / Borrow / Settle up | ✅ |
 | Shopping list deadline with reminders 5 minutes before and when missed | ✅ |
 
+## New in 3.2.0 (built, not yet phone-tested)
+
+| Feature | Status |
+|---|---|
+| **Auto-capture**: reads UPI, bank and SMS app notifications (after the user allows it) into a review list | 📱 |
+| Paste a bank SMS, or share it to the app from the SMS app | 📱 |
+| Review list: **Add** opens a filled-in entry (amount, date, name, last category and account for that name); **Ignore** with Undo | 📱 |
+| Same payment from the bank SMS and the UPI app is added once | ✅ unit tests |
+| OTPs, offers, bills, payment requests and failed payments are skipped | ✅ unit tests |
+| "N payments to review" banner on Transactions, notification per payment and a daily reminder | 📱 |
+
 Not possible in a local-only app: bank syncing, cloud sync, sharing with other users.
+Auto-capture works only from what the phone shows; it cannot fetch past bank history.

@@ -48,6 +48,7 @@ import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.R
 import kotlinx.coroutines.launch
 import com.example.expensetracker.EditTransaction
+import com.example.expensetracker.CaptureReview
 import com.example.expensetracker.Search
 import com.example.expensetracker.domain.money.ExchangeRate
 import com.example.expensetracker.domain.money.Money
@@ -82,6 +83,7 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()
     val rates by vm.rates.collectAsStateWithLifecycle()
     val bookmarks by vm.bookmarks.collectAsStateWithLifecycle()
+    val pendingCaptures = vm.pendingCaptures.collectAsStateWithLifecycle().value.size
     var showTemplates by remember { mutableStateOf(false) }
     // Account / category filter, applied to every view; empty lists mean "show everything".
     val filterAccounts = rememberSaveableStringList { emptyList() }
@@ -143,6 +145,20 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
                     }
                 }
                 HorizontalDivider()
+                // Auto-captured payments waiting: one tap to the review list.
+                if (pendingCaptures > 0) {
+                    Row(
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer)
+                            .clickable { open(CaptureReview()) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "📥 " + stringResource(R.string.capture_daily_title, pendingCaptures), fontSize = TextSize.body,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = Modifier.weight(1f),
+                        )
+                        Text("›", fontSize = TextSize.title, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                    }
+                }
                 if (filter.isActive) {
                     Row(
                         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 16.dp),

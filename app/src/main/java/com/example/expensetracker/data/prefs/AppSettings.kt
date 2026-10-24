@@ -159,6 +159,21 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         get() = prefs.getLong(KEY_LAST_REMINDER, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_REMINDER, value).apply()
 
+    // --- Auto-capture of bank / UPI alerts (off until the user turns it on) ---
+
+    private val _autoCapture = MutableStateFlow(prefs.getBoolean(KEY_AUTO_CAPTURE, false))
+    /** Read payment notifications into the review list. Android access is granted separately. */
+    val autoCapture: StateFlow<Boolean> = _autoCapture.asStateFlow()
+
+    fun setAutoCapture(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AUTO_CAPTURE, enabled).apply()
+        _autoCapture.value = enabled
+    }
+
+    var lastCaptureReminderAt: Long
+        get() = prefs.getLong(KEY_LAST_CAPTURE_REMINDER, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_CAPTURE_REMINDER, value).apply()
+
     /** Replaces everything at once (used by backup restore). */
     fun restore(mainCurrency: String, rates: List<ExchangeRate>) {
         setMainCurrency(mainCurrency)
@@ -202,5 +217,7 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_COLOR_THEME = "color_theme"
         const val KEY_TEXT_SCALE = "text_scale"
+        const val KEY_AUTO_CAPTURE = "auto_capture"
+        const val KEY_LAST_CAPTURE_REMINDER = "last_capture_reminder_at"
     }
 }

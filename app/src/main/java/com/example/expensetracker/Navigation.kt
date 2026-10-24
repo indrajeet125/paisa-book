@@ -38,6 +38,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.accounts.AccountDetailScreen
+import com.example.expensetracker.ui.capture.CaptureReviewScreen
 import com.example.expensetracker.ui.accounts.EditAccountScreen
 import com.example.expensetracker.ui.common.LockScreen
 import com.example.expensetracker.ui.main.MainScreen
@@ -105,6 +106,16 @@ fun MainNavigation() {
   val open: (NavKey) -> Unit = { backStack.add(it) }
   val back: () -> Unit = { backStack.removeLastOrNull() }
 
+  // Opened from a notification or a share: shown only after the lock screen was passed.
+  val openRequest by container.openRequest.collectAsStateWithLifecycle()
+  LaunchedEffect(openRequest) {
+    openRequest?.let { key ->
+      if (backStack.lastOrNull() is CaptureReview) backStack.removeLastOrNull()
+      backStack.add(key)
+      container.openRequest.value = null
+    }
+  }
+
   Box(Modifier.fillMaxSize()) {
     // Fresh install: the welcome page comes first (language, currency, first account, PIN).
     val needsWelcome by vm.needsWelcome.collectAsStateWithLifecycle()
@@ -140,6 +151,7 @@ fun MainNavigation() {
           entry<ExportReports> { Readable { ReportsScreen(vm, back) } }
           entry<AppFeatures> { Readable { AppFeaturesScreen(back) } }
           entry<HelpFaq> { Readable { HelpScreen(back) } }
+          entry<CaptureReview> { Readable { CaptureReviewScreen(vm, it.notice, open, back) } }
         },
     )
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))

@@ -18,6 +18,9 @@ import com.example.expensetracker.domain.model.Account
 import com.example.expensetracker.domain.model.ActivityEntry
 import com.example.expensetracker.domain.model.Bookmark
 import com.example.expensetracker.domain.model.Budget
+import com.example.expensetracker.domain.model.CaptureStatus
+import com.example.expensetracker.domain.model.CapturedAlert
+import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.domain.model.BudgetGroup
 import com.example.expensetracker.domain.model.GoalContribution
 import com.example.expensetracker.domain.model.SavingsGoal
@@ -195,6 +198,31 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         c.transactions.delete(id)
         log(R.string.log_deleted_transaction, entityId = id)
     }
+
+    // --- Auto-capture of bank / UPI alerts ---
+    val autoCapture: StateFlow<Boolean> = c.settings.autoCapture
+    val pendingCaptures: StateFlow<List<CapturedAlert>> =
+        c.captures.observePending().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setAutoCapture(enabled: Boolean) = c.settings.setAutoCapture(enabled)
+
+    /** Reads a pasted bank message into the review list and says what happened. */
+    fun captureText(alertText: String, onAdded: () -> Unit = {}) = act {
+        when (c.capture(alertText, "pasted")) {
+            is CaptureResult.Added -> { message(text(R.string.capture_added)); onAdded() }
+            CaptureResult.Duplicate -> message(text(R.string.capture_duplicate))
+            CaptureResult.NotPayment -> message(text(R.string.capture_not_payment))
+        }
+    }
+
+    fun ignoreCapture(id: String) = act({
+        _messages.trySend(UiMessage(text(R.string.capture_ignored), text(R.string.undo)) {
+            act { c.captures.setStatus(id, CaptureStatus.PENDING) }
+        })
+    }) { c.captures.setStatus(id, CaptureStatus.IGNORED) }
+
+    /** The entry made from this payment was saved: it leaves the review list. */
+    fun captureAdded(id: String) = act { c.captures.setStatus(id, CaptureStatus.ADDED) }
 
     // --- Accounts and categories ---
     fun saveAccount(a: Account, onSuccess: () -> Unit) = act(onSuccess) { c.accounts.save(a); log(R.string.log_saved_account, a.name, entityId = a.id) }

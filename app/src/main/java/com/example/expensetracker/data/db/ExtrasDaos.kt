@@ -124,3 +124,22 @@ interface ShoppingDao {
     @Query("UPDATE shopping_list SET updatedAt = :at WHERE id = :listId")
     suspend fun touchList(listId: String, at: Long)
 }
+
+@Dao
+interface CaptureDao {
+    @Query("SELECT * FROM captured_alert WHERE status = 'PENDING' ORDER BY postedAt DESC")
+    fun observePending(): Flow<List<CapturedAlertEntity>>
+
+    @Query("SELECT * FROM captured_alert WHERE postedAt >= :since")
+    suspend fun since(since: Long): List<CapturedAlertEntity>
+
+    @Insert
+    suspend fun insert(alert: CapturedAlertEntity)
+
+    @Query("UPDATE captured_alert SET status = :status WHERE id = :id")
+    suspend fun setStatus(id: String, status: String)
+
+    /** Handled alerts older than [before]; pending ones stay until the user decides. */
+    @Query("DELETE FROM captured_alert WHERE status != 'PENDING' AND postedAt < :before")
+    suspend fun deleteHandled(before: Long)
+}

@@ -9,6 +9,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.example.expensetracker.domain.model.AccountType
 import com.example.expensetracker.domain.model.BudgetGroup
+import com.example.expensetracker.domain.model.CaptureStatus
 import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.model.Frequency
 import com.example.expensetracker.domain.model.SplitType
@@ -347,6 +348,23 @@ data class ShoppingItemEntity(
     val priceMinor: Long?,
     val done: Boolean,
     val position: Int,
+)
+
+// --- Schema v7 ---
+
+/** Auto-capture review list. Not part of backups: it is only a to-do list of alerts. */
+@Entity(tableName = "captured_alert", indices = [Index("postedAt")])
+data class CapturedAlertEntity(
+    @PrimaryKey val id: String,
+    val type: TransactionType,
+    val amountMinor: Long,
+    val currency: String,
+    val merchant: String,
+    val reference: String?,
+    val accountHint: String?,
+    val source: String,
+    val postedAt: Long,
+    val status: CaptureStatus,
 )
 
 /** Stored form of a recurring rule's template: exactly one of the two is set. */
