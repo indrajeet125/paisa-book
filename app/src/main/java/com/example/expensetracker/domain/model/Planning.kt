@@ -53,5 +53,5 @@ data class ShoppingItem(
 /** "Was it worth it?" rating of an expense. */
 enum class Worth { WORTH_IT, OKAY, REGRET }
 
-/** YNAB-style grouping of categories for budgeting. */
+/** Grouping of categories for budgeting. */
 enum class BudgetGroup { OBLIGATIONS, TRUE_EXPENSES, DEBT, GOALS, FUN }

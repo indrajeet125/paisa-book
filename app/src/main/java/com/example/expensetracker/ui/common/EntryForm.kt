@@ -61,7 +61,7 @@ import com.example.expensetracker.domain.money.Money
 import androidx.compose.ui.platform.LocalResources
 import com.example.expensetracker.theme.TextSize
 
-// Compact Money Manager style entry form: grey label on the left, value on the right, a thin
+// Compact entry form: grey label on the left, value on the right, a thin
 // underline that turns the accent colour on the active row, and panels that slide up from the
 // bottom (number pad, accounts, categories) under a dark header bar.
 
@@ -344,7 +344,7 @@ fun applyPadKey(amount: String, key: String, decimals: Int): String {
     }
 }
 
-/** Accounts as a 3-column grid in a bottom panel, like the account picker of Money Manager. */
+/** Accounts as a 3-column grid in a bottom panel. */
 @Composable
 fun AccountPickerPanel(title: String, accounts: List<Account>, selectedId: String?, accent: Color, onPick: (Account) -> Unit, onDismiss: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)

@@ -24,7 +24,7 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - **Transfer fee**: an optional fee on a new transfer is saved as an expense from the same
   account, in a "Bank charges" or "Fees" category if you have one, else "Other".
 
-## [3.2.0] — not released
+## [3.2.0] — 2026-10-25
 
 ### Added
 - **Auto-capture of payments** (More → 📥 Auto-capture), off until switched on:

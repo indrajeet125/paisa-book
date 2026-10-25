@@ -71,7 +71,7 @@ private fun balanceText(res: android.content.res.Resources, name: String, amount
     else -> res.getString(R.string.settled_up)
 }
 
-/** Splitwise-style tab laid out like the money-manager screens: totals strip, friends and groups. */
+/** Split tab, laid out like the other tabs: totals strip, friends and groups. */
 @Composable
 fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()

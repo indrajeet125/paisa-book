@@ -1,4 +1,4 @@
-# Architecture — local-first Money Manager + Splitwise
+# Architecture — local-first money tracking and expense sharing
 
 ## 1. Stack (kept from the existing project)
 

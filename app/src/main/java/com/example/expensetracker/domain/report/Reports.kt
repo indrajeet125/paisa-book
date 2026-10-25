@@ -43,7 +43,7 @@ data class Ledger(
         BalanceEngine.balancesWithSelf(selfId, expenses, settlements)
 }
 
-/** One row in the combined Money Manager + Splitwise history. */
+/** One row in the combined history of personal entries, shared expenses and payments. */
 sealed interface Entry {
     val id: String
     val date: Long
