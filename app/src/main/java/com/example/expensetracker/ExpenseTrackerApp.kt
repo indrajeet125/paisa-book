@@ -2,6 +2,11 @@ package com.example.expensetracker
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import com.example.expensetracker.utils.LocaleUtils
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.example.expensetracker.work.ShoppingReminders
 import com.example.expensetracker.data.export.ReportExporter
 import com.example.expensetracker.data.export.ReportFiles
@@ -56,6 +61,18 @@ class ExpenseTrackerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         DailyWorker.schedule(this)
+        addQuickAddShortcut()
+    }
+
+    /** Long-press the app icon → "Add expense" (a dynamic shortcut, so it follows the package name). */
+    private fun addQuickAddShortcut() {
+        val intent = Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_QUICK_ADD)
+        val shortcut = ShortcutInfoCompat.Builder(this, "add_entry")
+            .setShortLabel(LocaleUtils.applyLocale(this, LocaleUtils.savedLanguage(this)).getString(R.string.quick_add))
+            .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher))
+            .setIntent(intent)
+            .build()
+        runCatching { ShortcutManagerCompat.setDynamicShortcuts(this, listOf(shortcut)) }
     }
 }
 

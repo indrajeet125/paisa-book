@@ -39,6 +39,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.accounts.AccountDetailScreen
 import com.example.expensetracker.ui.capture.CaptureReviewScreen
+import com.example.expensetracker.ui.tools.CalculatorScreen
 import com.example.expensetracker.ui.accounts.EditAccountScreen
 import com.example.expensetracker.ui.common.LockScreen
 import com.example.expensetracker.ui.main.MainScreen
@@ -152,6 +153,7 @@ fun MainNavigation() {
           entry<AppFeatures> { Readable { AppFeaturesScreen(back) } }
           entry<HelpFaq> { Readable { HelpScreen(back) } }
           entry<CaptureReview> { Readable { CaptureReviewScreen(vm, it.notice, open, back) } }
+          entry<Calculator> { Readable { CalculatorScreen(open, back) } }
         },
     )
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))

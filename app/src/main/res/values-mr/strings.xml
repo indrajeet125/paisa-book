@@ -789,4 +789,6 @@
     <string name="amount_to">पर्यंत</string>
     <string name="transfer_fee">शुल्क (पर्यायी)</string>
     <string name="transfer_fee_note">ट्रान्सफर शुल्क</string>
+    <string name="add_as_expense">खर्च म्हणून जोडा: %1$s</string>
+    <string name="quick_add">खर्च जोडा</string>
 </resources>

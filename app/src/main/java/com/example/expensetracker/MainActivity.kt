@@ -70,6 +70,15 @@ class MainActivity : FragmentActivity() {
       }
     } else if (intent.getBooleanExtra(CaptureNotifier.EXTRA_OPEN_REVIEW, false)) {
       container.openRequest.value = CaptureReview()
+    } else if (intent.action == ACTION_QUICK_ADD || intent.getBooleanExtra(EXTRA_QUICK_ADD, false)) {
+      container.openRequest.value = EditTransaction()
     }
+  }
+
+  companion object {
+    /** Quick-settings tile: open a new entry. */
+    const val EXTRA_QUICK_ADD = "quick_add"
+    /** Launcher shortcut: open a new entry. */
+    const val ACTION_QUICK_ADD = "com.example.expensetracker.QUICK_ADD"
   }
 }

@@ -20,6 +20,8 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - **Income / expense colours** in Appearance: blue / red, green / red, or blue / orange
   (colour-blind friendly).
 - **Amount range** in the Transactions filter (from / to; your share of a shared bill).
+- **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
+- **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").
 - **Transfer fee**: an optional fee on a new transfer is saved as an expense from the same
   account, in a "Bank charges" or "Fees" category if you have one, else "Other".

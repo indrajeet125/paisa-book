@@ -796,4 +796,6 @@
     <string name="amount_to">To</string>
     <string name="transfer_fee">Fee (optional)</string>
     <string name="transfer_fee_note">Transfer fee</string>
+    <string name="add_as_expense">Add as expense: %1$s</string>
+    <string name="quick_add">Add expense</string>
 </resources>

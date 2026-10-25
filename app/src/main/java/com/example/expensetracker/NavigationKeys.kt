@@ -12,6 +12,8 @@ import kotlinx.serialization.Serializable
     val copyOf: String? = null,
     /** A payment from the auto-capture list; it is marked as added once the entry is saved. */
     val captureId: String? = null,
+    /** Amount to start with, as typed (e.g. a calculator result). */
+    val amount: String? = null,
 ) : NavKey
 
 @Serializable data class EditAccount(val id: String? = null) : NavKey
@@ -75,3 +77,6 @@ enum class CaptureNotice { ADDED, DUPLICATE, NOT_PAYMENT }
 
 /** Auto-capture: settings, paste a bank SMS, and payments waiting to be added or ignored. */
 @Serializable data class CaptureReview(val notice: CaptureNotice? = null) : NavKey
+
+/** Stand-alone calculator (More → 🖩); its result can start a new expense. */
+@Serializable data object Calculator : NavKey

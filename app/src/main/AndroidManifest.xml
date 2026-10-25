@@ -39,6 +39,18 @@
             </intent-filter>
         </activity>
 
+        <!-- "Add expense" tile in quick settings. Only the system can bind to it. -->
+        <service
+            android:name=".work.QuickAddTile"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_foreground"
+            android:label="@string/quick_add"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Auto-capture: reads payment-app, bank and SMS notifications only after the user allows
              notification access in Android settings and turns it on in the app. Text is parsed
              on the phone and never stored; only Android itself can bind to this service. -->

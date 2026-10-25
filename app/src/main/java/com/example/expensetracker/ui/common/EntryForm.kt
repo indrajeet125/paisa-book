@@ -241,7 +241,11 @@ fun AmountPad(
 
 /** Calculator that starts from the current amount; "Use" puts the result into the amount. */
 @Composable
-private fun CalculatorPanel(accent: Color, start: String, decimals: Int, onUse: (String) -> Unit, onClose: () -> Unit) {
+internal fun CalculatorPanel(
+    accent: Color, start: String, decimals: Int, onUse: (String) -> Unit, onClose: () -> Unit,
+    // Label of the result key, with the result in it; "Use %1$s" inside the entry pad.
+    useLabel: Int = R.string.use_result,
+) {
     var expression by remember { mutableStateOf(start) }
     val result = AmountExpression.evaluate(expression, decimals)
     PanelHeader(stringResource(R.string.calculator), onClose)
@@ -258,7 +262,7 @@ private fun CalculatorPanel(accent: Color, start: String, decimals: Int, onUse: 
             listOf("C", "USE"),
         ),
         accent = accent,
-        label = { if (it == "USE") stringResource(R.string.use_result, result ?: "—") else it },
+        label = { if (it == "USE") stringResource(useLabel, result ?: "—") else it },
         special = { it in AmountExpression.OPERATORS || it == "USE" },
     ) { key ->
         when (key) {

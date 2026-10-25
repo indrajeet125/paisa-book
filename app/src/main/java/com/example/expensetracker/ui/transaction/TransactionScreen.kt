@@ -109,6 +109,7 @@ fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, open: (NavKey)
                     // A captured payment leaves the review list once its entry is saved.
                     captured?.let { a -> { vm.captureAdded(a.id); onBack() } } ?: onBack, Modifier.padding(padding),
                     startDate = captured?.postedAt,
+                    startAmount = key.amount,
                     onDelete = id?.let { { confirmDelete = true } },
                     onCopy = id?.let { original -> { onBack(); open(EditTransaction(copyOf = original)) } },
                 )
@@ -135,6 +136,8 @@ private fun TransactionForm(
     onCopy: (() -> Unit)? = null,
     /** Date of a new entry when not now, e.g. when a captured payment was made. */
     startDate: Long? = null,
+    /** Amount of a new entry when given, e.g. from the calculator. */
+    startAmount: String? = null,
 ) {
     // Initial values come from the entry being edited, else from a template or the copied entry.
     val res = LocalResources.current
@@ -146,7 +149,7 @@ private fun TransactionForm(
     val start = existing ?: prefill?.takeIf { p -> ledger.account(p.accountId)?.archived == false }
     val activeAccounts = ledger.accounts.filter { !it.archived || it.id == existing?.accountId || it.id == existing?.toAccountId }
     var type by rememberSaveable { mutableStateOf(start?.type ?: TransactionType.EXPENSE) }
-    var amount by rememberSaveable { mutableStateOf(start?.let { Money.toPlain(it.amountMinor, it.currency) } ?: "0") }
+    var amount by rememberSaveable { mutableStateOf(start?.let { Money.toPlain(it.amountMinor, it.currency) } ?: startAmount ?: "0") }
     var date by rememberSaveable { mutableLongStateOf(existing?.date ?: startDate ?: System.currentTimeMillis()) }
     var accountId by rememberSaveable { mutableStateOf(start?.accountId ?: activeAccounts.first().id) }
     var toAccountId by rememberSaveable { mutableStateOf(start?.toAccountId) }
