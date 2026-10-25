@@ -75,6 +75,15 @@ object Dates {
         return days
     }
 
+    /** Whole days from [from] to the day of [to] (0 on the same day), counted on the calendar. */
+    fun daysBetween(from: Long, to: Long): Int {
+        val end = dayStart(to)
+        var days = 0
+        var day = dayStart(from)
+        while (day < end) { days++; day = addDays(day, 1) }
+        return days
+    }
+
     /** 1 = Sunday … 7 = Saturday. */
     fun dayOfWeek(millis: Long) = cal(millis).get(Calendar.DAY_OF_WEEK)
 

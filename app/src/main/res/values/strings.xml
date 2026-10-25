@@ -803,4 +803,5 @@
     <string name="not_a_refund">Not a refund</string>
     <string name="refunded_x">Refunded %1$s</string>
     <string name="pay_card_bill">Pay bill %1$s</string>
+    <string name="daily_average_per_month">Daily average per month</string>
 </resources>

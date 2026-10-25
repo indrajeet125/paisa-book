@@ -796,4 +796,5 @@
     <string name="not_a_refund">பணத்திருப்பம் இல்லை</string>
     <string name="refunded_x">%1$s திரும்பக் கிடைத்தது</string>
     <string name="pay_card_bill">பில் செலுத்து %1$s</string>
+    <string name="daily_average_per_month">மாதவாரி தினசரி சராசரி</string>
 </resources>

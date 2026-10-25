@@ -796,4 +796,5 @@
     <string name="not_a_refund">రీఫండ్ కాదు</string>
     <string name="refunded_x">%1$s తిరిగి వచ్చింది</string>
     <string name="pay_card_bill">బిల్లు చెల్లించు %1$s</string>
+    <string name="daily_average_per_month">నెలవారీ రోజువారీ సగటు</string>
 </resources>

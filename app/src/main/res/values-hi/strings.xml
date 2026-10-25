@@ -796,4 +796,5 @@
     <string name="not_a_refund">रिफ़ंड नहीं है</string>
     <string name="refunded_x">%1$s वापस मिले</string>
     <string name="pay_card_bill">बिल भरें %1$s</string>
+    <string name="daily_average_per_month">हर महीने का दैनिक औसत</string>
 </resources>

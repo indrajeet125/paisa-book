@@ -25,6 +25,7 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   "Refunded ₹…".
 - **Pay card bill**: a card account that owes money shows "Pay bill", a transfer from your bank
   account filled with the amount owed.
+- **Daily average per month** chart on a category's page, to compare months of different length.
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").
