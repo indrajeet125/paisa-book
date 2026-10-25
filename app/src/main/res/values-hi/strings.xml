@@ -765,4 +765,24 @@
     <string name="faq_a_capture">हाँ। More → ऑटो-कैप्चर खोलें और भुगतान की सूचनाएँ पढ़ें चालू करें। UPI, बैंक और SMS ऐप के भुगतान एक सूची में इंतज़ार करेंगे: सेव करने के लिए जोड़ें दबाएँ (रकम, तारीख़ और सामान्य श्रेणी भरी होगी) या छोड़ें। आप बैंक SMS चिपका या शेयर भी कर सकते हैं। सब कुछ इसी फ़ोन पर रहता है।</string>
     <string name="choose_from_contacts">संपर्कों से चुनें</string>
     <string name="no_contacts_app">इस फ़ोन पर कोई संपर्क ऐप नहीं है। नाम टाइप करें।</string>
+    <string name="entries_views">एंट्री और दृश्य</string>
+    <string name="start_screen">शुरुआती स्क्रीन</string>
+    <string name="month_start_day">महीना शुरू होता है</string>
+    <string name="day_n">तारीख़ %1$d</string>
+    <string name="month_start_hint">अगर तनख़्वाह 25 को आती है तो 25 चुनें: हर महीना दृश्यों, आँकड़ों और बजट में 25 से 24 तक चलेगा।</string>
+    <string name="week_starts_on">हफ़्ता शुरू होता है</string>
+    <string name="carry_over">पिछला बचा हुआ</string>
+    <string name="carry_over_hint">हर महीने के ऊपर पिछले महीनों से बची रकम दिखाएँ।</string>
+    <string name="carried_over">पिछला बचा %1$s · कुल शेष %2$s</string>
+    <string name="show_time">एंट्री पर समय दिखाएँ</string>
+    <string name="show_description">विवरण का खाना दिखाएँ</string>
+    <string name="autocomplete_notes">पुराने नोट सुझाएँ</string>
+    <string name="autocomplete_notes_hint">नोट लिखते समय पुराने नोट दिखेंगे; किसी को चुनने पर उसकी श्रेणी भी चुनी जाएगी।</string>
+    <string name="use_subcategories">उप-श्रेणियाँ इस्तेमाल करें</string>
+    <string name="start_with_category">नई एंट्री श्रेणी से शुरू करें</string>
+    <string name="start_with_category_hint">पहले श्रेणी की सूची खुलेगी, फिर नंबर पैड।</string>
+    <string name="money_colors">आय / खर्च के रंग</string>
+    <string name="money_colors_classic">नीला / लाल</string>
+    <string name="money_colors_green_red">हरा / लाल</string>
+    <string name="money_colors_blue_orange">नीला / नारंगी (रंग-अंधता के लिए आसान)</string>
 </resources>

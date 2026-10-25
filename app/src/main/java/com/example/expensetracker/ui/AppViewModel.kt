@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.expensetracker.AppContainer
+import com.example.expensetracker.data.prefs.AppSettings
 import com.example.expensetracker.R
 import com.example.expensetracker.theme.ColorTheme
 import com.example.expensetracker.theme.TextScale
@@ -131,7 +132,14 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     private val _import = MutableStateFlow<ImportState>(ImportState.Idle)
     val importState: StateFlow<ImportState> = _import.asStateFlow()
 
+    val viewPrefs = ViewPrefs(c.settings)
+
     init {
+        // Budget months and weeks follow the settings everywhere dates are worked out.
+        viewModelScope.launch { c.settings.monthStartDay.flow.collect { Dates.monthStartDay = it } }
+        viewModelScope.launch {
+            c.settings.weekStartsMonday.flow.collect { Dates.firstDayOfWeek = if (it) java.util.Calendar.MONDAY else java.util.Calendar.SUNDAY }
+        }
         // Keep shopping-deadline alarms in step with the lists (deadline set, changed, items bought).
         viewModelScope.launch {
             combine(c.shopping.observeLists(), c.shopping.observeItems()) { lists, items -> lists to items }
@@ -547,4 +555,21 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     fun dismissImport() {
         _import.value = ImportState.Idle
     }
+}
+
+/**
+ * Entry and view preferences (More → Entries & views and Appearance). Screens read `.flow`
+ * and change a value with `.set(…)`.
+ */
+class ViewPrefs(s: AppSettings) {
+    val startView = s.startView
+    val monthStartDay = s.monthStartDay
+    val weekStartsMonday = s.weekStartsMonday
+    val carryOver = s.carryOver
+    val moneyColors = s.moneyColors
+    val showTime = s.showTime
+    val showDescription = s.showDescription
+    val autocompleteNotes = s.autocompleteNotes
+    val subcategories = s.subcategories
+    val startWithCategory = s.startWithCategory
 }

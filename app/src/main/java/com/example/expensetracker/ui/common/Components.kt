@@ -40,15 +40,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.expensetracker.domain.money.Money
+import com.example.expensetracker.theme.MoneyColors
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.LedgerState
 import com.example.expensetracker.domain.report.Ledger
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-val IncomeColor = Color(0xFF2196F3)
-val ExpenseColor = Color(0xFFE53935)
-val TransferColor = Color(0xFF4CAF50)
+// Follow the colour set chosen in Appearance (MoneyColors).
+val IncomeColor: Color get() = MoneyColors.current.income
+val ExpenseColor: Color get() = MoneyColors.current.expense
+val TransferColor: Color get() = MoneyColors.current.transfer
 
 /** Colour for a balance: positive (owed to you / asset) blue, negative red. */
 fun balanceColor(minor: Long): Color = when {

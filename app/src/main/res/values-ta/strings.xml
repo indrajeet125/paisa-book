@@ -765,4 +765,24 @@
     <string name="faq_a_capture">ஆம். More → தானியங்கு பதிவு திறந்து பணம் செலுத்தல் அறிவிப்புகளைப் படி என்பதை இயக்குங்கள். UPI, வங்கி, SMS ஆப்களின் பணம் செலுத்தல்கள் ஒரு பட்டியலில் காத்திருக்கும்: சேமிக்க சேர் தட்டவும் (தொகை, தேதி, வழக்கமான வகை நிரப்பப்படும்) அல்லது விடு. வங்கி SMS-ஐ ஒட்டலாம் அல்லது பகிரலாம். எல்லாம் இந்த போனிலேயே இருக்கும்.</string>
     <string name="choose_from_contacts">தொடர்புகளிலிருந்து தேர்ந்தெடு</string>
     <string name="no_contacts_app">இந்த போனில் தொடர்புகள் ஆப் இல்லை. பெயரைத் தட்டச்சு செய்யவும்.</string>
+    <string name="entries_views">பதிவுகள் &amp; பார்வைகள்</string>
+    <string name="start_screen">தொடக்கத் திரை</string>
+    <string name="month_start_day">மாதம் தொடங்கும் நாள்</string>
+    <string name="day_n">தேதி %1$d</string>
+    <string name="month_start_hint">சம்பளம் 25 அன்று வந்தால் 25 ஐத் தேர்ந்தெடுக்கவும்: ஒவ்வொரு மாதமும் பார்வைகள், புள்ளிவிவரம், பட்ஜெட்டில் 25 முதல் 24 வரை இருக்கும்.</string>
+    <string name="week_starts_on">வாரம் தொடங்கும் நாள்</string>
+    <string name="carry_over">முந்தைய இருப்பு</string>
+    <string name="carry_over_hint">ஒவ்வொரு மாதத்தின் மேலும் முந்தைய மாதங்களில் மீதமுள்ளதைக் காட்டு.</string>
+    <string name="carried_over">முந்தைய இருப்பு %1$s · மொத்த இருப்பு %2$s</string>
+    <string name="show_time">பதிவுகளில் நேரத்தைக் காட்டு</string>
+    <string name="show_description">விளக்கப் புலத்தைக் காட்டு</string>
+    <string name="autocomplete_notes">முந்தைய குறிப்புகளைப் பரிந்துரை</string>
+    <string name="autocomplete_notes_hint">குறிப்பு தட்டச்சு செய்யும்போது முந்தைய குறிப்புகள் தோன்றும்; ஒன்றைத் தேர்ந்தெடுத்தால் அதன் வகையும் தேர்வாகும்.</string>
+    <string name="use_subcategories">துணை வகைகளைப் பயன்படுத்து</string>
+    <string name="start_with_category">புதிய பதிவை வகையுடன் தொடங்கு</string>
+    <string name="start_with_category_hint">முதலில் வகைப் பட்டியல் திறக்கும், பிறகு எண் பலகை.</string>
+    <string name="money_colors">வருமானம் / செலவு நிறங்கள்</string>
+    <string name="money_colors_classic">நீலம் / சிவப்பு</string>
+    <string name="money_colors_green_red">பச்சை / சிவப்பு</string>
+    <string name="money_colors_blue_orange">நீலம் / ஆரஞ்சு (நிறக்குருடுக்கு எளிது)</string>
 </resources>

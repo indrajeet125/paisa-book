@@ -765,4 +765,24 @@
     <string name="faq_a_capture">అవును. More → ఆటో-క్యాప్చర్ తెరిచి చెల్లింపు నోటిఫికేషన్‌లను చదవండి ఆన్ చేయండి. UPI, బ్యాంక్, SMS యాప్‌ల చెల్లింపులు ఒక జాబితాలో వేచి ఉంటాయి: సేవ్ చేయడానికి జోడించు నొక్కండి (మొత్తం, తేదీ, సాధారణ వర్గం నింపబడతాయి) లేదా వదిలేయి. బ్యాంక్ SMSను పేస్ట్ లేదా షేర్ కూడా చేయవచ్చు. అంతా ఈ ఫోన్‌లోనే ఉంటుంది.</string>
     <string name="choose_from_contacts">కాంటాక్ట్‌ల నుండి ఎంచుకోండి</string>
     <string name="no_contacts_app">ఈ ఫోన్‌లో కాంటాక్ట్‌ల యాప్ లేదు. పేరు టైప్ చేయండి.</string>
+    <string name="entries_views">ఎంట్రీలు &amp; వీక్షణలు</string>
+    <string name="start_screen">ప్రారంభ స్క్రీన్</string>
+    <string name="month_start_day">నెల మొదలయ్యే రోజు</string>
+    <string name="day_n">తేదీ %1$d</string>
+    <string name="month_start_hint">జీతం 25న వస్తే 25 ఎంచుకోండి: ప్రతి నెల వీక్షణలు, గణాంకాలు, బడ్జెట్‌లలో 25 నుండి 24 వరకు ఉంటుంది.</string>
+    <string name="week_starts_on">వారం మొదలయ్యే రోజు</string>
+    <string name="carry_over">మునుపటి నిల్వ</string>
+    <string name="carry_over_hint">ప్రతి నెల పైన మునుపటి నెలల నుండి మిగిలిన మొత్తాన్ని చూపించు.</string>
+    <string name="carried_over">మునుపటి నిల్వ %1$s · మొత్తం నిల్వ %2$s</string>
+    <string name="show_time">ఎంట్రీలపై సమయం చూపించు</string>
+    <string name="show_description">వివరణ ఫీల్డ్ చూపించు</string>
+    <string name="autocomplete_notes">పాత నోట్‌లను సూచించు</string>
+    <string name="autocomplete_notes_hint">నోట్ టైప్ చేస్తున్నప్పుడు పాత నోట్‌లు కనిపిస్తాయి; ఒకటి ఎంచుకుంటే దాని వర్గం కూడా ఎంపికవుతుంది.</string>
+    <string name="use_subcategories">ఉప వర్గాలు వాడండి</string>
+    <string name="start_with_category">కొత్త ఎంట్రీని వర్గంతో మొదలుపెట్టండి</string>
+    <string name="start_with_category_hint">ముందు వర్గాల జాబితా తెరుచుకుంటుంది, తర్వాత నంబర్ ప్యాడ్.</string>
+    <string name="money_colors">ఆదాయం / ఖర్చు రంగులు</string>
+    <string name="money_colors_classic">నీలం / ఎరుపు</string>
+    <string name="money_colors_green_red">ఆకుపచ్చ / ఎరుపు</string>
+    <string name="money_colors_blue_orange">నీలం / నారింజ (వర్ణాంధత్వానికి సులభం)</string>
 </resources>

@@ -16,6 +16,9 @@ import androidx.lifecycle.lifecycleScope
 import com.example.expensetracker.data.capture.CaptureNotifier
 import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.theme.ExpenseTrackerTheme
+import com.example.expensetracker.theme.MoneyColors
+import com.example.expensetracker.theme.enumByName
+import androidx.compose.runtime.LaunchedEffect
 import com.example.expensetracker.utils.LocaleUtils
 import kotlinx.coroutines.launch
 
@@ -33,10 +36,13 @@ class MainActivity : FragmentActivity() {
     val settings = (application as ExpenseTrackerApp).container.settings
     // Only a fresh start: after rotation the same intent must not be read again.
     if (savedInstanceState == null) handle(intent)
+    MoneyColors.current = enumByName(settings.moneyColors.value, MoneyColors.CLASSIC)
     setContent {
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
       val colorTheme by settings.colorTheme.collectAsStateWithLifecycle()
       val textScale by settings.textScale.collectAsStateWithLifecycle()
+      val moneyColors by settings.moneyColors.flow.collectAsStateWithLifecycle()
+      LaunchedEffect(moneyColors) { MoneyColors.current = enumByName(moneyColors, MoneyColors.CLASSIC) }
       ExpenseTrackerTheme(themeMode, colorTheme, textScale) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() }
       }

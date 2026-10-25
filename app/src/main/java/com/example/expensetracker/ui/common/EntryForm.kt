@@ -134,9 +134,10 @@ fun FormTextRow(
     }
 }
 
-/** "23/10/2026 (Fri)   4:47 pm": tap the date to change the day, the time to change the time. */
+/** "23/10/2026 (Fri)   4:47 pm": tap the date to change the day, the time to change the time.
+ * The time is left out when [showTime] is off (More → Entries & views). */
 @Composable
-fun DateTimeRow(label: String, millis: Long, onChange: (Long) -> Unit, accent: Color, onOpen: () -> Unit = {}) {
+fun DateTimeRow(label: String, millis: Long, onChange: (Long) -> Unit, accent: Color, onOpen: () -> Unit = {}, showTime: Boolean = true) {
     var picking by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val timePattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
@@ -145,7 +146,7 @@ fun DateTimeRow(label: String, millis: Long, onChange: (Long) -> Unit, accent: C
             Dates.format(millis, "dd/MM/yyyy (EEE)"), fontSize = TextSize.item,
             modifier = Modifier.clickable(role = Role.Button) { onOpen(); picking = "date" }.padding(vertical = 12.dp),
         )
-        Text(
+        if (showTime) Text(
             Dates.format(millis, timePattern), fontSize = TextSize.item,
             modifier = Modifier.padding(start = 20.dp).clickable(role = Role.Button) { onOpen(); picking = "time" }.padding(vertical = 12.dp),
         )

@@ -57,6 +57,8 @@ import com.example.expensetracker.domain.money.AmountExpression
 import com.example.expensetracker.domain.money.Currencies
 import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Ledger
+import com.example.expensetracker.domain.report.NoteSuggestion
+import com.example.expensetracker.domain.report.NoteSuggestions
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.common.BackTopBar
 import com.example.expensetracker.ui.common.ChoiceDialog
@@ -135,6 +137,11 @@ private fun TransactionForm(
 ) {
     // Initial values come from the entry being edited, else from a template or the copied entry.
     val res = LocalResources.current
+    // Entry preferences (More → Entries & views).
+    val showTime by vm.viewPrefs.showTime.flow.collectAsStateWithLifecycle()
+    val showDescription by vm.viewPrefs.showDescription.flow.collectAsStateWithLifecycle()
+    val autocomplete by vm.viewPrefs.autocompleteNotes.flow.collectAsStateWithLifecycle()
+    val categoryFirst = existing == null && prefill == null && vm.viewPrefs.startWithCategory.value
     val start = existing ?: prefill?.takeIf { p -> ledger.account(p.accountId)?.archived == false }
     val activeAccounts = ledger.accounts.filter { !it.archived || it.id == existing?.accountId || it.id == existing?.toAccountId }
     var type by rememberSaveable { mutableStateOf(start?.type ?: TransactionType.EXPENSE) }
@@ -153,12 +160,12 @@ private fun TransactionForm(
     var receiptPath by rememberSaveable { mutableStateOf(existing?.receiptPath) }
     var worth by rememberSaveable { mutableStateOf(existing?.worth) }
     var repeat by rememberSaveable { mutableStateOf<Frequency?>(null) }
-    var picker by remember { mutableStateOf<String?>(null) }
+    var picker by remember { mutableStateOf(if (categoryFirst) "category" else null) }
     var error by remember { mutableStateOf<String?>(null) }
     var templateName by remember { mutableStateOf<String?>(null) }
     // The number pad shows only while the amount is being entered (open at first for a new entry);
     // tapping a text field or a picker row closes it so the phone keyboard never stacks on top.
-    var padOpen by rememberSaveable { mutableStateOf(existing == null) }
+    var padOpen by rememberSaveable { mutableStateOf(existing == null && !categoryFirst) }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(picker) { if (picker != null) padOpen = false }
 
@@ -239,7 +246,7 @@ private fun TransactionForm(
     Column(modifier.fillMaxSize()) {
         TransactionHeader(selectedType = type, onTypeSelected = { type = it; error = null })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            DateTimeRow(stringResource(R.string.date), date, { date = it }, accentColor, onOpen = { padOpen = false; focusManager.clearFocus() })
+            DateTimeRow(stringResource(R.string.date), date, { date = it }, accentColor, onOpen = { padOpen = false; focusManager.clearFocus() }, showTime = showTime)
             FormRow(
                 stringResource(R.string.amount), accentColor, active = padOpen,
                 onClick = { focusManager.clearFocus(); padOpen = true },
@@ -300,8 +307,12 @@ private fun TransactionForm(
                 }
             }
             FormTextRow(stringResource(R.string.note), note, { note = it }, accentColor, onFocused = { padOpen = false })
+            if (autocomplete) NoteChips(note, type, ledger) { s ->
+                note = s.note
+                if (categoryId == null && type != TransactionType.TRANSFER) categoryId = s.categoryId?.takeIf { ledger.category(it)?.kind == kind }
+            }
             FormGap()
-            FormTextRow(stringResource(R.string.description), description, { description = it }, accentColor, singleLine = false, onFocused = { padOpen = false })
+            if (showDescription || description.isNotBlank()) FormTextRow(stringResource(R.string.description), description, { description = it }, accentColor, singleLine = false, onFocused = { padOpen = false })
             Column(Modifier.padding(horizontal = 16.dp)) {
                 if (type == TransactionType.EXPENSE) WorthField(worth) { worth = it }
                 ReceiptField(vm, receiptPath) { receiptPath = it }
@@ -338,7 +349,10 @@ private fun TransactionForm(
             onPick = { if (picker == "account") { accountId = it.id } else { toAccountId = it.id } },
             onDismiss = { picker = null },
         )
-        "category" -> CategoryPicker(vm, ledger, kind, onPick = { categoryId = it }, onDismiss = { picker = null }, selectedId = categoryId)
+        "category" -> CategoryPicker(
+            vm, ledger, kind,
+            // Category first: the number pad opens once the category is chosen.
+            onPick = { categoryId = it; if (categoryFirst && amount == "0") padOpen = true }, onDismiss = { picker = null }, selectedId = categoryId)
     }
 
     templateName?.let { initial ->
@@ -452,6 +466,22 @@ private fun WorthField(value: Worth?, onChange: (Worth?) -> Unit) {
                         label = { Text("${label.first} ${stringResource(label.second)}", fontSize = TextSize.caption) },
                     )
                 }
+        }
+    }
+}
+
+/** Earlier notes matching what is typed; tapping one fills the note (and its category if none yet). */
+@Composable
+private fun NoteChips(typed: String, type: TransactionType, ledger: Ledger, onPick: (NoteSuggestion) -> Unit) {
+    if (type == TransactionType.TRANSFER) return
+    val suggestions = remember(typed, type, ledger) { NoteSuggestions.find(typed, type, ledger.transactions) }
+    if (suggestions.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        suggestions.forEach { s ->
+            SuggestionChip(onClick = { onPick(s) }, label = { Text(s.note, fontSize = TextSize.caption, maxLines = 1) })
         }
     }
 }

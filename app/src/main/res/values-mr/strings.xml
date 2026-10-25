@@ -765,4 +765,24 @@
     <string name="faq_a_capture">हो. More → ऑटो-कॅप्चर उघडा आणि पेमेंटच्या सूचना वाचा चालू करा. UPI, बँक आणि SMS ॲपचे पेमेंट एका यादीत थांबतील: जतन करण्यासाठी जोडा दाबा (रक्कम, तारीख आणि नेहमीची श्रेणी भरलेली असेल) किंवा सोडा. बँक SMS पेस्ट किंवा शेअरही करू शकता. सर्व काही याच फोनवर राहते.</string>
     <string name="choose_from_contacts">संपर्कांमधून निवडा</string>
     <string name="no_contacts_app">या फोनवर संपर्क ॲप नाही. नाव टाइप करा.</string>
+    <string name="entries_views">नोंदी आणि दृश्ये</string>
+    <string name="start_screen">सुरुवातीची स्क्रीन</string>
+    <string name="month_start_day">महिना सुरू होतो</string>
+    <string name="day_n">तारीख %1$d</string>
+    <string name="month_start_hint">पगार 25 तारखेला येत असेल तर 25 निवडा: प्रत्येक महिना दृश्ये, आकडेवारी आणि बजेटमध्ये 25 ते 24 असा चालेल.</string>
+    <string name="week_starts_on">आठवडा सुरू होतो</string>
+    <string name="carry_over">मागील शिल्लक</string>
+    <string name="carry_over_hint">प्रत्येक महिन्याच्या वर मागील महिन्यांची शिल्लक दाखवा.</string>
+    <string name="carried_over">मागील शिल्लक %1$s · एकूण शिल्लक %2$s</string>
+    <string name="show_time">नोंदींवर वेळ दाखवा</string>
+    <string name="show_description">वर्णनाची जागा दाखवा</string>
+    <string name="autocomplete_notes">जुन्या नोंदी सुचवा</string>
+    <string name="autocomplete_notes_hint">टीप लिहिताना जुन्या टीपा दिसतील; एक निवडल्यास तिची श्रेणीही निवडली जाईल.</string>
+    <string name="use_subcategories">उपश्रेणी वापरा</string>
+    <string name="start_with_category">नवीन नोंद श्रेणीपासून सुरू करा</string>
+    <string name="start_with_category_hint">आधी श्रेणींची यादी उघडेल, मग नंबर पॅड.</string>
+    <string name="money_colors">उत्पन्न / खर्चाचे रंग</string>
+    <string name="money_colors_classic">निळा / लाल</string>
+    <string name="money_colors_green_red">हिरवा / लाल</string>
+    <string name="money_colors_blue_orange">निळा / नारिंगी (रंगांधळेपणासाठी सोपे)</string>
 </resources>

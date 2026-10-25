@@ -765,4 +765,24 @@
     <string name="faq_a_capture">হ্যাঁ। More → অটো-ক্যাপচার খুলে পেমেন্টের নোটিফিকেশন পড়ুন চালু করুন। UPI, ব্যাংক ও SMS অ্যাপের পেমেন্ট একটি তালিকায় অপেক্ষা করবে: সেভ করতে যোগ করুন চাপুন (পরিমাণ, তারিখ ও সাধারণ ক্যাটাগরি ভরা থাকবে) বা বাদ দিন। ব্যাংকের SMS পেস্ট বা শেয়ারও করতে পারেন। সবকিছু এই ফোনেই থাকে।</string>
     <string name="choose_from_contacts">কন্টাক্ট থেকে বেছে নিন</string>
     <string name="no_contacts_app">এই ফোনে কোনো কন্টাক্ট অ্যাপ নেই। নামটি টাইপ করুন।</string>
+    <string name="entries_views">এন্ট্রি ও ভিউ</string>
+    <string name="start_screen">শুরুর স্ক্রিন</string>
+    <string name="month_start_day">মাস শুরু হয়</string>
+    <string name="day_n">তারিখ %1$d</string>
+    <string name="month_start_hint">বেতন ২৫ তারিখে এলে ২৫ বেছে নিন: প্রতিটি মাস ভিউ, পরিসংখ্যান ও বাজেটে ২৫ থেকে ২৪ পর্যন্ত চলবে।</string>
+    <string name="week_starts_on">সপ্তাহ শুরু হয়</string>
+    <string name="carry_over">আগের বাকি</string>
+    <string name="carry_over_hint">প্রতি মাসের উপরে আগের মাসগুলো থেকে বাকি থাকা টাকা দেখান।</string>
+    <string name="carried_over">আগের বাকি %1$s · মোট ব্যালেন্স %2$s</string>
+    <string name="show_time">এন্ট্রিতে সময় দেখান</string>
+    <string name="show_description">বিবরণের ঘর দেখান</string>
+    <string name="autocomplete_notes">আগের নোট সাজেস্ট করুন</string>
+    <string name="autocomplete_notes_hint">নোট লেখার সময় আগের নোট দেখাবে; একটি বেছে নিলে তার ক্যাটাগরিও বেছে নেওয়া হবে।</string>
+    <string name="use_subcategories">সাব-ক্যাটাগরি ব্যবহার করুন</string>
+    <string name="start_with_category">নতুন এন্ট্রি ক্যাটাগরি দিয়ে শুরু করুন</string>
+    <string name="start_with_category_hint">আগে ক্যাটাগরির তালিকা খুলবে, তারপর নম্বর প্যাড।</string>
+    <string name="money_colors">আয় / খরচের রং</string>
+    <string name="money_colors_classic">নীল / লাল</string>
+    <string name="money_colors_green_red">সবুজ / লাল</string>
+    <string name="money_colors_blue_orange">নীল / কমলা (বর্ণান্ধতার জন্য সুবিধাজনক)</string>
 </resources>

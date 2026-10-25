@@ -772,4 +772,24 @@
     <string name="faq_a_capture">Yes. Open More → Auto-capture and turn on Read payment notifications. Payments from UPI, bank and SMS apps then wait in a review list: tap Add to save one (amount, date and the usual category are filled in) or Ignore. You can also paste or share a bank SMS. Everything stays on this phone.</string>
     <string name="choose_from_contacts">Choose from contacts</string>
     <string name="no_contacts_app">No contacts app on this phone. Type the name instead.</string>
+    <string name="entries_views">Entries &amp; views</string>
+    <string name="start_screen">Start screen</string>
+    <string name="month_start_day">Month starts on</string>
+    <string name="day_n">Day %1$d</string>
+    <string name="month_start_hint">For a salary on the 25th, choose day 25: each month then runs from the 25th to the 24th in views, stats and budgets.</string>
+    <string name="week_starts_on">Week starts on</string>
+    <string name="carry_over">Carry-over</string>
+    <string name="carry_over_hint">Show what was left from earlier months at the top of each month.</string>
+    <string name="carried_over">Carried over %1$s · Balance %2$s</string>
+    <string name="show_time">Show time on entries</string>
+    <string name="show_description">Show description field</string>
+    <string name="autocomplete_notes">Suggest earlier notes</string>
+    <string name="autocomplete_notes_hint">While typing a note, earlier notes appear; picking one also picks its category.</string>
+    <string name="use_subcategories">Use subcategories</string>
+    <string name="start_with_category">Start a new entry with the category</string>
+    <string name="start_with_category_hint">The category list opens first, then the number pad.</string>
+    <string name="money_colors">Income / expense colours</string>
+    <string name="money_colors_classic">Blue / red</string>
+    <string name="money_colors_green_red">Green / red</string>
+    <string name="money_colors_blue_orange">Blue / orange (colour-blind friendly)</string>
 </resources>

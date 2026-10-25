@@ -4,6 +4,22 @@ All notable changes to this project. Dates are when the change was committed.
 
 Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 
+## [3.3.0] — not released
+
+### Added
+- **Entries & views** page in More (📒):
+  - Start screen: Daily, Calendar, Weekly, Monthly or Summary.
+  - **Month starts on day N** (for a salary on the 25th: months run 25–24) in views, stats and
+    budgets. Day 29–31 shortens in short months without drifting.
+  - Week starts on Sunday or Monday (calendar grid, weekly view, weekday chart).
+  - **Carry-over**: what was left from earlier months, and the balance including this month.
+  - Show or hide the time and the description on the entry form.
+  - **Note suggestions** from earlier entries; picking one also picks its category.
+  - Subcategories on or off.
+  - Start a new entry with the category instead of the number pad.
+- **Income / expense colours** in Appearance: blue / red, green / red, or blue / orange
+  (colour-blind friendly).
+
 ## [3.2.0] — not released
 
 ### Added

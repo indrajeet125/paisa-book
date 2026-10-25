@@ -2,6 +2,7 @@ package com.example.expensetracker.data.prefs
 
 import com.example.expensetracker.data.security.LockoutState
 import android.content.Context
+import android.content.SharedPreferences
 import com.example.expensetracker.data.security.Crypto
 import com.example.expensetracker.domain.money.CurrencyConverter
 import com.example.expensetracker.domain.money.ExchangeRate
@@ -173,6 +174,40 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
     var lastCaptureReminderAt: Long
         get() = prefs.getLong(KEY_LAST_CAPTURE_REMINDER, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_CAPTURE_REMINDER, value).apply()
+
+    // --- Entry and view preferences (More → Entries & views) ---
+
+    /** One saved preference that screens can watch. */
+    inner class Pref<T>(private val key: String, initial: T, private val put: SharedPreferences.Editor.(String, T) -> Unit) {
+        private val state = MutableStateFlow(initial)
+        val flow: StateFlow<T> = state.asStateFlow()
+        val value: T get() = state.value
+
+        fun set(value: T) {
+            prefs.edit().apply { put(key, value) }.apply()
+            state.value = value
+        }
+    }
+
+    private fun bool(key: String, default: Boolean) = Pref(key, prefs.getBoolean(key, default)) { k, v -> putBoolean(k, v) }
+    private fun int(key: String, default: Int) = Pref(key, prefs.getInt(key, default)) { k, v -> putInt(k, v) }
+    private fun string(key: String, default: String) = Pref(key, prefs.getString(key, null) ?: default) { k, v -> putString(k, v) }
+
+    /** Transactions view shown first: DAILY, CALENDAR, WEEKLY, MONTHLY or SUMMARY. */
+    val startView = string("start_view", "DAILY")
+    /** Day of the month a budget month starts on, 1–31 (e.g. 25 for a salary on the 25th). */
+    val monthStartDay = int("month_start_day", 1)
+    val weekStartsMonday = bool("week_starts_monday", false)
+    /** Show what was left from earlier months at the top of a month. */
+    val carryOver = bool("carry_over", false)
+    /** Name of an income / expense colour set (see theme.MoneyColors). */
+    val moneyColors = string("money_colors", "CLASSIC")
+    val showTime = bool("show_time", true)
+    val showDescription = bool("show_description", true)
+    val autocompleteNotes = bool("autocomplete_notes", true)
+    val subcategories = bool("subcategories", true)
+    /** New entries start with the category list instead of the number pad. */
+    val startWithCategory = bool("start_with_category", false)
 
     /** Replaces everything at once (used by backup restore). */
     fun restore(mainCurrency: String, rates: List<ExchangeRate>) {

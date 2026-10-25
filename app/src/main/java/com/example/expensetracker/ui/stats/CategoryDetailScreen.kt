@@ -71,7 +71,7 @@ fun CategoryDetailScreen(vm: AppViewModel, key: CategoryDetail, open: (NavKey) -
         Scaffold(
             topBar = {
                 BackTopBar(main?.let { "${it.icon} ${it.name}" }.orEmpty(), onBack) {
-                    PeriodNavigator(Dates.format(month, "MMM yyyy"), { month = Dates.addMonths(month, -1) }, { month = Dates.addMonths(month, 1) })
+                    PeriodNavigator(Dates.periodLabel(month), { month = Dates.addMonths(month, -1) }, { month = Dates.addMonths(month, 1) })
                 }
             },
         ) { padding ->
