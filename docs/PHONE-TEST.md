@@ -39,6 +39,14 @@ into it with Merge if you want real-looking data). It cannot test step 2's updat
 - [ ] Note any bank message that was missed or read wrongly (change the numbers) so it can be
   added to the tests.
 
+### Friends and amounts
+- [ ] Split → + Add friend → 📇 **Choose from contacts**: pick someone; name and number are
+  filled in and can be edited. Android asks for no contacts permission.
+- [ ] Same from Lend / Borrow → + New friend and from a group's members.
+- [ ] English, INR: type 20 → "Twenty rupees"; 125050 → "One lakh twenty-five thousand fifty
+  rupees"; 99.50 → "Ninety-nine rupees and fifty paise". Shown on a new entry, a split expense
+  and Settle up. Other languages and currencies show no words.
+
 ### Fixes
 - [ ] Transactions tab with a long month name (largest text size, Tamil or Telugu): the period,
   ☆, 🔍 and Filter stay on one line.

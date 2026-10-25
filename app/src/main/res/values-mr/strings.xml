@@ -763,4 +763,6 @@
     <string name="feat_auto_capture">UPI, बँक आणि SMS सूचनांमधून पेमेंट आपोआप पकडा, मग जोडा किंवा सोडा</string>
     <string name="faq_q_capture">पेमेंट आपोआप जोडले जाऊ शकतात का?</string>
     <string name="faq_a_capture">हो. More → ऑटो-कॅप्चर उघडा आणि पेमेंटच्या सूचना वाचा चालू करा. UPI, बँक आणि SMS ॲपचे पेमेंट एका यादीत थांबतील: जतन करण्यासाठी जोडा दाबा (रक्कम, तारीख आणि नेहमीची श्रेणी भरलेली असेल) किंवा सोडा. बँक SMS पेस्ट किंवा शेअरही करू शकता. सर्व काही याच फोनवर राहते.</string>
+    <string name="choose_from_contacts">संपर्कांमधून निवडा</string>
+    <string name="no_contacts_app">या फोनवर संपर्क ॲप नाही. नाव टाइप करा.</string>
 </resources>

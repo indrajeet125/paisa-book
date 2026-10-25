@@ -62,6 +62,7 @@ import com.example.expensetracker.ui.common.BackTopBar
 import com.example.expensetracker.ui.common.ChoiceDialog
 import com.example.expensetracker.ui.common.ConfirmDialog
 import com.example.expensetracker.ui.common.AccountPickerPanel
+import com.example.expensetracker.ui.common.AmountInWords
 import com.example.expensetracker.ui.common.AmountPad
 import com.example.expensetracker.ui.common.DateTimeRow
 import com.example.expensetracker.ui.common.FormGap
@@ -245,6 +246,7 @@ private fun TransactionForm(
             ) {
                 FormValue("${Currencies.symbol(currency)} $amount")
             }
+            AmountInWords(amount, currency, Modifier.padding(horizontal = 16.dp))
             if (transfer) {
                 // From / To with a swap button between them (between currencies the amounts swap too).
                 Box {

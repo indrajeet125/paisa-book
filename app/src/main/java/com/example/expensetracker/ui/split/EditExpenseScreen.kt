@@ -265,6 +265,7 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
         }
+        AmountInWords(if (itemized) Money.toPlain(total, currency) else amount, currency, Modifier.padding(start = 8.dp))
         DateTimeRow(stringResource(R.string.date), date, { date = it }, ExpenseColor)
         FieldRow(stringResource(R.string.category), ledger.category(categoryId)?.let { "${it.icon} ${it.name}" } ?: stringResource(R.string.none), { picker = "category" })
         FieldRow(stringResource(R.string.group), ledger.group(groupId)?.name ?: stringResource(R.string.no_group), if (existing == null || groupId == null) ({ picker = "group" }) else null)

@@ -770,4 +770,6 @@
     <string name="feat_auto_capture">Auto-capture payments from UPI, bank and SMS alerts, then add or ignore them</string>
     <string name="faq_q_capture">Can payments be added automatically?</string>
     <string name="faq_a_capture">Yes. Open More → Auto-capture and turn on Read payment notifications. Payments from UPI, bank and SMS apps then wait in a review list: tap Add to save one (amount, date and the usual category are filled in) or Ignore. You can also paste or share a bank SMS. Everything stays on this phone.</string>
+    <string name="choose_from_contacts">Choose from contacts</string>
+    <string name="no_contacts_app">No contacts app on this phone. Type the name instead.</string>
 </resources>

@@ -103,6 +103,8 @@ waiting for phone testing · ⏳ planned
 | Same payment from the bank SMS and the UPI app is added once | ✅ unit tests |
 | OTPs, offers, bills, payment requests and failed payments are skipped | ✅ unit tests |
 | "N payments to review" banner on Transactions, notification per payment and a daily reminder | 📱 |
+| Add friend: 📇 Choose from contacts (name and number, no contacts permission) | 📱 |
+| Amount in words under the amount (INR, English): "Twenty rupees" | ✅ unit tests, 📱 |
 
 Not possible in a local-only app: bank syncing, cloud sync, sharing with other users.
 Auto-capture works only from what the phone shows; it cannot fetch past bank history.

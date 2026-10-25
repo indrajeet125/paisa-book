@@ -20,6 +20,10 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   - Keeps only amount, name, date, reference and the last account digits; the message itself
     is never stored or logged. Nothing leaves the phone.
 - ✨ App features and Help list auto-capture.
+- **Choose from contacts** when adding a friend: fills the name and number from the phone's
+  contact picker. No contacts permission; only the picked contact is read.
+- **Amount in words** under the amount while typing (INR, English), e.g. "One thousand two
+  hundred fifty rupees", to catch an extra or missing zero.
 - `docs/PHONE-TEST.md`: one checklist of everything to test on a phone (replaces the list in
   `docs/compatibility.md`).
 
