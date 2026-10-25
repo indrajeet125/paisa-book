@@ -127,6 +127,21 @@ class RoomTransactionRepository(
     override suspend fun getTransaction(id: String): Transaction? = dao.get(id)?.toDomain()
 
     override suspend fun save(transaction: Transaction): Transaction {
+        validate(transaction)
+        val now = clock()
+        val saved = transaction.copy(createdAt = createdAt(transaction.createdAt, now), updatedAt = now)
+        dao.upsert(saved.toEntity())
+        return saved
+    }
+
+    /** Checks every entry first, then writes them in one database transaction: all or nothing. */
+    override suspend fun saveAll(transactions: List<Transaction>) {
+        transactions.forEach { validate(it) }
+        val now = clock()
+        dao.upsertAll(transactions.map { it.copy(createdAt = createdAt(it.createdAt, now), updatedAt = now).toEntity() })
+    }
+
+    private fun validate(transaction: Transaction) {
         require(transaction.amountMinor > 0) { "Amount must be greater than zero" }
         if (transaction.type == TransactionType.TRANSFER) {
             require(transaction.toAccountId != null && transaction.toAccountId != transaction.accountId) {
@@ -138,10 +153,6 @@ class RoomTransactionRepository(
                 "Only transfers have a target account"
             }
         }
-        val now = clock()
-        val saved = transaction.copy(createdAt = createdAt(transaction.createdAt, now), updatedAt = now)
-        dao.upsert(saved.toEntity())
-        return saved
     }
 
     override suspend fun delete(id: String) = dao.softDelete(id, clock())

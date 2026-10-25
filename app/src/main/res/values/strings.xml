@@ -835,4 +835,21 @@
     <string name="bill_tax_extra">Tax and charges</string>
     <string name="receipt_total_matches">Matches the receipt total %1$s ✓</string>
     <string name="receipt_total_differs">Receipt total is %1$s: check the lines before saving</string>
+    <string name="import_csv">Import CSV</string>
+    <string name="import_csv_hint">Import a bank statement or another app\'s export saved as CSV. You check everything before anything is added; it stays on this phone.</string>
+    <string name="choose_file">Choose file</string>
+    <string name="import_unreadable">This file could not be read. Save the statement as CSV and try again.</string>
+    <string name="import_csv_empty">Choose a CSV file to see what it contains.</string>
+    <string name="col_date">Date column</string>
+    <string name="col_description">Description column</string>
+    <string name="col_money_out">Money out column</string>
+    <string name="col_money_in">Money in column</string>
+    <string name="col_amount">Amount column</string>
+    <string name="choose_column">Choose column</string>
+    <string name="import_summary">%1$d to add · %2$d already in the app · %3$d unreadable</string>
+    <string name="import_n">Import %1$d entries</string>
+    <string name="import_done">%1$d entries imported</string>
+    <string name="import_bad_date">date not read</string>
+    <string name="import_bad_amount">amount not read</string>
+    <string name="import_already_there">already in the app</string>
 </resources>

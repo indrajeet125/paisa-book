@@ -828,4 +828,21 @@
     <string name="bill_tax_extra">வரி மற்றும் கட்டணங்கள்</string>
     <string name="receipt_total_matches">ரசீது மொத்தம் %1$s உடன் பொருந்துகிறது ✓</string>
     <string name="receipt_total_differs">ரசீது மொத்தம் %1$s: சேமிக்கும் முன் வரிகளைச் சரிபார்க்கவும்</string>
+    <string name="import_csv">CSV இறக்குமதி</string>
+    <string name="import_csv_hint">CSV ஆகச் சேமித்த வங்கி அறிக்கை அல்லது வேறு ஆப்பின் ஏற்றுமதியை இறக்குமதி செய்யுங்கள். எதுவும் சேர்க்கும் முன் நீங்கள் எல்லாவற்றையும் பார்க்கலாம்; எல்லாம் இந்த போனிலேயே இருக்கும்.</string>
+    <string name="choose_file">கோப்பைத் தேர்ந்தெடு</string>
+    <string name="import_unreadable">இந்தக் கோப்பைப் படிக்க முடியவில்லை. அறிக்கையை CSV ஆகச் சேமித்து மீண்டும் முயலவும்.</string>
+    <string name="import_csv_empty">அதில் என்ன உள்ளது எனப் பார்க்க CSV கோப்பைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="col_date">தேதி நெடுவரிசை</string>
+    <string name="col_description">விளக்க நெடுவரிசை</string>
+    <string name="col_money_out">வெளியேறிய பண நெடுவரிசை</string>
+    <string name="col_money_in">வந்த பண நெடுவரிசை</string>
+    <string name="col_amount">தொகை நெடுவரிசை</string>
+    <string name="choose_column">நெடுவரிசையைத் தேர்ந்தெடு</string>
+    <string name="import_summary">%1$d சேர்க்க · %2$d ஏற்கனவே ஆப்பில் · %3$d படிக்க முடியவில்லை</string>
+    <string name="import_n">%1$d பதிவுகளை இறக்குமதி செய்</string>
+    <string name="import_done">%1$d பதிவுகள் இறக்குமதி செய்யப்பட்டன</string>
+    <string name="import_bad_date">தேதி படிக்கப்படவில்லை</string>
+    <string name="import_bad_amount">தொகை படிக்கப்படவில்லை</string>
+    <string name="import_already_there">ஏற்கனவே ஆப்பில் உள்ளது</string>
 </resources>

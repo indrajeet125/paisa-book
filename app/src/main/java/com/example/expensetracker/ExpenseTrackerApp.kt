@@ -112,6 +112,14 @@ class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
 
+    /** Text of a file the user picked (a CSV to import); null if it cannot be read or is over 5 MB. */
+    fun readText(uri: android.net.Uri): String? = runCatching {
+        appContext.contentResolver.openInputStream(uri)?.use { input ->
+            val bytes = input.readNBytesCompat(5 * 1024 * 1024 + 1)
+            if (bytes.size > 5 * 1024 * 1024) null else String(bytes, Charsets.UTF_8)
+        }
+    }.getOrNull()
+
     /** Redraws the home-screen widget (if one is placed) after data or the PIN changed. */
     fun refreshWidget() = MonthWidget.refresh(appContext)
 
@@ -141,4 +149,16 @@ class AppContainer(context: Context) {
             settlements.observeSettlements(),
         ) { p, g, e, s -> Ledger(people = p, groups = g, expenses = e, settlements = s) },
     ) { (a, c, t), rest -> rest.copy(accounts = a, categories = c, transactions = t) }
+}
+
+/** Reads up to [limit] bytes (InputStream.readNBytes needs API 33). */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }

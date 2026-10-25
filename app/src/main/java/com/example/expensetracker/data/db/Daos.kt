@@ -147,6 +147,10 @@ interface TransactionDao {
     @Upsert
     suspend fun upsert(transaction: TransactionEntity)
 
+    /** Room runs a list upsert in one transaction: all rows or none. */
+    @Upsert
+    suspend fun upsertAll(transactions: List<TransactionEntity>)
+
     @Query("UPDATE txn SET deletedAt = :at, updatedAt = :at WHERE id = :id")
     suspend fun softDelete(id: String, at: Long)
 

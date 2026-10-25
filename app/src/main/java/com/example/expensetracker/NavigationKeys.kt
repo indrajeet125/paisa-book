@@ -85,3 +85,6 @@ enum class CaptureNotice { ADDED, DUPLICATE, NOT_PAYMENT }
 
 /** One bill split into lines with their own categories; one expense per line. */
 @Serializable data object ItemizedBillEntry : NavKey
+
+/** Import a bank statement or another app's export (CSV). */
+@Serializable data object ImportCsv : NavKey

@@ -209,7 +209,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Saves several entries at once (an itemized bill). */
     fun saveTransactions(list: List<Transaction>, onSuccess: () -> Unit) = act(onSuccess) {
-        list.forEach { c.transactions.save(it) }
+        c.transactions.saveAll(list)
         c.sounds.success()
         val total = list.groupBy { it.currency }.entries.joinToString(", ") { (cur, l) -> Money.format(l.sumOf { it.amountMinor }, cur) }
         log(R.string.log_added, "${typeLabel(TransactionType.EXPENSE)} $total")
@@ -490,6 +490,11 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
                 message(text(R.string.msg_backup_failed, e.message.orEmpty()))
             }
         }
+    }
+
+    /** Reads a picked CSV file off the main thread; null when it cannot be read. */
+    fun readCsvFile(uri: Uri, onDone: (String?) -> Unit) {
+        viewModelScope.launch { onDone(withContext(Dispatchers.IO) { c.readText(uri) }) }
     }
 
     fun exportCsv(uri: Uri) {

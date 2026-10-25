@@ -828,4 +828,21 @@
     <string name="bill_tax_extra">ট্যাক্স ও চার্জ</string>
     <string name="receipt_total_matches">রসিদের মোট %1$s-এর সাথে মিলেছে ✓</string>
     <string name="receipt_total_differs">রসিদের মোট %1$s: সেভ করার আগে লাইনগুলো দেখে নিন</string>
+    <string name="import_csv">CSV ইমপোর্ট</string>
+    <string name="import_csv_hint">CSV হিসেবে সেভ করা ব্যাংক স্টেটমেন্ট বা অন্য অ্যাপের এক্সপোর্ট ইমপোর্ট করুন। কিছু যোগ হওয়ার আগে আপনি সব দেখে নেন; সব এই ফোনেই থাকে।</string>
+    <string name="choose_file">ফাইল বেছে নিন</string>
+    <string name="import_unreadable">ফাইলটি পড়া গেল না। স্টেটমেন্ট CSV হিসেবে সেভ করে আবার চেষ্টা করুন।</string>
+    <string name="import_csv_empty">এতে কী আছে দেখতে একটি CSV ফাইল বেছে নিন।</string>
+    <string name="col_date">তারিখের কলাম</string>
+    <string name="col_description">বিবরণের কলাম</string>
+    <string name="col_money_out">খরচ হওয়া টাকার কলাম</string>
+    <string name="col_money_in">আসা টাকার কলাম</string>
+    <string name="col_amount">টাকার পরিমাণের কলাম</string>
+    <string name="choose_column">কলাম বেছে নিন</string>
+    <string name="import_summary">%1$dটি যোগ হবে · %2$dটি আগেই অ্যাপে · %3$dটি পড়া যায়নি</string>
+    <string name="import_n">%1$dটি এন্ট্রি ইমপোর্ট করুন</string>
+    <string name="import_done">%1$dটি এন্ট্রি ইমপোর্ট হয়েছে</string>
+    <string name="import_bad_date">তারিখ পড়া যায়নি</string>
+    <string name="import_bad_amount">পরিমাণ পড়া যায়নি</string>
+    <string name="import_already_there">আগেই অ্যাপে আছে</string>
 </resources>

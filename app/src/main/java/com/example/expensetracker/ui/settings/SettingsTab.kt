@@ -48,6 +48,7 @@ import androidx.compose.foundation.clickable
 import com.example.expensetracker.AppFeatures
 import com.example.expensetracker.CaptureReview
 import com.example.expensetracker.Calculator
+import com.example.expensetracker.ImportCsv
 import com.example.expensetracker.ExportReports
 import com.example.expensetracker.ManageCategories
 import com.example.expensetracker.SavingsGoals
@@ -323,6 +324,9 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             ) { Text(stringResource(R.string.restore_safety_copy)) }
             OutlinedButton(onClick = { csvLauncher.launch("money-history.csv") }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.export_csv))
+            }
+            OutlinedButton(onClick = { open(ImportCsv) }, modifier = Modifier.fillMaxWidth()) {
+                Text("📥 " + stringResource(R.string.import_csv))
             }
         }
 

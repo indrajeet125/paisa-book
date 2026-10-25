@@ -40,6 +40,7 @@ import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.accounts.AccountDetailScreen
 import com.example.expensetracker.ui.capture.CaptureReviewScreen
 import com.example.expensetracker.ui.tools.CalculatorScreen
+import com.example.expensetracker.ui.tools.ImportCsvScreen
 import com.example.expensetracker.ui.accounts.EditAccountScreen
 import com.example.expensetracker.ui.common.LockScreen
 import com.example.expensetracker.ui.main.MainScreen
@@ -155,6 +156,7 @@ fun MainNavigation() {
           entry<HelpFaq> { Readable { HelpScreen(back) } }
           entry<CaptureReview> { Readable { CaptureReviewScreen(vm, it.notice, open, back) } }
           entry<Calculator> { Readable { CalculatorScreen(open, back) } }
+          entry<ImportCsv> { Readable { ImportCsvScreen(vm, back) } }
           entry<ItemizedBillEntry> { Readable { ItemizedBillScreen(vm, back) } }
         },
     )

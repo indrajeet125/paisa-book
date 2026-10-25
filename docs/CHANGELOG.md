@@ -39,6 +39,10 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   lock on it shows no amounts.
 - **Receipt review**: scan a receipt on a bill with several categories; each line waits for review
   and a category, and the total is checked against the printed one.
+- **CSV import** (More → Backup → Import CSV): a bank statement or another app's export; columns are
+  guessed (date, description, amount or money out / in), entries already in the app are skipped,
+  and everything is checked before one all-or-nothing import. Imported entries get the tag
+  "imported".
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").

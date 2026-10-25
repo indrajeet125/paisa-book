@@ -828,4 +828,21 @@
     <string name="bill_tax_extra">పన్ను, ఛార్జీలు</string>
     <string name="receipt_total_matches">రసీదు మొత్తం %1$sతో సరిపోయింది ✓</string>
     <string name="receipt_total_differs">రసీదు మొత్తం %1$s: సేవ్ చేసే ముందు లైన్‌లు చూడండి</string>
+    <string name="import_csv">CSV దిగుమతి</string>
+    <string name="import_csv_hint">CSVగా సేవ్ చేసిన బ్యాంక్ స్టేట్‌మెంట్ లేదా ఇతర యాప్ ఎగుమతిని దిగుమతి చేయండి. ఏదైనా జోడించే ముందు మీరు అన్నీ చూస్తారు; అంతా ఈ ఫోన్‌లోనే ఉంటుంది.</string>
+    <string name="choose_file">ఫైల్ ఎంచుకోండి</string>
+    <string name="import_unreadable">ఈ ఫైల్ చదవలేకపోయాం. స్టేట్‌మెంట్‌ను CSVగా సేవ్ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="import_csv_empty">అందులో ఏముందో చూడటానికి CSV ఫైల్ ఎంచుకోండి.</string>
+    <string name="col_date">తేదీ కాలమ్</string>
+    <string name="col_description">వివరణ కాలమ్</string>
+    <string name="col_money_out">వెళ్లిన డబ్బు కాలమ్</string>
+    <string name="col_money_in">వచ్చిన డబ్బు కాలమ్</string>
+    <string name="col_amount">మొత్తం కాలమ్</string>
+    <string name="choose_column">కాలమ్ ఎంచుకోండి</string>
+    <string name="import_summary">%1$d జోడించాలి · %2$d ఇప్పటికే యాప్‌లో · %3$d చదవలేదు</string>
+    <string name="import_n">%1$d ఎంట్రీలు దిగుమతి చేయి</string>
+    <string name="import_done">%1$d ఎంట్రీలు దిగుమతి అయ్యాయి</string>
+    <string name="import_bad_date">తేదీ చదవలేదు</string>
+    <string name="import_bad_amount">మొత్తం చదవలేదు</string>
+    <string name="import_already_there">ఇప్పటికే యాప్‌లో ఉంది</string>
 </resources>

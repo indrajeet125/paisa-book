@@ -828,4 +828,21 @@
     <string name="bill_tax_extra">कर आणि शुल्क</string>
     <string name="receipt_total_matches">पावतीच्या एकूण %1$s शी जुळते ✓</string>
     <string name="receipt_total_differs">पावतीची एकूण रक्कम %1$s आहे: जतन करण्यापूर्वी ओळी तपासा</string>
+    <string name="import_csv">CSV आयात करा</string>
+    <string name="import_csv_hint">CSV म्हणून जतन केलेले बँक स्टेटमेंट किंवा दुसऱ्या ॲपचे एक्सपोर्ट आयात करा. काहीही जोडण्यापूर्वी तुम्ही सर्व तपासता; सर्व याच फोनवर राहते.</string>
+    <string name="choose_file">फाइल निवडा</string>
+    <string name="import_unreadable">ही फाइल वाचता आली नाही. स्टेटमेंट CSV म्हणून जतन करून पुन्हा प्रयत्न करा.</string>
+    <string name="import_csv_empty">त्यात काय आहे ते पाहण्यासाठी CSV फाइल निवडा.</string>
+    <string name="col_date">तारखेचा कॉलम</string>
+    <string name="col_description">वर्णनाचा कॉलम</string>
+    <string name="col_money_out">गेलेल्या पैशांचा कॉलम</string>
+    <string name="col_money_in">आलेल्या पैशांचा कॉलम</string>
+    <string name="col_amount">रकमेचा कॉलम</string>
+    <string name="choose_column">कॉलम निवडा</string>
+    <string name="import_summary">%1$d जोडायच्या · %2$d आधीच ॲपमध्ये · %3$d वाचता आल्या नाहीत</string>
+    <string name="import_n">%1$d नोंदी आयात करा</string>
+    <string name="import_done">%1$d नोंदी आयात झाल्या</string>
+    <string name="import_bad_date">तारीख वाचता आली नाही</string>
+    <string name="import_bad_amount">रक्कम वाचता आली नाही</string>
+    <string name="import_already_there">आधीच ॲपमध्ये</string>
 </resources>
