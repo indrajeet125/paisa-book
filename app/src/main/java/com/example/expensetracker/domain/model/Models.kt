@@ -51,13 +51,13 @@ data class Category(
     /** ARGB colour chosen by the user, or 0 for an automatic chart colour. */
     val color: Int = 0,
     val sortOrder: Int = 0,
-    /** YNAB-style budget group; null = not grouped. Added in schema v5. */
+    /** Budget group (bills, occasional, debt, savings, fun); null = not grouped. Added in schema v5. */
     val budgetGroup: BudgetGroup? = null,
 )
 
 enum class TransactionType { INCOME, EXPENSE, TRANSFER }
 
-/** A personal (Money Manager) ledger entry on one of the user's own accounts. */
+/** A personal ledger entry on one of the user's own accounts. */
 data class Transaction(
     val id: String = newId(),
     val type: TransactionType,
@@ -131,7 +131,7 @@ data class ExpenseShare(
     val adjustmentMinor: Long? = null,
 )
 
-/** A Splitwise-style shared expense. */
+/** An expense shared with friends. */
 data class SharedExpense(
     val id: String = newId(),
     val description: String,

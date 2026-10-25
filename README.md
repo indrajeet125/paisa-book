@@ -9,7 +9,7 @@
 ![License](https://img.shields.io/badge/license-private-lightgrey)
 
 Expense Tracker is a private Android app that combines a personal money manager (accounts,
-income, expenses, budgets, stats) with Splitwise-style expense sharing (friends, groups, splits,
+income, expenses, budgets, stats) with expense sharing among friends (friends, groups, splits,
 settle up). It works fully offline: no account, no server, and your data never leaves the phone.
 
 **Move to a new phone** with one backup file · **Six languages** · **PIN and fingerprint lock**

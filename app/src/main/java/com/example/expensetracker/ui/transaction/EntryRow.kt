@@ -39,7 +39,7 @@ fun entryTarget(ledger: Ledger, entry: Entry): NavKey? = when (entry) {
     }
 }
 
-/** One history row: category | note & account | amount, in the Money Manager layout. */
+/** One history row: category | note & account | amount. */
 @Composable
 fun EntryRow(ledger: Ledger, entry: Entry, onClick: () -> Unit, showDate: Boolean = false) {
     val res = LocalResources.current

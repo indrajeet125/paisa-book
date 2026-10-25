@@ -42,7 +42,7 @@ data class RecurringRule(
         }
 }
 
-/** A saved transaction to re-enter quickly (Money Manager "bookmark"). */
+/** A saved transaction to re-enter quickly (a template). */
 data class Bookmark(
     val id: String = newId(),
     val name: String,

@@ -40,7 +40,7 @@ import com.example.expensetracker.ui.common.*
 import com.example.expensetracker.ui.transaction.EntryRow
 import com.example.expensetracker.ui.transaction.entryTarget
 
-/** Money Manager "Accounts" tab: assets, liabilities, grouped account balances, and friend balances. */
+/** Accounts tab: assets, liabilities, grouped account balances, and friend balances. */
 @Composable
 fun AccountsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()

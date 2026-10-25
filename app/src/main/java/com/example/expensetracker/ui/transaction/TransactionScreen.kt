@@ -309,7 +309,7 @@ private fun TransactionForm(
                 error?.let { Text(it, color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(top = 4.dp)) }
             }
             SaveButton(::save, accentColor, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp))
-            // Small icon buttons like Money Manager: Delete and Copy only when editing an entry.
+            // Small icon buttons: Delete and Copy only when editing an entry.
             Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 onDelete?.let { ActionButton("🗑", stringResource(R.string.delete), it, Modifier.weight(1f)) }
                 onCopy?.let { ActionButton("⧉", stringResource(R.string.copy), it, Modifier.weight(1f)) }
