@@ -841,7 +841,7 @@
     <string name="choose_column">কলাম বেছে নিন</string>
     <string name="import_summary">%1$dটি যোগ হবে · %2$dটি আগেই অ্যাপে · %3$dটি পড়া যায়নি</string>
     <string name="import_n">%1$dটি এন্ট্রি ইমপোর্ট করুন</string>
-    <string name="import_done">%1$dটি এন্ট্রি ইমপোর্ট হয়েছে</string>
+    <string name="csv_import_done">%1$dটি এন্ট্রি ইমপোর্ট হয়েছে</string>
     <string name="import_bad_date">তারিখ পড়া যায়নি</string>
     <string name="import_bad_amount">পরিমাণ পড়া যায়নি</string>
     <string name="import_already_there">আগেই অ্যাপে আছে</string>

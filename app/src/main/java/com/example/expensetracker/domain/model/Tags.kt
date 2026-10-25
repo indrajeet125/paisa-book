@@ -13,7 +13,7 @@ object Tags {
         text.split(',', ' ', '#').mapNotNull { normalize(it) }.distinct()
 
     fun normalize(tag: String): String? =
-        tag.trim().trimStart('#').lowercase().replace(Regex("\s+"), "-").take(MAX_LENGTH).ifEmpty { null }
+        tag.trim().trimStart('#').lowercase().replace(Regex("\\s+"), "-").take(MAX_LENGTH).ifEmpty { null }
 
     fun join(tags: List<String>): String {
         val clean = tags.mapNotNull { normalize(it) }.distinct()

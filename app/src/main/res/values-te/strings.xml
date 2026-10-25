@@ -841,7 +841,7 @@
     <string name="choose_column">కాలమ్ ఎంచుకోండి</string>
     <string name="import_summary">%1$d జోడించాలి · %2$d ఇప్పటికే యాప్‌లో · %3$d చదవలేదు</string>
     <string name="import_n">%1$d ఎంట్రీలు దిగుమతి చేయి</string>
-    <string name="import_done">%1$d ఎంట్రీలు దిగుమతి అయ్యాయి</string>
+    <string name="csv_import_done">%1$d ఎంట్రీలు దిగుమతి అయ్యాయి</string>
     <string name="import_bad_date">తేదీ చదవలేదు</string>
     <string name="import_bad_amount">మొత్తం చదవలేదు</string>
     <string name="import_already_there">ఇప్పటికే యాప్‌లో ఉంది</string>

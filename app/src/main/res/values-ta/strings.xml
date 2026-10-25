@@ -841,7 +841,7 @@
     <string name="choose_column">நெடுவரிசையைத் தேர்ந்தெடு</string>
     <string name="import_summary">%1$d சேர்க்க · %2$d ஏற்கனவே ஆப்பில் · %3$d படிக்க முடியவில்லை</string>
     <string name="import_n">%1$d பதிவுகளை இறக்குமதி செய்</string>
-    <string name="import_done">%1$d பதிவுகள் இறக்குமதி செய்யப்பட்டன</string>
+    <string name="csv_import_done">%1$d பதிவுகள் இறக்குமதி செய்யப்பட்டன</string>
     <string name="import_bad_date">தேதி படிக்கப்படவில்லை</string>
     <string name="import_bad_amount">தொகை படிக்கப்படவில்லை</string>
     <string name="import_already_there">ஏற்கனவே ஆப்பில் உள்ளது</string>

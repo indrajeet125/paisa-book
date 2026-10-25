@@ -102,7 +102,7 @@ fun ImportCsvScreen(vm: AppViewModel, onBack: () -> Unit) {
                     onClick = {
                         vm.saveTransactions(
                             CsvImport.entries(rows, accountId!!, currency, expenseCategory!!, incomeCategory!!),
-                            onSuccess = { vm.message(com.example.expensetracker.i18n.text(R.string.import_done, toImport)); onBack() },
+                            onSuccess = { vm.message(com.example.expensetracker.i18n.text(R.string.csv_import_done, toImport)); onBack() },
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),

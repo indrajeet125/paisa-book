@@ -827,7 +827,7 @@
     <string name="preset_saved">Preset saved: %1$s</string>
     <string name="no_presets_hint">No presets yet. Set up a split, then tap Save as preset.</string>
     <string name="widget_name">This month</string>
-    <string name="widget_description">This month's spending and income, and + to add an entry</string>
+    <string name="widget_description">This month\'s spending and income, and + to add an entry</string>
     <string name="widget_title">This month · %1$s</string>
     <string name="widget_spent">Spent %1$s</string>
     <string name="widget_income">Income %1$s</string>
@@ -848,7 +848,7 @@
     <string name="choose_column">Choose column</string>
     <string name="import_summary">%1$d to add · %2$d already in the app · %3$d unreadable</string>
     <string name="import_n">Import %1$d entries</string>
-    <string name="import_done">%1$d entries imported</string>
+    <string name="csv_import_done">%1$d entries imported</string>
     <string name="import_bad_date">date not read</string>
     <string name="import_bad_amount">amount not read</string>
     <string name="import_already_there">already in the app</string>

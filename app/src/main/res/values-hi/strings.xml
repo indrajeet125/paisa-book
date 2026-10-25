@@ -841,7 +841,7 @@
     <string name="choose_column">कॉलम चुनें</string>
     <string name="import_summary">%1$d जोड़ने हैं · %2$d पहले से ऐप में · %3$d पढ़े नहीं गए</string>
     <string name="import_n">%1$d एंट्री आयात करें</string>
-    <string name="import_done">%1$d एंट्री आयात हुईं</string>
+    <string name="csv_import_done">%1$d एंट्री आयात हुईं</string>
     <string name="import_bad_date">तारीख़ नहीं पढ़ी गई</string>
     <string name="import_bad_amount">रकम नहीं पढ़ी गई</string>
     <string name="import_already_there">पहले से ऐप में</string>

@@ -123,7 +123,7 @@ object CsvImport {
      * direction match an entry in [existing] are marked as duplicates.
      */
     fun rows(table: List<List<String>>, columns: CsvColumns, currency: String, existing: List<Transaction>): List<CsvRow> {
-        val seen = existing.filter { it.deletedAt == null }.map { Triple(dayOf(it.date), it.amountMinor, it.type) }.toMutableSet()
+        val seen = existing.filter { it.deletedAt == null }.map { Triple<Long, Long, TransactionType?>(dayOf(it.date), it.amountMinor, it.type) }.toMutableSet()
         return table.drop(1).mapIndexed { index, cells ->
             fun cell(i: Int?) = i?.let { cells.getOrNull(it) }.orEmpty()
             val date = parseDate(cell(columns.date))
