@@ -378,13 +378,18 @@ fun ColumnScope.FormGap() = Box(Modifier.fillMaxWidth().height(8.dp).background(
 
 /**
  * The typed amount in words, e.g. "Twenty rupees", to catch an extra or missing zero. Only for
- * INR and only when the app is in English (the words are English); nothing while a sum such as
- * "120+45" is still being typed.
+ * INR, in English or Hindi when the app is in one of those languages (other languages show
+ * nothing, so the screen stays in one language); nothing while a sum such as "120+45" is typed.
  */
 @Composable
 fun AmountInWords(amount: String, currency: String, modifier: Modifier = Modifier) {
-    val english = LocalResources.current.configuration.locales[0].language == "en"
-    if (!english || AmountExpression.hasOperator(amount)) return
-    val words = Money.parse(amount, currency)?.let { AmountWords.inr(it, currency) } ?: return
+    val language = LocalResources.current.configuration.locales[0].language
+    if (AmountExpression.hasOperator(amount)) return
+    val minor = Money.parse(amount, currency) ?: return
+    val words = when (language) {
+        "en" -> AmountWords.inr(minor, currency)
+        "hi" -> AmountWords.inrHindi(minor, currency)
+        else -> null
+    } ?: return
     Text(words, fontSize = TextSize.caption, color = Color.Gray, modifier = modifier)
 }
