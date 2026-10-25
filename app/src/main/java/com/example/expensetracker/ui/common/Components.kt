@@ -45,6 +45,8 @@ import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.LedgerState
 import com.example.expensetracker.domain.report.Ledger
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 // Follow the colour set chosen in Appearance (MoneyColors).
@@ -231,4 +233,9 @@ fun TotalsStrip(items: List<Triple<String, String, Color>>) {
         }
     }
     HorizontalDivider()
+}
+
+/** Optional second currency for totals (More → Entries & views); null = off. Set from the settings. */
+object SecondCurrency {
+    var code by mutableStateOf<String?>(null)
 }

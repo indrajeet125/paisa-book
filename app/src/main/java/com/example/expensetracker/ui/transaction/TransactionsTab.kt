@@ -52,6 +52,8 @@ import com.example.expensetracker.CaptureReview
 import com.example.expensetracker.Search
 import com.example.expensetracker.domain.money.ExchangeRate
 import com.example.expensetracker.domain.money.Money
+import com.example.expensetracker.domain.money.CurrencyConverter
+import com.example.expensetracker.ui.common.SecondCurrency
 import com.example.expensetracker.domain.report.Entry
 import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.Reports
@@ -216,6 +218,15 @@ internal fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<Ex
             Triple(stringResource(R.string.total), Money.format(totals.netMinor, currency, withSymbol = false), MaterialTheme.colorScheme.onSurface),
         )
     )
+    // Second currency: the same totals converted with the manual rates.
+    SecondCurrency.code?.takeIf { it != currency }?.let { second ->
+        val parts = listOf(totals.incomeMinor, totals.expenseMinor, totals.netMinor).map { CurrencyConverter.convert(it, currency, second, rates) }
+        Text(
+            if (parts.any { it == null }) stringResource(R.string.second_currency_no_rate, currency, second)
+            else "≈ " + parts.joinToString(" · ") { Money.format(it!!, second) },
+            fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        )
+    }
     // Carry-over: what was left from all earlier months, and the balance including this month.
     carried?.let { before ->
         Text(

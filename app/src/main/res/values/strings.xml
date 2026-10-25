@@ -804,4 +804,7 @@
     <string name="refunded_x">Refunded %1$s</string>
     <string name="pay_card_bill">Pay bill %1$s</string>
     <string name="daily_average_per_month">Daily average per month</string>
+    <string name="second_currency">Second currency</string>
+    <string name="second_currency_hint">Totals also shown in this currency, using your exchange rates.</string>
+    <string name="second_currency_no_rate">Add a %1$s → %2$s rate in Exchange rates to see totals in %2$s</string>
 </resources>

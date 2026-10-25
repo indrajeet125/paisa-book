@@ -95,6 +95,7 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     val startView by prefs.startView.flow.collectAsStateWithLifecycle()
     val monthStartDay by prefs.monthStartDay.flow.collectAsStateWithLifecycle()
     val weekStartsMonday by prefs.weekStartsMonday.flow.collectAsStateWithLifecycle()
+    val secondCurrency by prefs.secondCurrency.flow.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf<String?>(null) }
     var pickCurrency by remember { mutableStateOf(false) }
     var pickLanguage by remember { mutableStateOf(false) }
@@ -240,6 +241,8 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             FieldRow(stringResource(R.string.month_start_day), stringResource(R.string.day_n, monthStartDay), { picking = "monthStart" })
             Text(stringResource(R.string.month_start_hint), fontSize = TextSize.caption, color = Color.Gray)
             FieldRow(stringResource(R.string.week_starts_on), weekStartName(weekStartsMonday), { picking = "weekStart" })
+            FieldRow(stringResource(R.string.second_currency), secondCurrency.ifBlank { stringResource(R.string.state_off) }, { picking = "secondCurrency" })
+            Text(stringResource(R.string.second_currency_hint), fontSize = TextSize.caption, color = Color.Gray)
             PrefSwitch(prefs.carryOver, stringResource(R.string.carry_over), stringResource(R.string.carry_over_hint))
             PrefSwitch(prefs.showTime, stringResource(R.string.show_time))
             PrefSwitch(prefs.showDescription, stringResource(R.string.show_description))
@@ -343,6 +346,11 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         "moneyColors" -> ChoiceDialog(stringResource(R.string.money_colors), MoneyColors.entries, ::moneyColorsName, { prefs.moneyColors.set(it.name) }, { picking = null })
         "startView" -> ChoiceDialog(stringResource(R.string.start_screen), startViews, { resources.getString(it.second) }, { prefs.startView.set(it.first) }, { picking = null })
         "monthStart" -> ChoiceDialog(stringResource(R.string.month_start_day), (1..31).toList(), { resources.getString(R.string.day_n, it) }, { prefs.monthStartDay.set(it) }, { picking = null })
+        "secondCurrency" -> ChoiceDialog(
+            stringResource(R.string.second_currency), listOf("") + Currencies.common.filter { it != currency },
+            { if (it.isEmpty()) resources.getString(R.string.state_off) else "$it (${Currencies.symbol(it)})" },
+            { prefs.secondCurrency.set(it) }, { picking = null },
+        )
         "weekStart" -> ChoiceDialog(stringResource(R.string.week_starts_on), listOf(false, true), ::weekStartName, { prefs.weekStartsMonday.set(it) }, { picking = null })
     }
 

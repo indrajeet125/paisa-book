@@ -797,4 +797,7 @@
     <string name="refunded_x">%1$s परत मिळाले</string>
     <string name="pay_card_bill">बिल भरा %1$s</string>
     <string name="daily_average_per_month">दर महिन्याची दैनिक सरासरी</string>
+    <string name="second_currency">दुसरे चलन</string>
+    <string name="second_currency_hint">एकूण रक्कम या चलनातही दिसेल, तुमच्या विनिमय दरांनुसार.</string>
+    <string name="second_currency_no_rate">%2$s मध्ये एकूण पाहण्यासाठी विनिमय दरांमध्ये %1$s → %2$s दर जोडा</string>
 </resources>

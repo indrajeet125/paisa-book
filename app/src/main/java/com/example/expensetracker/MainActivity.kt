@@ -17,6 +17,7 @@ import com.example.expensetracker.data.capture.CaptureNotifier
 import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.theme.ExpenseTrackerTheme
 import com.example.expensetracker.theme.MoneyColors
+import com.example.expensetracker.ui.common.SecondCurrency
 import com.example.expensetracker.theme.enumByName
 import androidx.compose.runtime.LaunchedEffect
 import com.example.expensetracker.utils.LocaleUtils
@@ -43,6 +44,8 @@ class MainActivity : FragmentActivity() {
       val textScale by settings.textScale.collectAsStateWithLifecycle()
       val moneyColors by settings.moneyColors.flow.collectAsStateWithLifecycle()
       LaunchedEffect(moneyColors) { MoneyColors.current = enumByName(moneyColors, MoneyColors.CLASSIC) }
+      val secondCurrency by settings.secondCurrency.flow.collectAsStateWithLifecycle()
+      LaunchedEffect(secondCurrency) { SecondCurrency.code = secondCurrency.ifBlank { null } }
       ExpenseTrackerTheme(themeMode, colorTheme, textScale) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() }
       }

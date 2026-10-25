@@ -797,4 +797,7 @@
     <string name="refunded_x">%1$s திரும்பக் கிடைத்தது</string>
     <string name="pay_card_bill">பில் செலுத்து %1$s</string>
     <string name="daily_average_per_month">மாதவாரி தினசரி சராசரி</string>
+    <string name="second_currency">இரண்டாம் நாணயம்</string>
+    <string name="second_currency_hint">மொத்தங்கள் உங்கள் மாற்று விகிதங்களைக் கொண்டு இந்த நாணயத்திலும் காட்டப்படும்.</string>
+    <string name="second_currency_no_rate">%2$s இல் மொத்தம் பார்க்க மாற்று விகிதங்களில் %1$s → %2$s விகிதம் சேர்க்கவும்</string>
 </resources>

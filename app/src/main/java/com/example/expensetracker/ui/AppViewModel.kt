@@ -572,4 +572,5 @@ class ViewPrefs(s: AppSettings) {
     val autocompleteNotes = s.autocompleteNotes
     val subcategories = s.subcategories
     val startWithCategory = s.startWithCategory
+    val secondCurrency = s.secondCurrency
 }

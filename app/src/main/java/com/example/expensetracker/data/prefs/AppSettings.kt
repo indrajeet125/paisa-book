@@ -208,6 +208,8 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
     val subcategories = bool("subcategories", true)
     /** New entries start with the category list instead of the number pad. */
     val startWithCategory = bool("start_with_category", false)
+    /** Also show totals in this currency (empty = off), converted with the manual rates. */
+    val secondCurrency = string("second_currency", "")
 
     /** Replaces everything at once (used by backup restore). */
     fun restore(mainCurrency: String, rates: List<ExchangeRate>) {

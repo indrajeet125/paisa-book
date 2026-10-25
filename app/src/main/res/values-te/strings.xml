@@ -797,4 +797,7 @@
     <string name="refunded_x">%1$s తిరిగి వచ్చింది</string>
     <string name="pay_card_bill">బిల్లు చెల్లించు %1$s</string>
     <string name="daily_average_per_month">నెలవారీ రోజువారీ సగటు</string>
+    <string name="second_currency">రెండో కరెన్సీ</string>
+    <string name="second_currency_hint">మొత్తాలు ఈ కరెన్సీలో కూడా కనిపిస్తాయి, మీ మారకపు రేట్లతో.</string>
+    <string name="second_currency_no_rate">%2$sలో మొత్తాలు చూడటానికి మారకపు రేట్లలో %1$s → %2$s రేటు జోడించండి</string>
 </resources>
