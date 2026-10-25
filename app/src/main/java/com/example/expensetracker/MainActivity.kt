@@ -16,6 +16,10 @@ import androidx.lifecycle.lifecycleScope
 import com.example.expensetracker.data.capture.CaptureNotifier
 import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.theme.ExpenseTrackerTheme
+import com.example.expensetracker.theme.MoneyColors
+import com.example.expensetracker.ui.common.SecondCurrency
+import com.example.expensetracker.theme.enumByName
+import androidx.compose.runtime.LaunchedEffect
 import com.example.expensetracker.utils.LocaleUtils
 import kotlinx.coroutines.launch
 
@@ -33,10 +37,15 @@ class MainActivity : FragmentActivity() {
     val settings = (application as ExpenseTrackerApp).container.settings
     // Only a fresh start: after rotation the same intent must not be read again.
     if (savedInstanceState == null) handle(intent)
+    MoneyColors.current = enumByName(settings.moneyColors.value, MoneyColors.CLASSIC)
     setContent {
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
       val colorTheme by settings.colorTheme.collectAsStateWithLifecycle()
       val textScale by settings.textScale.collectAsStateWithLifecycle()
+      val moneyColors by settings.moneyColors.flow.collectAsStateWithLifecycle()
+      LaunchedEffect(moneyColors) { MoneyColors.current = enumByName(moneyColors, MoneyColors.CLASSIC) }
+      val secondCurrency by settings.secondCurrency.flow.collectAsStateWithLifecycle()
+      LaunchedEffect(secondCurrency) { SecondCurrency.code = secondCurrency.ifBlank { null } }
       ExpenseTrackerTheme(themeMode, colorTheme, textScale) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() }
       }
@@ -64,6 +73,15 @@ class MainActivity : FragmentActivity() {
       }
     } else if (intent.getBooleanExtra(CaptureNotifier.EXTRA_OPEN_REVIEW, false)) {
       container.openRequest.value = CaptureReview()
+    } else if (intent.action == ACTION_QUICK_ADD || intent.getBooleanExtra(EXTRA_QUICK_ADD, false)) {
+      container.openRequest.value = EditTransaction()
     }
+  }
+
+  companion object {
+    /** Quick-settings tile: open a new entry. */
+    const val EXTRA_QUICK_ADD = "quick_add"
+    /** Launcher shortcut: open a new entry. */
+    const val ACTION_QUICK_ADD = "com.example.expensetracker.QUICK_ADD"
   }
 }

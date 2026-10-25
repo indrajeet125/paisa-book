@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.FlowPreview::class)
+
 package com.example.expensetracker.ui
 
 import android.database.sqlite.SQLiteConstraintException
@@ -6,6 +8,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.expensetracker.AppContainer
+import com.example.expensetracker.data.prefs.AppSettings
 import com.example.expensetracker.R
 import com.example.expensetracker.theme.ColorTheme
 import com.example.expensetracker.theme.TextScale
@@ -20,6 +23,8 @@ import com.example.expensetracker.domain.model.Bookmark
 import com.example.expensetracker.domain.model.Budget
 import com.example.expensetracker.domain.model.CaptureStatus
 import com.example.expensetracker.domain.model.CapturedAlert
+import com.example.expensetracker.domain.model.SplitPreset
+import com.example.expensetracker.domain.model.LoyaltyCard
 import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.domain.model.BudgetGroup
 import com.example.expensetracker.domain.model.GoalContribution
@@ -61,6 +66,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -131,7 +138,18 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     private val _import = MutableStateFlow<ImportState>(ImportState.Idle)
     val importState: StateFlow<ImportState> = _import.asStateFlow()
 
+    val viewPrefs = ViewPrefs(c.settings)
+
     init {
+        // Keep the home-screen widget in step with the data and the PIN (a short pause groups bursts).
+        viewModelScope.launch {
+            combine(c.ledger, c.settings.pinEnabled) { _, _ -> Unit }.drop(1).debounce(1_500).collect { runCatching { c.refreshWidget() } }
+        }
+        // Budget months and weeks follow the settings everywhere dates are worked out.
+        viewModelScope.launch { c.settings.monthStartDay.flow.collect { Dates.monthStartDay = it } }
+        viewModelScope.launch {
+            c.settings.weekStartsMonday.flow.collect { Dates.firstDayOfWeek = if (it) java.util.Calendar.MONDAY else java.util.Calendar.SUNDAY }
+        }
         // Keep shopping-deadline alarms in step with the lists (deadline set, changed, items bought).
         viewModelScope.launch {
             combine(c.shopping.observeLists(), c.shopping.observeItems()) { lists, items -> lists to items }
@@ -183,10 +201,19 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     fun saveTransaction(t: Transaction, repeat: RecurringRule? = null, onSuccess: () -> Unit) = act(onSuccess) {
         val isNew = c.transactions.getTransaction(t.id) == null
         val saved = c.transactions.save(t)
+        c.sounds.success()
         // The saved entry is occurrence 0 of a new rule.
         repeat?.let { c.recurring.save(it.copy(generatedCount = 1)) }
         val what = "${typeLabel(saved.type)} ${Money.format(saved.amountMinor, saved.currency)} ${saved.note}".trim()
         log(if (isNew) R.string.log_added else R.string.log_edited, what, entityId = saved.id)
+    }
+
+    /** Saves several entries at once (an itemized bill). */
+    fun saveTransactions(list: List<Transaction>, onSuccess: () -> Unit) = act(onSuccess) {
+        c.transactions.saveAll(list)
+        c.sounds.success()
+        val total = list.groupBy { it.currency }.entries.joinToString(", ") { (cur, l) -> Money.format(l.sumOf { it.amountMinor }, cur) }
+        log(R.string.log_added, "${typeLabel(TransactionType.EXPENSE)} $total")
     }
 
     fun deleteTransaction(id: String, onSuccess: () -> Unit = {}) = act({
@@ -198,6 +225,17 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         c.transactions.delete(id)
         log(R.string.log_deleted_transaction, entityId = id)
     }
+
+    // --- Loyalty cards ---
+    val loyaltyCards: StateFlow<List<LoyaltyCard>> = c.settings.loyaltyCards
+    fun saveLoyaltyCard(card: LoyaltyCard, onSuccess: () -> Unit = {}) = act(onSuccess) { c.settings.saveCard(card) }
+    fun deleteLoyaltyCard(id: String) = act { c.settings.deleteCard(id) }
+
+    // --- Saved split presets ---
+    val splitPresets: StateFlow<List<SplitPreset>> = c.settings.splitPresets
+
+    fun saveSplitPreset(preset: SplitPreset) = act { c.settings.savePreset(preset); message(text(R.string.preset_saved, preset.name)) }
+    fun deleteSplitPreset(id: String) = act { c.settings.deletePreset(id) }
 
     // --- Auto-capture of bank / UPI alerts ---
     val autoCapture: StateFlow<Boolean> = c.settings.autoCapture
@@ -294,6 +332,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     fun saveSettlement(s: Settlement, onSuccess: () -> Unit) = act(onSuccess) {
         c.settlements.save(s)
+        c.sounds.success()
         log(R.string.log_payment, Money.format(s.amountMinor, s.currency), entityId = s.id)
     }
 
@@ -443,6 +482,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             try {
                 val manifest = c.backup.export(uri, password)
+                c.sounds.success()
                 message(
                     text(
                         if (manifest.encrypted) R.string.msg_backup_saved_protected else R.string.msg_backup_saved,
@@ -456,6 +496,11 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
                 message(text(R.string.msg_backup_failed, e.message.orEmpty()))
             }
         }
+    }
+
+    /** Reads a picked CSV file off the main thread; null when it cannot be read. */
+    fun readCsvFile(uri: Uri, onDone: (String?) -> Unit) {
+        viewModelScope.launch { onDone(withContext(Dispatchers.IO) { c.readText(uri) }) }
     }
 
     fun exportCsv(uri: Uri) {
@@ -547,4 +592,24 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     fun dismissImport() {
         _import.value = ImportState.Idle
     }
+}
+
+/**
+ * Entry and view preferences (More → Entries & views and Appearance). Screens read `.flow`
+ * and change a value with `.set(…)`.
+ */
+class ViewPrefs(s: AppSettings) {
+    val startView = s.startView
+    val monthStartDay = s.monthStartDay
+    val weekStartsMonday = s.weekStartsMonday
+    val carryOver = s.carryOver
+    val moneyColors = s.moneyColors
+    val showTime = s.showTime
+    val showDescription = s.showDescription
+    val autocompleteNotes = s.autocompleteNotes
+    val subcategories = s.subcategories
+    val startWithCategory = s.startWithCategory
+    val secondCurrency = s.secondCurrency
+    val sounds = s.sounds
+    val cardSpendingWhenPaid = s.cardSpendingWhenPaid
 }

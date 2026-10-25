@@ -51,6 +51,8 @@ interface TransactionRepository {
     fun observeTransactionsBetween(fromInclusive: Long, toExclusive: Long): Flow<List<Transaction>>
     suspend fun getTransaction(id: String): Transaction?
     suspend fun save(transaction: Transaction): Transaction
+    /** Saves all of them or none (e.g. an import). */
+    suspend fun saveAll(transactions: List<Transaction>)
     suspend fun delete(id: String)
     suspend fun restore(id: String)
 }

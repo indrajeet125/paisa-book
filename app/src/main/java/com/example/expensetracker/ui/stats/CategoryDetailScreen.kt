@@ -34,6 +34,7 @@ import com.example.expensetracker.CategoryDetail
 import com.example.expensetracker.R
 import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.money.Money
+import com.example.expensetracker.domain.report.Insights
 import com.example.expensetracker.domain.report.Reports
 import com.example.expensetracker.theme.TextSize
 import com.example.expensetracker.ui.AppViewModel
@@ -71,7 +72,7 @@ fun CategoryDetailScreen(vm: AppViewModel, key: CategoryDetail, open: (NavKey) -
         Scaffold(
             topBar = {
                 BackTopBar(main?.let { "${it.icon} ${it.name}" }.orEmpty(), onBack) {
-                    PeriodNavigator(Dates.format(month, "MMM yyyy"), { month = Dates.addMonths(month, -1) }, { month = Dates.addMonths(month, 1) })
+                    PeriodNavigator(Dates.periodLabel(month), { month = Dates.addMonths(month, -1) }, { month = Dates.addMonths(month, 1) })
                 }
             },
         ) { padding ->
@@ -115,6 +116,25 @@ fun CategoryDetailScreen(vm: AppViewModel, key: CategoryDetail, open: (NavKey) -
                     LineChart(
                         xLabels = graphMonths.map { Dates.format(it, "MMM") },
                         series = listOf(LineSeries(main.name, lineColor, graph)),
+                        formatAxis = { Money.compact(it, currency, withSymbol = false) },
+                        formatValue = { Money.format(it, currency) },
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        labelEvery = 2,
+                    )
+                    // Daily average per month (this month: per day so far), to compare months of different length.
+                    val now = System.currentTimeMillis()
+                    val dailyAverages = graphMonths.mapIndexed { i, m ->
+                        val end = Dates.addMonths(m, 1)
+                        val days = if (now in m until end) Dates.daysBetween(m, now) + 1 else Dates.daysInMonth(m)
+                        Insights.dailyAverage(graph[i], days)
+                    }
+                    Text(
+                        stringResource(R.string.daily_average_per_month), fontSize = TextSize.caption, color = Color.Gray,
+                        modifier = Modifier.padding(start = 16.dp),
+                    )
+                    LineChart(
+                        xLabels = graphMonths.map { Dates.format(it, "MMM") },
+                        series = listOf(LineSeries(main.name, lineColor, dailyAverages)),
                         formatAxis = { Money.compact(it, currency, withSymbol = false) },
                         formatValue = { Money.format(it, currency) },
                         modifier = Modifier.fillMaxWidth().padding(16.dp),

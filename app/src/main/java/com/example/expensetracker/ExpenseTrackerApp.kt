@@ -2,6 +2,11 @@ package com.example.expensetracker
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import com.example.expensetracker.utils.LocaleUtils
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.example.expensetracker.work.ShoppingReminders
 import com.example.expensetracker.data.export.ReportExporter
 import com.example.expensetracker.data.export.ReportFiles
@@ -10,6 +15,7 @@ import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.files.ReceiptScanner
 import com.example.expensetracker.data.files.ReceiptStore
 import com.example.expensetracker.data.prefs.AppSettings
+import com.example.expensetracker.data.prefs.Sounds
 import com.example.expensetracker.data.repository.RoomAccountRepository
 import com.example.expensetracker.data.repository.RoomActivityRepository
 import com.example.expensetracker.data.repository.RoomBookmarkRepository
@@ -41,6 +47,7 @@ import com.example.expensetracker.domain.repository.SettlementRepository
 import com.example.expensetracker.domain.repository.SharedExpenseRepository
 import com.example.expensetracker.domain.repository.TransactionRepository
 import com.example.expensetracker.work.DailyWorker
+import com.example.expensetracker.work.MonthWidget
 import com.example.expensetracker.data.repository.RoomCaptureRepository
 import com.example.expensetracker.domain.capture.AlertParser
 import com.example.expensetracker.domain.capture.CaptureResult
@@ -56,6 +63,18 @@ class ExpenseTrackerApp : Application() {
     override fun onCreate() {
         super.onCreate()
         DailyWorker.schedule(this)
+        addQuickAddShortcut()
+    }
+
+    /** Long-press the app icon → "Add expense" (a dynamic shortcut, so it follows the package name). */
+    private fun addQuickAddShortcut() {
+        val intent = Intent(this, MainActivity::class.java).setAction(MainActivity.ACTION_QUICK_ADD)
+        val shortcut = ShortcutInfoCompat.Builder(this, "add_entry")
+            .setShortLabel(LocaleUtils.applyLocale(this, LocaleUtils.savedLanguage(this)).getString(R.string.quick_add))
+            .setIcon(IconCompat.createWithResource(this, R.mipmap.ic_launcher))
+            .setIntent(intent)
+            .build()
+        runCatching { ShortcutManagerCompat.setDynamicShortcuts(this, listOf(shortcut)) }
     }
 }
 
@@ -67,6 +86,7 @@ class AppContainer(context: Context) {
     val scanner = ReceiptScanner(context.applicationContext)
     val backup = BackupManager(context.applicationContext, database, settings, receipts)
     val lock = AppLock(settings)
+    val sounds = Sounds(context.applicationContext) { settings.sounds.value }
 
     val accounts: AccountRepository = RoomAccountRepository(database.accountDao())
     val categories: CategoryRepository = RoomCategoryRepository(database.categoryDao(), database)
@@ -89,6 +109,19 @@ class AppContainer(context: Context) {
     val comments: CommentRepository = RoomCommentRepository(database)
     val activity: ActivityRepository = RoomActivityRepository(database)
     val captures: CaptureRepository = RoomCaptureRepository(database)
+
+    private val appContext = context.applicationContext
+
+    /** Text of a file the user picked (a CSV to import); null if it cannot be read or is over 5 MB. */
+    fun readText(uri: android.net.Uri): String? = runCatching {
+        appContext.contentResolver.openInputStream(uri)?.use { input ->
+            val bytes = input.readNBytesCompat(5 * 1024 * 1024 + 1)
+            if (bytes.size > 5 * 1024 * 1024) null else String(bytes, Charsets.UTF_8)
+        }
+    }.getOrNull()
+
+    /** Redraws the home-screen widget (if one is placed) after data or the PIN changed. */
+    fun refreshWidget() = MonthWidget.refresh(appContext)
 
     /** A screen to open once the app is unlocked, e.g. the review list after tapping a notification. */
     val openRequest = MutableStateFlow<NavKey?>(null)
@@ -116,4 +149,16 @@ class AppContainer(context: Context) {
             settlements.observeSettlements(),
         ) { p, g, e, s -> Ledger(people = p, groups = g, expenses = e, settlements = s) },
     ) { (a, c, t), rest -> rest.copy(accounts = a, categories = c, transactions = t) }
+}
+
+/** Reads up to [limit] bytes (InputStream.readNBytes needs API 33). */
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }

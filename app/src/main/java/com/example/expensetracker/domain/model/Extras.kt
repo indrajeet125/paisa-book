@@ -66,3 +66,23 @@ data class ActivityEntry(
     val summary: String,
     val entityId: String? = null,
 )
+
+/**
+ * A saved way of splitting ("Flat 60/40", "Trip group"): who takes part, the split type and each
+ * person's value as typed (share, percent or exact amount). EQUAL needs no values.
+ */
+data class SplitPreset(
+    val id: String = newId(),
+    val name: String,
+    val splitType: SplitType,
+    val personIds: List<String>,
+    val values: Map<String, String> = emptyMap(),
+)
+
+/** A shop's loyalty or membership card, kept to show at the counter. Stays on the phone. */
+data class LoyaltyCard(
+    val id: String = newId(),
+    val store: String,
+    val number: String,
+    val note: String = "",
+)

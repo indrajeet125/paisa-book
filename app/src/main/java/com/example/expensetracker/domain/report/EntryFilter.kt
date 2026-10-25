@@ -5,17 +5,35 @@ import com.example.expensetracker.domain.model.TransactionType
 /**
  * Which entries to show. An empty set means "no restriction" for that dimension, so the default
  * filter shows everything. Categories match on the main category (a subcategory's entries count
- * for its parent, as in the stats).
+ * for its parent, as in the stats). [minMinor] and [maxMinor] bound the entry's own amount (your share
+ * of a shared bill), in its own currency, both ends included.
  */
 data class EntryFilter(
     val accountIds: Set<String> = emptySet(),
     val categoryIds: Set<String> = emptySet(),
+    val minMinor: Long? = null,
+    val maxMinor: Long? = null,
+    /** Entries with any of these tags (only personal entries have tags). */
+    val tags: Set<String> = emptySet(),
 ) {
-    val isActive get() = accountIds.isNotEmpty() || categoryIds.isNotEmpty()
-    val selectedCount get() = accountIds.size + categoryIds.size
+    val isActive get() = accountIds.isNotEmpty() || categoryIds.isNotEmpty() || minMinor != null || maxMinor != null || tags.isNotEmpty()
+    val selectedCount get() = accountIds.size + categoryIds.size + tags.size + (if (minMinor != null || maxMinor != null) 1 else 0)
 
     fun matches(ledger: Ledger, entry: Entry): Boolean =
-        matchesAccount(entry) && matchesCategory(ledger, entry)
+        matchesAccount(entry) && matchesCategory(ledger, entry) && matchesAmount(entry) && matchesTags(entry)
+
+    private fun matchesTags(entry: Entry): Boolean =
+        tags.isEmpty() || (entry is Entry.Personal && entry.transaction.tags.any { it in tags })
+
+    private fun matchesAmount(entry: Entry): Boolean {
+        if (minMinor == null && maxMinor == null) return true
+        val amount = when (entry) {
+            is Entry.Personal -> entry.transaction.amountMinor
+            is Entry.Shared -> entry.selfShareMinor
+            is Entry.Payment -> entry.settlement.amountMinor
+        }
+        return (minMinor == null || amount >= minMinor) && (maxMinor == null || amount <= maxMinor)
+    }
 
     private fun matchesAccount(entry: Entry): Boolean {
         if (accountIds.isEmpty()) return true

@@ -24,6 +24,7 @@ import com.example.expensetracker.R
 import com.example.expensetracker.data.capture.CaptureNotifier
 import com.example.expensetracker.domain.balance.BalanceEngine
 import com.example.expensetracker.domain.money.Money
+import com.example.expensetracker.domain.report.Warranties
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -39,6 +40,7 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         container.recurring.runDue(System.currentTimeMillis())
         Reminders.maybeNotify(applicationContext, container)
         CaptureNotifier.dailySummary(applicationContext, container)
+        WarrantyReminders.maybeNotify(applicationContext, container)
         return Result.success()
     }
 
@@ -97,6 +99,43 @@ object Reminders {
             settings.lastReminderAt = now
         } catch (e: SecurityException) {
             Log.w("Reminders", "Notification permission missing", e)
+        }
+    }
+}
+
+/** At most once a week: purchases whose warranty ends within 30 days, so a repair can still be claimed. */
+object WarrantyReminders {
+    private const val CHANNEL = "reminders"
+    private const val WEEK = 7L * 24 * 60 * 60 * 1000
+
+    suspend fun maybeNotify(context: Context, container: AppContainer, now: Long = System.currentTimeMillis()) {
+        val settings = container.settings
+        if (now - settings.lastWarrantyReminderAt < WEEK) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val soon = Warranties.endingSoon(container.ledger.first().transactions, now)
+        if (soon.isEmpty()) return
+        val strings = settings.localizedContext()
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, strings.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val open = PendingIntent.getActivity(
+            context, 4, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(strings.getString(R.string.warranty_reminder_title, soon.size))
+            .setContentText(soon.joinToString(", ") { it.note.ifBlank { it.description } }.take(120))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(4, notification)
+            settings.lastWarrantyReminderAt = now
+        } catch (e: SecurityException) {
+            Log.w("WarrantyReminders", "Notification permission missing", e)
         }
     }
 }

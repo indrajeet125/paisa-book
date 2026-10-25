@@ -32,6 +32,7 @@ import com.example.expensetracker.ui.transaction.EntryRow
 import com.example.expensetracker.ui.components.PercentBadge
 import com.example.expensetracker.ui.components.IconRingChart
 import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.report.CardSpending
 import com.example.expensetracker.domain.report.Entry
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.domain.model.Budget
@@ -111,7 +112,7 @@ private enum class StatsPeriod(val title: Int) {
 
     /** "Oct 2026", "Jul – Sep 2026", "2026", or a day range for a week. */
     fun label(from: Long, to: Long): String = when (this) {
-        MONTH -> Dates.format(from, "MMM yyyy")
+        MONTH -> Dates.periodLabel(from)
         YEAR -> Dates.format(from, "yyyy")
         QUARTER, HALF_YEAR -> Dates.format(from, "MMM") + " – " + Dates.format(to - 1, "MMM yyyy")
         WEEK, CUSTOM -> rangeLabel(from, to)
@@ -124,7 +125,11 @@ private enum class StatsPeriod(val title: Int) {
  */
 @Composable
 fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
-    var start by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
+    // Periods start again from today when the month or week start setting changes.
+    val monthStartDay by vm.viewPrefs.monthStartDay.flow.collectAsStateWithLifecycle()
+    val cardWhenPaid by vm.viewPrefs.cardSpendingWhenPaid.flow.collectAsStateWithLifecycle()
+    val weekStartsMonday by vm.viewPrefs.weekStartsMonday.flow.collectAsStateWithLifecycle()
+    var start by rememberSaveable(monthStartDay, weekStartsMonday) { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
     var period by rememberSaveable { mutableStateOf(StatsPeriod.MONTH) }
     // The CUSTOM period is [customFrom, customTo).
     var customFrom by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
@@ -138,7 +143,10 @@ fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()
     val rates by vm.rates.collectAsStateWithLifecycle()
 
-    WithLedger(vm, modifier) { ledger ->
+    WithLedger(vm, modifier) { fullLedger ->
+        // Optional: card purchases count when the card bill is paid (stats only; More → Entries & views).
+        val cardBillsName = stringResource(R.string.card_bills)
+        val ledger = remember(fullLedger, cardWhenPaid, cardBillsName) { if (cardWhenPaid) CardSpending.whenPaid(fullLedger, cardBillsName) else fullLedger }
         // Budgets and trends are always monthly; the category pages use the chosen period.
         fun periodOf(m: StatsMode) = if (m.canBeAnnual) period else StatsPeriod.MONTH
         fun periodFor(m: StatsMode): Pair<Long, Long> =
@@ -582,10 +590,10 @@ private fun TrendsView(vm: AppViewModel, ledger: Ledger, month: Long, currency: 
     // 5. Average spending per weekday this month.
     val weekdays = remember(ledger, month, currency, rates) {
         val dayTotals = Trends.periodTotals(ledger, dayBounds, currency, rates).map { it.expenseMinor }
-        Insights.weekdayAverages(dayBounds, dayTotals, now) { Dates.dayOfWeek(it) }
+        Insights.weekdayAverages(dayBounds, dayTotals, now) { Dates.weekdayIndex(it) + 1 }
     }
-    val sunday = Dates.weekStart(month)
-    val weekdayLabels = (0 until 7).map { Dates.format(Dates.addDays(sunday, it), "EEE") }
+    val firstDay = Dates.weekStart(month)
+    val weekdayLabels = (0 until 7).map { Dates.format(Dates.addDays(firstDay, it), "EEE") }
 
     // 6. Cash flow for the last 12 months, and 7. how worthwhile this month's spending felt.
     val cashFlow = remember(ledger, month, currency, rates) { Insights.cashFlow(ledger, yearMonths + Dates.addMonths(month, 1), currency, rates) }

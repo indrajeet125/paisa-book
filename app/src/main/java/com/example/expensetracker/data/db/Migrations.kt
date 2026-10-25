@@ -57,6 +57,15 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+/** v8: tags, the refund link and the warranty end on entries (new columns; existing rows get none). */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `txn` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `txn` ADD COLUMN `refundOfId` TEXT")
+        db.execSQL("ALTER TABLE `txn` ADD COLUMN `warrantyUntil` INTEGER")
+    }
+}
+
 /** v7: the auto-capture review list (a new table; nothing existing changes). */
 val MIGRATION_6_7 = object : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {

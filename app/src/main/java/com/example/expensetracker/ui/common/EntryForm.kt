@@ -134,9 +134,10 @@ fun FormTextRow(
     }
 }
 
-/** "23/10/2026 (Fri)   4:47 pm": tap the date to change the day, the time to change the time. */
+/** "23/10/2026 (Fri)   4:47 pm": tap the date to change the day, the time to change the time.
+ * The time is left out when [showTime] is off (More → Entries & views). */
 @Composable
-fun DateTimeRow(label: String, millis: Long, onChange: (Long) -> Unit, accent: Color, onOpen: () -> Unit = {}) {
+fun DateTimeRow(label: String, millis: Long, onChange: (Long) -> Unit, accent: Color, onOpen: () -> Unit = {}, showTime: Boolean = true) {
     var picking by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val timePattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
@@ -145,7 +146,7 @@ fun DateTimeRow(label: String, millis: Long, onChange: (Long) -> Unit, accent: C
             Dates.format(millis, "dd/MM/yyyy (EEE)"), fontSize = TextSize.item,
             modifier = Modifier.clickable(role = Role.Button) { onOpen(); picking = "date" }.padding(vertical = 12.dp),
         )
-        Text(
+        if (showTime) Text(
             Dates.format(millis, timePattern), fontSize = TextSize.item,
             modifier = Modifier.padding(start = 20.dp).clickable(role = Role.Button) { onOpen(); picking = "time" }.padding(vertical = 12.dp),
         )
@@ -240,7 +241,11 @@ fun AmountPad(
 
 /** Calculator that starts from the current amount; "Use" puts the result into the amount. */
 @Composable
-private fun CalculatorPanel(accent: Color, start: String, decimals: Int, onUse: (String) -> Unit, onClose: () -> Unit) {
+internal fun CalculatorPanel(
+    accent: Color, start: String, decimals: Int, onUse: (String) -> Unit, onClose: () -> Unit,
+    // Label of the result key, with the result in it; "Use %1$s" inside the entry pad.
+    useLabel: Int = R.string.use_result,
+) {
     var expression by remember { mutableStateOf(start) }
     val result = AmountExpression.evaluate(expression, decimals)
     PanelHeader(stringResource(R.string.calculator), onClose)
@@ -257,7 +262,7 @@ private fun CalculatorPanel(accent: Color, start: String, decimals: Int, onUse: 
             listOf("C", "USE"),
         ),
         accent = accent,
-        label = { if (it == "USE") stringResource(R.string.use_result, result ?: "—") else it },
+        label = { if (it == "USE") stringResource(useLabel, result ?: "—") else it },
         special = { it in AmountExpression.OPERATORS || it == "USE" },
     ) { key ->
         when (key) {
@@ -377,13 +382,18 @@ fun ColumnScope.FormGap() = Box(Modifier.fillMaxWidth().height(8.dp).background(
 
 /**
  * The typed amount in words, e.g. "Twenty rupees", to catch an extra or missing zero. Only for
- * INR and only when the app is in English (the words are English); nothing while a sum such as
- * "120+45" is still being typed.
+ * INR, in English or Hindi when the app is in one of those languages (other languages show
+ * nothing, so the screen stays in one language); nothing while a sum such as "120+45" is typed.
  */
 @Composable
 fun AmountInWords(amount: String, currency: String, modifier: Modifier = Modifier) {
-    val english = LocalResources.current.configuration.locales[0].language == "en"
-    if (!english || AmountExpression.hasOperator(amount)) return
-    val words = Money.parse(amount, currency)?.let { AmountWords.inr(it, currency) } ?: return
+    val language = LocalResources.current.configuration.locales[0].language
+    if (AmountExpression.hasOperator(amount)) return
+    val minor = Money.parse(amount, currency) ?: return
+    val words = when (language) {
+        "en" -> AmountWords.inr(minor, currency)
+        "hi" -> AmountWords.inrHindi(minor, currency)
+        else -> null
+    } ?: return
     Text(words, fontSize = TextSize.caption, color = Color.Gray, modifier = modifier)
 }

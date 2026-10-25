@@ -52,6 +52,8 @@ import com.example.expensetracker.CaptureReview
 import com.example.expensetracker.Search
 import com.example.expensetracker.domain.money.ExchangeRate
 import com.example.expensetracker.domain.money.Money
+import com.example.expensetracker.domain.money.CurrencyConverter
+import com.example.expensetracker.ui.common.SecondCurrency
 import com.example.expensetracker.domain.report.Entry
 import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.Reports
@@ -75,9 +77,14 @@ private enum class TransView(val label: Int) {
 
 @Composable
 fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
-    var month by rememberSaveable { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
-    // One page per view; swipe or tap a tab. The pager state survives rotation.
-    val pager = rememberPagerState(pageCount = { TransView.entries.size })
+    val monthStartDay by vm.viewPrefs.monthStartDay.flow.collectAsStateWithLifecycle()
+    val weekStartsMonday by vm.viewPrefs.weekStartsMonday.flow.collectAsStateWithLifecycle()
+    val carryOver by vm.viewPrefs.carryOver.flow.collectAsStateWithLifecycle()
+    // Starts again on the current month when the month start day changes.
+    var month by rememberSaveable(monthStartDay) { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
+    // One page per view, opening on the chosen start view; swipe or tap a tab. Survives rotation.
+    val startPage = remember { TransView.entries.indexOfFirst { it.name == vm.viewPrefs.startView.value }.coerceAtLeast(0) }
+    val pager = rememberPagerState(initialPage = startPage, pageCount = { TransView.entries.size })
     val scope = rememberCoroutineScope()
     val view = TransView.entries[pager.currentPage]
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()
@@ -88,11 +95,16 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
     // Account / category filter, applied to every view; empty lists mean "show everything".
     val filterAccounts = rememberSaveableStringList { emptyList() }
     val filterCategories = rememberSaveableStringList { emptyList() }
-    val filter = EntryFilter(filterAccounts.toSet(), filterCategories.toSet())
+    val filterTags = rememberSaveableStringList { emptyList() }
+    var filterMin by rememberSaveable { mutableStateOf<Long?>(null) }
+    var filterMax by rememberSaveable { mutableStateOf<Long?>(null) }
+    val filter = EntryFilter(filterAccounts.toSet(), filterCategories.toSet(), filterMin, filterMax, filterTags.toSet())
     var editingFilter by remember { mutableStateOf(false) }
     fun setFilter(f: EntryFilter) {
         filterAccounts.clear(); filterAccounts.addAll(f.accountIds)
         filterCategories.clear(); filterCategories.addAll(f.categoryIds)
+        filterMin = f.minMinor; filterMax = f.maxMinor
+        filterTags.clear(); filterTags.addAll(f.tags)
     }
 
     if (showTemplates) {
@@ -118,7 +130,7 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
         WithLedger(vm, Modifier.padding(padding)) { ledger ->
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    val label = if (view == TransView.MONTHLY) Dates.format(month, "yyyy") else Dates.format(month, "MMM yyyy")
+                    val label = if (view == TransView.MONTHLY) Dates.format(month, "yyyy") else Dates.periodLabel(month)
                     val step = if (view == TransView.MONTHLY) 12 else 1
                     // The period takes the free space and shortens with "…", so the buttons never wrap.
                     PeriodNavigator(label, { month = Dates.addMonths(month, -step) }, { month = Dates.addMonths(month, step) }, Modifier.weight(1f))
@@ -174,8 +186,8 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
                 HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
                     Column(Modifier.fillMaxSize()) {
                         when (TransView.entries[page]) {
-                            TransView.DAILY -> DailyView(ledger, month, filter, currency, rates, open)
-                            TransView.CALENDAR -> CalendarView(ledger, month, filter, currency, rates, open)
+                            TransView.DAILY -> DailyView(ledger, month, filter, currency, rates, open, carryOver)
+                            TransView.CALENDAR -> CalendarView(ledger, month, filter, currency, rates, open, carryOver, weekStartsMonday)
                             TransView.WEEKLY -> WeeklyView(ledger, month, filter, currency, rates)
                             TransView.MONTHLY -> MonthlyView(ledger, month, filter, currency, rates) {
                                 month = it
@@ -197,7 +209,7 @@ private fun monthEntries(ledger: Ledger, month: Long, filter: EntryFilter) =
     Reports.entries(ledger, month, Dates.addMonths(month, 1)).filteredBy(ledger, filter)
 
 @Composable
-internal fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<ExchangeRate>) {
+internal fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<ExchangeRate>, carried: Long? = null) {
     val totals = Reports.totals(entries, currency, rates)
     TotalsStrip(
         listOf(
@@ -206,6 +218,22 @@ internal fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<Ex
             Triple(stringResource(R.string.total), Money.format(totals.netMinor, currency, withSymbol = false), MaterialTheme.colorScheme.onSurface),
         )
     )
+    // Second currency: the same totals converted with the manual rates.
+    SecondCurrency.code?.takeIf { it != currency }?.let { second ->
+        val parts = listOf(totals.incomeMinor, totals.expenseMinor, totals.netMinor).map { CurrencyConverter.convert(it, currency, second, rates) }
+        Text(
+            if (parts.any { it == null }) stringResource(R.string.second_currency_no_rate, currency, second)
+            else "≈ " + parts.joinToString(" · ") { Money.format(it!!, second) },
+            fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        )
+    }
+    // Carry-over: what was left from all earlier months, and the balance including this month.
+    carried?.let { before ->
+        Text(
+            stringResource(R.string.carried_over, Money.format(before, currency), Money.format(before + totals.netMinor, currency)),
+            fontSize = TextSize.caption, color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
     if (totals.unconverted > 0) {
         Text(
             stringResource(R.string.unconverted_hint, totals.unconverted),
@@ -214,10 +242,17 @@ internal fun PeriodTotals(entries: List<Entry>, currency: String, rates: List<Ex
     }
 }
 
+/** Net of everything before [month] (same filter), or null when carry-over is off. */
+private fun carriedInto(ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, on: Boolean): Long? =
+    if (!on) null else Reports.totals(Reports.entries(ledger, to = month).filteredBy(ledger, filter), currency, rates).netMinor
+
 @Composable
-private fun DailyView(ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit) {
+private fun DailyView(
+    ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit, carryOver: Boolean,
+) {
     val entries = remember(ledger, month, filter) { monthEntries(ledger, month, filter) }
-    PeriodTotals(entries, currency, rates)
+    val carried = remember(ledger, month, filter, currency, rates, carryOver) { carriedInto(ledger, month, filter, currency, rates, carryOver) }
+    PeriodTotals(entries, currency, rates, carried)
     if (entries.isEmpty()) {
         EmptyState(stringResource(R.string.no_entries_month), stringResource(R.string.no_entries_month_hint))
         return
@@ -264,27 +299,31 @@ internal fun DayHeader(day: Long, entries: List<Entry>, currency: String, rates:
 }
 
 @Composable
-private fun CalendarView(ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit) {
+private fun CalendarView(
+    ledger: Ledger, month: Long, filter: EntryFilter, currency: String, rates: List<ExchangeRate>, open: (NavKey) -> Unit,
+    carryOver: Boolean, @Suppress("UNUSED_PARAMETER") weekStartsMonday: Boolean, // a change redraws the grid
+) {
     val entries = remember(ledger, month, filter) { monthEntries(ledger, month, filter) }
     var selectedDay by remember(month) { mutableStateOf<Long?>(null) }
-    PeriodTotals(entries, currency, rates)
-    val byDay = remember(entries) { entries.groupBy { Dates.dayOfMonth(it.date) } }
-    val leadingBlanks = Dates.dayOfWeek(month) - 1
-    val cells = List(leadingBlanks) { 0 } + (1..Dates.daysInMonth(month)).toList()
+    val carried = remember(ledger, month, filter, currency, rates, carryOver) { carriedInto(ledger, month, filter, currency, rates, carryOver) }
+    PeriodTotals(entries, currency, rates, carried)
+    // Cells are real dates, so a month that starts on the 25th runs 25 … 24; null = blank before day one.
+    val byDay = remember(entries) { entries.groupBy { Dates.dayStart(it.date) } }
+    val cells: List<Long?> = List(Dates.weekdayIndex(month)) { null } + (0 until Dates.daysInMonth(month)).map { Dates.addDays(month, it) }
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth()) {
-                java.text.DateFormatSymbols.getInstance().shortWeekdays.drop(1).take(7).forEach {
+                val names = java.text.DateFormatSymbols.getInstance().shortWeekdays
+                Dates.weekdayOrder().map { names[it] }.forEach {
                     Text(it, Modifier.weight(1f).padding(4.dp), fontSize = TextSize.caption, color = Color.Gray)
                 }
             }
         }
         items(cells.chunked(7)) { week ->
             Row(Modifier.fillMaxWidth()) {
-                week.forEach { day ->
-                    val dayMillis = if (day == 0) null else Dates.addDays(month, day - 1)
-                    val totals = byDay[day]?.let { Reports.totals(it, currency, rates) }
+                week.forEach { dayMillis ->
+                    val totals = byDay[dayMillis]?.let { Reports.totals(it, currency, rates) }
                     Box(
                         Modifier
                             .weight(1f)
@@ -296,9 +335,9 @@ private fun CalendarView(ledger: Ledger, month: Long, filter: EntryFilter, curre
                             )
                             .clickable(enabled = dayMillis != null) { selectedDay = dayMillis },
                     ) {
-                        if (day != 0) {
+                        if (dayMillis != null) {
                             Column(Modifier.padding(3.dp)) {
-                                Text("$day", fontSize = TextSize.caption)
+                                Text("${Dates.dayOfMonth(dayMillis)}", fontSize = TextSize.caption)
                                 if (totals != null && totals.incomeMinor > 0) {
                                     Text(Money.format(totals.incomeMinor, currency, false), fontSize = TextSize.tiny, color = IncomeColor, maxLines = 1)
                                 }

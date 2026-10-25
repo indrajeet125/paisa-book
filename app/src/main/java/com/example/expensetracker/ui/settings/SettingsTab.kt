@@ -38,12 +38,18 @@ import com.example.expensetracker.HelpFaq
 import com.example.expensetracker.theme.ThemeMode
 import com.example.expensetracker.theme.TextScale
 import com.example.expensetracker.theme.ColorTheme
+import com.example.expensetracker.theme.MoneyColors
+import com.example.expensetracker.theme.enumByName
+import com.example.expensetracker.data.prefs.AppSettings
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.clickable
 import com.example.expensetracker.AppFeatures
 import com.example.expensetracker.CaptureReview
+import com.example.expensetracker.Calculator
+import com.example.expensetracker.WarrantiesAndCards
+import com.example.expensetracker.ImportCsv
 import com.example.expensetracker.ExportReports
 import com.example.expensetracker.ManageCategories
 import com.example.expensetracker.SavingsGoals
@@ -86,6 +92,12 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
     val colorTheme by vm.colorTheme.collectAsStateWithLifecycle()
     val textScale by vm.textScale.collectAsStateWithLifecycle()
+    val prefs = vm.viewPrefs
+    val moneyColors = enumByName(prefs.moneyColors.flow.collectAsStateWithLifecycle().value, MoneyColors.CLASSIC)
+    val startView by prefs.startView.flow.collectAsStateWithLifecycle()
+    val monthStartDay by prefs.monthStartDay.flow.collectAsStateWithLifecycle()
+    val weekStartsMonday by prefs.weekStartsMonday.flow.collectAsStateWithLifecycle()
+    val secondCurrency by prefs.secondCurrency.flow.collectAsStateWithLifecycle()
     var picking by remember { mutableStateOf<String?>(null) }
     var pickCurrency by remember { mutableStateOf(false) }
     var pickLanguage by remember { mutableStateOf(false) }
@@ -129,6 +141,16 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         }
     )
     fun onOff(on: Boolean) = resources.getString(if (on) R.string.state_on else R.string.state_off)
+    fun moneyColorsName(m: MoneyColors) = resources.getString(
+        when (m) {
+            MoneyColors.CLASSIC -> R.string.money_colors_classic; MoneyColors.GREEN_RED -> R.string.money_colors_green_red
+            MoneyColors.BLUE_ORANGE -> R.string.money_colors_blue_orange
+        }
+    )
+    // Start screens in the same order as the Transactions tabs.
+    val startViews = listOf("DAILY" to R.string.daily, "CALENDAR" to R.string.calendar, "WEEKLY" to R.string.weekly, "MONTHLY" to R.string.monthly, "SUMMARY" to R.string.summary)
+    fun weekStartName(monday: Boolean): String =
+        java.text.DateFormatSymbols.getInstance().weekdays[if (monday) java.util.Calendar.MONDAY else java.util.Calendar.SUNDAY]
 
     val languageLabel = "🌐 " + stringResource(R.string.language).let { local ->
         val english = stringResource(R.string.language_en)
@@ -146,6 +168,7 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     val pageTitle = when (page) {
         "general" -> stringResource(R.string.general)
         "appearance" -> stringResource(R.string.appearance)
+        "entries" -> stringResource(R.string.entries_views)
         "security" -> stringResource(R.string.security_reminders)
         "rates" -> stringResource(R.string.manual_rates)
         "backup" -> stringResource(R.string.backup_section)
@@ -181,6 +204,7 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
                 listOf(
                     Tile("⚙️", stringResource(R.string.general)) { page = "general" },
                     Tile("🎨", stringResource(R.string.appearance)) { page = "appearance" },
+                    Tile("📒", stringResource(R.string.entries_views)) { page = "entries" },
                     Tile("🔒", stringResource(R.string.security_reminders)) { page = "security" },
                     Tile("🏷️", stringResource(R.string.categories)) { open(ManageCategories) },
                     Tile("🔁", stringResource(R.string.recurring_and_templates)) { open(RecurringAndTemplates) },
@@ -188,6 +212,8 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
                     Tile("🎯", stringResource(R.string.savings_goals)) { open(SavingsGoals) },
                     Tile("🛒", stringResource(R.string.shopping_lists)) { open(ShoppingLists) },
                     Tile("📥", stringResource(R.string.capture_title)) { open(CaptureReview()) },
+                    Tile("🖩", stringResource(R.string.calculator)) { open(Calculator) },
+                    Tile("📜", stringResource(R.string.warranties_cards)) { open(WarrantiesAndCards) },
                     Tile("📄", stringResource(R.string.reports_export)) { open(ExportReports) },
                     Tile("💾", stringResource(R.string.backup_section)) { page = "backup" },
                     Tile("🛡️", stringResource(R.string.privacy)) { page = "privacy" },
@@ -209,7 +235,25 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             FieldRow(stringResource(R.string.theme), themeName(themeMode), { picking = "theme" })
             FieldRow(stringResource(R.string.color_theme), colorName(colorTheme), { picking = "color" })
             FieldRow(stringResource(R.string.text_size), textSizeName(textScale), { picking = "text" })
+            FieldRow(stringResource(R.string.money_colors), moneyColorsName(moneyColors), { picking = "moneyColors" })
             ResetDisplayButton(::resetDisplay)
+        }
+
+        Section("entries", stringResource(R.string.entries_views), "") {
+            FieldRow(stringResource(R.string.start_screen), resources.getString(startViews.firstOrNull { it.first == startView }?.second ?: R.string.daily), { picking = "startView" })
+            FieldRow(stringResource(R.string.month_start_day), stringResource(R.string.day_n, monthStartDay), { picking = "monthStart" })
+            Text(stringResource(R.string.month_start_hint), fontSize = TextSize.caption, color = Color.Gray)
+            FieldRow(stringResource(R.string.week_starts_on), weekStartName(weekStartsMonday), { picking = "weekStart" })
+            FieldRow(stringResource(R.string.second_currency), secondCurrency.ifBlank { stringResource(R.string.state_off) }, { picking = "secondCurrency" })
+            Text(stringResource(R.string.second_currency_hint), fontSize = TextSize.caption, color = Color.Gray)
+            PrefSwitch(prefs.carryOver, stringResource(R.string.carry_over), stringResource(R.string.carry_over_hint))
+            PrefSwitch(prefs.showTime, stringResource(R.string.show_time))
+            PrefSwitch(prefs.showDescription, stringResource(R.string.show_description))
+            PrefSwitch(prefs.autocompleteNotes, stringResource(R.string.autocomplete_notes), stringResource(R.string.autocomplete_notes_hint))
+            PrefSwitch(prefs.subcategories, stringResource(R.string.use_subcategories))
+            PrefSwitch(prefs.startWithCategory, stringResource(R.string.start_with_category), stringResource(R.string.start_with_category_hint))
+            PrefSwitch(prefs.cardSpendingWhenPaid, stringResource(R.string.card_when_paid), stringResource(R.string.card_when_paid_hint))
+            PrefSwitch(prefs.sounds, stringResource(R.string.sounds), stringResource(R.string.sounds_hint))
         }
 
         Section("rates", stringResource(R.string.manual_rates), stringResource(R.string.summary_rates, rates.size)) {
@@ -284,6 +328,9 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             OutlinedButton(onClick = { csvLauncher.launch("money-history.csv") }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.export_csv))
             }
+            OutlinedButton(onClick = { open(ImportCsv) }, modifier = Modifier.fillMaxWidth()) {
+                Text("📥 " + stringResource(R.string.import_csv))
+            }
         }
 
         Section("privacy", stringResource(R.string.privacy), stringResource(R.string.summary_privacy)) {
@@ -304,6 +351,15 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
         "theme" -> ChoiceDialog(stringResource(R.string.theme), ThemeMode.entries, ::themeName, { vm.changeDisplay(vm.currentDisplay().copy(themeMode = it)) }, { picking = null })
         "color" -> ChoiceDialog(stringResource(R.string.color_theme), ColorTheme.entries, ::colorName, { vm.changeDisplay(vm.currentDisplay().copy(colorTheme = it)) }, { picking = null })
         "text" -> ChoiceDialog(stringResource(R.string.text_size), TextScale.entries, ::textSizeName, { vm.changeDisplay(vm.currentDisplay().copy(textScale = it)) }, { picking = null })
+        "moneyColors" -> ChoiceDialog(stringResource(R.string.money_colors), MoneyColors.entries, ::moneyColorsName, { prefs.moneyColors.set(it.name) }, { picking = null })
+        "startView" -> ChoiceDialog(stringResource(R.string.start_screen), startViews, { resources.getString(it.second) }, { prefs.startView.set(it.first) }, { picking = null })
+        "monthStart" -> ChoiceDialog(stringResource(R.string.month_start_day), (1..31).toList(), { resources.getString(R.string.day_n, it) }, { prefs.monthStartDay.set(it) }, { picking = null })
+        "secondCurrency" -> ChoiceDialog(
+            stringResource(R.string.second_currency), listOf("") + Currencies.common.filter { it != currency },
+            { if (it.isEmpty()) resources.getString(R.string.state_off) else "$it (${Currencies.symbol(it)})" },
+            { prefs.secondCurrency.set(it) }, { picking = null },
+        )
+        "weekStart" -> ChoiceDialog(stringResource(R.string.week_starts_on), listOf(false, true), ::weekStartName, { prefs.weekStartsMonday.set(it) }, { picking = null })
     }
 
     if (pickLanguage) {
@@ -587,5 +643,18 @@ private fun TileGrid(tiles: List<Tile>) {
                 }
             }
         }
+    }
+}
+
+/** An on/off preference row: title, optional hint, switch. */
+@Composable
+private fun PrefSwitch(pref: AppSettings.Pref<Boolean>, title: String, hint: String? = null) {
+    val on by pref.flow.collectAsStateWithLifecycle()
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            hint?.let { Text(it, fontSize = TextSize.caption, color = Color.Gray) }
+        }
+        Switch(on, pref::set)
     }
 }

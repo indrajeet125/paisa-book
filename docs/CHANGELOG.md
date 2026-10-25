@@ -4,6 +4,59 @@ All notable changes to this project. Dates are when the change was committed.
 
 Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 
+## [3.3.0] — not released
+
+### Added
+- **Entries & views** page in More (📒):
+  - Start screen: Daily, Calendar, Weekly, Monthly or Summary.
+  - **Month starts on day N** (for a salary on the 25th: months run 25–24) in views, stats and
+    budgets. Day 29–31 shortens in short months without drifting.
+  - Week starts on Sunday or Monday (calendar grid, weekly view, weekday chart).
+  - **Carry-over**: what was left from earlier months, and the balance including this month.
+  - Show or hide the time and the description on the entry form.
+  - **Note suggestions** from earlier entries; picking one also picks its category.
+  - Subcategories on or off.
+  - Start a new entry with the category instead of the number pad.
+- **Income / expense colours** in Appearance: blue / red, green / red, or blue / orange
+  (colour-blind friendly).
+- **Amount range** in the Transactions filter (from / to; your share of a shared bill).
+- **Tags** on entries ("#trip #office"): shown in the list, searchable, and a tag filter.
+- **Refunds**: an income can be linked to the expense it refunds; the expense shows
+  "Refunded ₹…".
+- **Pay card bill**: a card account that owes money shows "Pay bill", a transfer from your bank
+  account filled with the amount owed.
+- **Daily average per month** chart on a category's page, to compare months of different length.
+- **Second currency**: month totals also shown in a second currency, using your exchange rates.
+- **Sounds** (off by default): a short tone when an entry is saved, a payment settled or a backup
+  made; silent when the phone is on silent or vibrate.
+- **Bill with several categories** (🧾 Items on a new entry): one bill split into lines, each with
+  its own category; saved as one expense per line, same date and account, linked by a tag.
+- **Itemized split bills**: an item can be quantity × price ("2x45"), and Tax %, Tip % and Discount
+  fill in the extra that is shared out.
+- **Split presets**: save a split (people, type and values) as "Flat 60/40" and reuse it with one
+  tap; presets are included in backups.
+- **Home-screen widget**: this month's spending and income and a "+" to add an entry; with the PIN
+  lock on it shows no amounts.
+- **Receipt review**: scan a receipt on a bill with several categories; each line waits for review
+  and a category, and the total is checked against the printed one.
+- **CSV import** (More → Backup → Import CSV): a bank statement or another app's export; columns are
+  guessed (date, description, amount or money out / in), entries already in the app are skipped,
+  and everything is checked before one all-or-nothing import. Imported entries get the tag
+  "imported".
+- **Warranties & loyalty cards** (More → 📜): "Warranty until" on an expense, a list of what is
+  still covered, a weekly reminder 30 days before one ends; shop cards with a big number to show
+  at the counter (included in backups).
+- **Card spending when the bill is paid** (option): stats leave out card purchases and count each
+  payment to the card as "Card bills". Entries and balances do not change.
+- **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
+- **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
+- **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").
+- **Transfer fee**: an optional fee on a new transfer is saved as an expense from the same
+  account, in a "Bank charges" or "Fees" category if you have one, else "Other".
+
+### Database
+- Schema v8: `txn.tags`, `txn.refundOfId` and `txn.warrantyUntil`. Adds only; migration from v7 is tested.
+
 ## [3.2.0] — 2026-10-25
 
 ### Added

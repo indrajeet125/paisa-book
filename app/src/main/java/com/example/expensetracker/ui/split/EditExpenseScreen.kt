@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
 import com.example.expensetracker.EditExpense
+import com.example.expensetracker.domain.model.SplitPreset
 import com.example.expensetracker.domain.model.CategoryKind
 import com.example.expensetracker.domain.model.ExpensePayer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,6 +46,7 @@ import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.split.ExpenseError
 import com.example.expensetracker.domain.split.ExpenseValidator
 import com.example.expensetracker.domain.split.SplitCalculator
+import com.example.expensetracker.domain.split.BillMath
 import com.example.expensetracker.domain.split.SplitError
 import com.example.expensetracker.domain.split.SplitInput
 import com.example.expensetracker.domain.split.SplitResult
@@ -149,6 +151,8 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
         }.orEmpty()
     }
     var picker by remember { mutableStateOf<String?>(null) }
+    var presetName by remember { mutableStateOf<String?>(null) }
+    val presets by vm.splitPresets.collectAsStateWithLifecycle()
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
 
     // Itemized bills: one row per item, shared by the people ticked on it.
@@ -163,7 +167,8 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
         mutableStateOf(existing?.takeIf { it.extraMinor != 0L }?.let { Money.toPlain(it.extraMinor, it.currency) }.orEmpty())
     }
     val itemized = splitType == SplitType.ITEMIZED
-    val itemAmounts = items.map { Money.parse(it.amount, currency) }
+    // An item can be typed as quantity × price ("2x45").
+    val itemAmounts = items.map { BillMath.itemAmount(it.amount, currency) }
     val extraMinor = parseSigned(extraText, currency)
     // For itemized bills the total is the items plus extras; otherwise the amount typed in.
     val total = if (itemized) itemAmounts.sumOf { it ?: 0L } + (extraMinor ?: 0L) else Money.parse(amount, currency) ?: 0L
@@ -317,6 +322,11 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
                 FilterChip(splitType == type, { splitType = type }, label = { Text(label) }, modifier = Modifier.padding(end = 6.dp))
             }
         }
+        // Saved splits ("Flat 60/40"): apply one, or save the current people and values as a new one.
+        Row {
+            TextButton(onClick = { picker = "presets" }) { Text("⭐ " + stringResource(R.string.split_presets)) }
+            if (!itemized) TextButton(onClick = { presetName = "" }) { Text(stringResource(R.string.save_as_preset)) }
+        }
         val computed = (preview as? SplitResult.Ok)?.shares?.associate { it.personId to it.amountMinor }.orEmpty()
         participants.forEach { p ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -367,7 +377,39 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
         Button(onClick = ::save, modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Text(stringResource(R.string.save)) }
     }
 
+    presetName?.let { initial ->
+        var name by remember { mutableStateOf(initial) }
+        AlertDialog(
+            onDismissRequest = { presetName = null },
+            title = { Text(stringResource(R.string.save_as_preset)) },
+            text = { OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.preset_name)) }, singleLine = true) },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    val people = participants.toList()
+                    val values = if (splitType == SplitType.EQUAL) emptyMap() else splitInputs.filterKeys { it in people }
+                    vm.saveSplitPreset(SplitPreset(name = name, splitType = splitType, personIds = people, values = values))
+                    presetName = null
+                }) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = { TextButton(onClick = { presetName = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
     when (picker) {
+        "presets" -> PresetsDialog(
+            presets,
+            onApply = { p ->
+                val people = p.personIds.filter { ledger.person(it) != null }
+                if (people.isNotEmpty()) {
+                    participants.clear(); participants.addAll(people)
+                    splitType = p.splitType
+                    splitInputs.clear(); splitInputs.putAll(p.values.filterKeys { it in people })
+                }
+                picker = null
+            },
+            onDelete = vm::deleteSplitPreset,
+            onDismiss = { picker = null },
+        )
         "currency" -> ChoiceDialog(stringResource(R.string.currency), Currencies.common, { it }, { currency = it; accountId = null }, { picker = null })
         "category" -> CategoryPicker(vm, ledger, CategoryKind.EXPENSE, onPick = { categoryId = it }, onDismiss = { picker = null }, selectedId = categoryId)
         "group" -> ChoiceDialog(
@@ -432,7 +474,7 @@ private fun ItemsEditor(
                     )
                     OutlinedTextField(
                         row.amount, { items[index] = row.copy(amount = it) }, label = { Text(currency) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                         singleLine = true, modifier = Modifier.width(100.dp).padding(start = 6.dp),
                     )
                     TextButton(onClick = { items.removeAt(index) }) { Text("✕") }
@@ -452,8 +494,48 @@ private fun ItemsEditor(
         }
     }
     TextButton(onClick = { items.add(ItemRow("", "", participants)) }) { Text("+ " + stringResource(R.string.add_item)) }
+    Text(stringResource(R.string.item_quantity_hint), fontSize = TextSize.caption, color = Color.Gray)
+    // Tax and tip as a percentage of the items, minus a discount: fills the extra below.
+    var tax by rememberSaveable { mutableStateOf("") }
+    var tip by rememberSaveable { mutableStateOf("") }
+    var discount by rememberSaveable { mutableStateOf("") }
+    val itemsMinor = items.sumOf { BillMath.itemAmount(it.amount, currency) ?: 0L }
+    LaunchedEffect(tax, tip, discount, itemsMinor) {
+        if (tax.isNotBlank() || tip.isNotBlank() || discount.isNotBlank()) {
+            BillMath.extra(itemsMinor, tax, tip, discount, currency)?.let { onExtraChange(if (it == 0L) "" else Money.toPlain(it, currency)) }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(tax, { tax = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.tax_percent)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(tip, { tip = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.tip_percent)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(discount, { discount = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.discount)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+    }
     OutlinedTextField(
         extraText, onExtraChange, label = { Text(stringResource(R.string.tax_tip_discount)) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Saved splits: tap one to use it, ✕ to delete it. */
+@Composable
+private fun PresetsDialog(presets: List<SplitPreset>, onApply: (SplitPreset) -> Unit, onDelete: (String) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.split_presets)) },
+        text = {
+            Column {
+                if (presets.isEmpty()) Text(stringResource(R.string.no_presets_hint), color = Color.Gray)
+                presets.forEach { p ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { onApply(p) }, modifier = Modifier.weight(1f)) { Text(p.name, modifier = Modifier.fillMaxWidth()) }
+                        TextButton(onClick = { onDelete(p.id) }) { Text("✕", color = ExpenseColor) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) } },
     )
 }

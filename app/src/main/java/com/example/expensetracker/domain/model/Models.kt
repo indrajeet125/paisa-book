@@ -80,6 +80,12 @@ data class Transaction(
     val receiptPath: String? = null,
     /** "Was it worth it?" rating of an expense; null = not rated. Added in schema v5. */
     val worth: Worth? = null,
+    /** Labels such as "trip" or "office", stored lower-case without "#". Added in schema v8. */
+    val tags: List<String> = emptyList(),
+    /** For an income that is a refund: the expense it refunds. Added in schema v8. */
+    val refundOfId: String? = null,
+    /** Last day an expense is under warranty (end of that day); null = none. Added in schema v8. */
+    val warrantyUntil: Long? = null,
 )
 
 /** A locally managed friend. Not a synced user; exactly one person is the device owner ([isSelf]). */

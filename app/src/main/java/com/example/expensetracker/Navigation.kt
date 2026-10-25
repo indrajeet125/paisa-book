@@ -39,6 +39,9 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.accounts.AccountDetailScreen
 import com.example.expensetracker.ui.capture.CaptureReviewScreen
+import com.example.expensetracker.ui.tools.CalculatorScreen
+import com.example.expensetracker.ui.tools.ImportCsvScreen
+import com.example.expensetracker.ui.tools.WarrantiesScreen
 import com.example.expensetracker.ui.accounts.EditAccountScreen
 import com.example.expensetracker.ui.common.LockScreen
 import com.example.expensetracker.ui.main.MainScreen
@@ -64,6 +67,7 @@ import com.example.expensetracker.ui.split.FriendDetailScreen
 import com.example.expensetracker.ui.split.GroupDetailScreen
 import com.example.expensetracker.ui.split.SettleUpScreen
 import com.example.expensetracker.ui.transaction.EditTransactionScreen
+import com.example.expensetracker.ui.transaction.ItemizedBillScreen
 import com.example.expensetracker.ui.stats.CategoryDetailScreen
 
 private object ScreenTransitions {
@@ -152,6 +156,10 @@ fun MainNavigation() {
           entry<AppFeatures> { Readable { AppFeaturesScreen(back) } }
           entry<HelpFaq> { Readable { HelpScreen(back) } }
           entry<CaptureReview> { Readable { CaptureReviewScreen(vm, it.notice, open, back) } }
+          entry<Calculator> { Readable { CalculatorScreen(open, back) } }
+          entry<ImportCsv> { Readable { ImportCsvScreen(vm, back) } }
+          entry<WarrantiesAndCards> { Readable { WarrantiesScreen(vm, open, back) } }
+          entry<ItemizedBillEntry> { Readable { ItemizedBillScreen(vm, back) } }
         },
     )
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))

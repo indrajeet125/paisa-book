@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,7 +66,9 @@ fun CategoryPicker(
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val accent = if (kind == CategoryKind.INCOME) IncomeColor else ExpenseColor
     val mains = ledger.categories.filter { it.kind == kind && it.parentId == null }
-    val subsOf = ledger.categories.filter { it.parentId != null }.groupBy { it.parentId }
+    // With subcategories switched off, a main category is picked straight away.
+    val useSubcategories by vm.viewPrefs.subcategories.flow.collectAsStateWithLifecycle()
+    val subsOf = if (useSubcategories) ledger.categories.filter { it.parentId != null }.groupBy { it.parentId } else emptyMap()
     // Start on the main category of the current choice so its subcategories are already shown.
     var highlighted by remember { mutableStateOf(ledger.rootCategory(selectedId)?.takeIf { subsOf[it.id] != null }) }
     var adding by remember { mutableStateOf<Category?>(null) } // a main = add a subcategory to it

@@ -89,19 +89,19 @@ docs/         architecture, feature inventory, implementation plan
 
 | Branch / tag | Purpose |
 |---|---|
-| `feature/upgrade` | All new features (long-lived) |
-| `bugfix/<name>` | One fix each; deleted after release |
-| `test` | What is being tested on a phone; each round tagged `vX.Y.Z-rc.N` |
+| `feature/X.Y.Z` | All work for the next version, e.g. `feature/3.3.0`; deleted after release |
+| `bugfix/<name>` | One fix for a released version; deleted after release |
+| `feature/play-store` | Google Play preparation, until the app is published |
 | `main` | Released versions only; each release tagged `vX.Y.Z` |
 
-Flow: `feature/upgrade` or `bugfix/*` → build passes on the PC → `test` (+ rc tag) → phone test →
-`main` (+ release tag). Versions: MINOR for features (3.2.0), PATCH for fixes (3.1.1).
+Flow: `feature/X.Y.Z` → build passes on the PC → phone test of that APK → merge into `main`
+(+ release tag). Versions: MINOR for features (3.2.0), PATCH for fixes (3.1.1).
 
 GitHub Actions (`.github/workflows/ci.yml`) runs unit tests, lint and a debug build:
 
 | Event | CI runs? |
 |---|---|
-| Push to `test` or `main`, a `v*` tag, a pull request | ✅ |
+| Push to `main`, a `v*` tag, a pull request | ✅ |
 | Manual: Actions → CI → Run workflow (any branch) | ✅ |
 | Everyday push to `feature/*` or `bugfix/*` (built on the PC instead) | ❌ |
 | Push that changes only documentation (`*.md`, `docs/`, issue templates) | ❌ |
