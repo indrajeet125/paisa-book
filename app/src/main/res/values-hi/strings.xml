@@ -814,4 +814,9 @@
     <string name="tax_percent">टैक्स %</string>
     <string name="tip_percent">टिप %</string>
     <string name="discount">छूट</string>
+    <string name="split_presets">प्रीसेट</string>
+    <string name="save_as_preset">प्रीसेट के रूप में सेव करें</string>
+    <string name="preset_name">प्रीसेट का नाम (जैसे फ़्लैट 60/40)</string>
+    <string name="preset_saved">प्रीसेट सेव हुआ: %1$s</string>
+    <string name="no_presets_hint">अभी कोई प्रीसेट नहीं। बँटवारा तय करें, फिर प्रीसेट के रूप में सेव करें दबाएँ।</string>
 </resources>

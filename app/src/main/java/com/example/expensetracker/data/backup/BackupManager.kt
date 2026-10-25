@@ -106,9 +106,13 @@ class BackupManager(
         val rates = incomingSettings.rates.map { ExchangeRate(it.from, it.to, it.rate, it.enteredAt) }
         if (mode == ImportMode.REPLACE) {
             settings.restore(incomingSettings.mainCurrency, rates)
+            settings.setPresets(incomingSettings.splitPresets.mapNotNull { it.toDomain() })
         } else {
             rates.filter { r -> settings.rates.value.none { it.from == r.from && it.to == r.to } }
                 .forEach { settings.setRate(it.from, it.to, it.rate) }
+            // Merge keeps the presets here and adds the ones this phone does not have yet.
+            val have = settings.splitPresets.value.map { it.id }.toSet()
+            incomingSettings.splitPresets.mapNotNull { it.toDomain() }.filter { it.id !in have }.forEach { runCatching { settings.savePreset(it) } }
         }
         safety
     }
@@ -168,7 +172,11 @@ class BackupManager(
     private suspend fun write(output: OutputStream, password: String?): BackupManifest {
         val data = database.backupDao().snapshot()
         val payload = BackupPayload(
-            BackupSettings(settings.mainCurrency.value, settings.rates.value.map { BackupRate(it.from, it.to, it.rate, it.enteredAt) }),
+            BackupSettings(
+                settings.mainCurrency.value,
+                settings.rates.value.map { BackupRate(it.from, it.to, it.rate, it.enteredAt) },
+                settings.splitPresets.value.map { AppSettings.StoredPreset.of(it) },
+            ),
             data,
         )
         val photos = data.receiptNames().mapNotNull { name -> receipts.read(name)?.let { name to it } }

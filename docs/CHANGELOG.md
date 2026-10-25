@@ -33,6 +33,8 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   its own category; saved as one expense per line, same date and account, linked by a tag.
 - **Itemized split bills**: an item can be quantity × price ("2x45"), and Tax %, Tip % and Discount
   fill in the extra that is shared out.
+- **Split presets**: save a split (people, type and values) as "Flat 60/40" and reuse it with one
+  tap; presets are included in backups.
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").

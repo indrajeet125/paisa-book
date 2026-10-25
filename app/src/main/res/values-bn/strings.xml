@@ -814,4 +814,9 @@
     <string name="tax_percent">ট্যাক্স %</string>
     <string name="tip_percent">টিপ %</string>
     <string name="discount">ছাড়</string>
+    <string name="split_presets">প্রিসেট</string>
+    <string name="save_as_preset">প্রিসেট হিসেবে সেভ করুন</string>
+    <string name="preset_name">প্রিসেটের নাম (যেমন ফ্ল্যাট 60/40)</string>
+    <string name="preset_saved">প্রিসেট সেভ হয়েছে: %1$s</string>
+    <string name="no_presets_hint">এখনও কোনো প্রিসেট নেই। ভাগ ঠিক করে প্রিসেট হিসেবে সেভ করুন চাপুন।</string>
 </resources>

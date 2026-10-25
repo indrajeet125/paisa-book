@@ -1,5 +1,6 @@
 package com.example.expensetracker.data.backup
 
+import com.example.expensetracker.data.prefs.AppSettings
 import com.example.expensetracker.data.db.AccountEntity
 import com.example.expensetracker.data.db.ActivityEntity
 import com.example.expensetracker.data.db.BookmarkEntity
@@ -73,7 +74,12 @@ data class BackupData(
 data class BackupRate(val from: String, val to: String, val rate: String, val enteredAt: Long)
 
 @Serializable
-data class BackupSettings(val mainCurrency: String, val rates: List<BackupRate> = emptyList())
+data class BackupSettings(
+    val mainCurrency: String,
+    val rates: List<BackupRate> = emptyList(),
+    // Added in 3.3.0; older backups have none.
+    val splitPresets: List<AppSettings.StoredPreset> = emptyList(),
+)
 
 /** `data.json` inside the backup. */
 @Serializable

@@ -814,4 +814,9 @@
     <string name="tax_percent">పన్ను %</string>
     <string name="tip_percent">టిప్ %</string>
     <string name="discount">తగ్గింపు</string>
+    <string name="split_presets">ప్రీసెట్‌లు</string>
+    <string name="save_as_preset">ప్రీసెట్‌గా సేవ్ చేయి</string>
+    <string name="preset_name">ప్రీసెట్ పేరు (ఉదా. ఫ్లాట్ 60/40)</string>
+    <string name="preset_saved">ప్రీసెట్ సేవ్ అయింది: %1$s</string>
+    <string name="no_presets_hint">ఇంకా ప్రీసెట్‌లు లేవు. పంపకం సెట్ చేసి, ప్రీసెట్‌గా సేవ్ చేయి నొక్కండి.</string>
 </resources>

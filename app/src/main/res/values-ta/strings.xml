@@ -814,4 +814,9 @@
     <string name="tax_percent">வரி %</string>
     <string name="tip_percent">டிப் %</string>
     <string name="discount">தள்ளுபடி</string>
+    <string name="split_presets">முன்னமைவுகள்</string>
+    <string name="save_as_preset">முன்னமைவாகச் சேமி</string>
+    <string name="preset_name">முன்னமைவின் பெயர் (எ.கா. வீடு 60/40)</string>
+    <string name="preset_saved">முன்னமைவு சேமிக்கப்பட்டது: %1$s</string>
+    <string name="no_presets_hint">இன்னும் முன்னமைவுகள் இல்லை. பகிர்வை அமைத்து, முன்னமைவாகச் சேமி என்பதைத் தட்டவும்.</string>
 </resources>

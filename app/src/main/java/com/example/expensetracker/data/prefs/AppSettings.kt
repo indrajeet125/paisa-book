@@ -6,6 +6,8 @@ import android.content.SharedPreferences
 import com.example.expensetracker.data.security.Crypto
 import com.example.expensetracker.domain.money.CurrencyConverter
 import com.example.expensetracker.domain.money.ExchangeRate
+import com.example.expensetracker.domain.model.SplitPreset
+import com.example.expensetracker.domain.model.SplitType
 import com.example.expensetracker.theme.ColorTheme
 import com.example.expensetracker.theme.TextScale
 import com.example.expensetracker.theme.ThemeMode
@@ -213,6 +215,43 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
     /** Short confirmation tones; off by default. */
     val sounds = bool("sounds", false)
 
+    // --- Saved split presets (backed up with the settings) ---
+
+    private val _presets = MutableStateFlow(readPresets())
+    val splitPresets: StateFlow<List<SplitPreset>> = _presets.asStateFlow()
+
+    /** Adds or replaces (same id) a preset. */
+    fun savePreset(preset: SplitPreset) {
+        require(preset.name.isNotBlank()) { "Give the preset a name" }
+        require(preset.personIds.isNotEmpty()) { "Choose who takes part" }
+        writePresets(_presets.value.filterNot { it.id == preset.id } + preset.copy(name = preset.name.trim()))
+    }
+
+    fun deletePreset(id: String) = writePresets(_presets.value.filterNot { it.id == id })
+
+    /** Replaces all presets (backup restore). */
+    fun setPresets(presets: List<SplitPreset>) = writePresets(presets)
+
+    private fun readPresets(): List<SplitPreset> = try {
+        prefs.getString(KEY_PRESETS, null)?.let { json.decodeFromString<List<StoredPreset>>(it) }?.mapNotNull { it.toDomain() }.orEmpty()
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun writePresets(presets: List<SplitPreset>) {
+        prefs.edit().putString(KEY_PRESETS, json.encodeToString(presets.map { StoredPreset.of(it) })).apply()
+        _presets.value = presets
+    }
+
+    @Serializable
+    data class StoredPreset(val id: String, val name: String, val splitType: String, val personIds: List<String>, val values: Map<String, String> = emptyMap()) {
+        fun toDomain(): SplitPreset? = runCatching { SplitPreset(id, name, SplitType.valueOf(splitType), personIds, values) }.getOrNull()
+
+        companion object {
+            fun of(p: SplitPreset) = StoredPreset(p.id, p.name, p.splitType.name, p.personIds, p.values)
+        }
+    }
+
     /** Replaces everything at once (used by backup restore). */
     fun restore(mainCurrency: String, rates: List<ExchangeRate>) {
         setMainCurrency(mainCurrency)
@@ -257,6 +296,7 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         const val KEY_COLOR_THEME = "color_theme"
         const val KEY_TEXT_SCALE = "text_scale"
         const val KEY_AUTO_CAPTURE = "auto_capture"
+        const val KEY_PRESETS = "split_presets"
         const val KEY_LAST_CAPTURE_REMINDER = "last_capture_reminder_at"
     }
 }

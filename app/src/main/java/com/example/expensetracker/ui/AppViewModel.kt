@@ -21,6 +21,7 @@ import com.example.expensetracker.domain.model.Bookmark
 import com.example.expensetracker.domain.model.Budget
 import com.example.expensetracker.domain.model.CaptureStatus
 import com.example.expensetracker.domain.model.CapturedAlert
+import com.example.expensetracker.domain.model.SplitPreset
 import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.domain.model.BudgetGroup
 import com.example.expensetracker.domain.model.GoalContribution
@@ -215,6 +216,12 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         c.transactions.delete(id)
         log(R.string.log_deleted_transaction, entityId = id)
     }
+
+    // --- Saved split presets ---
+    val splitPresets: StateFlow<List<SplitPreset>> = c.settings.splitPresets
+
+    fun saveSplitPreset(preset: SplitPreset) = act { c.settings.savePreset(preset); message(text(R.string.preset_saved, preset.name)) }
+    fun deleteSplitPreset(id: String) = act { c.settings.deletePreset(id) }
 
     // --- Auto-capture of bank / UPI alerts ---
     val autoCapture: StateFlow<Boolean> = c.settings.autoCapture

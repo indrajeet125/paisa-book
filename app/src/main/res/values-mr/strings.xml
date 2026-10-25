@@ -814,4 +814,9 @@
     <string name="tax_percent">कर %</string>
     <string name="tip_percent">टिप %</string>
     <string name="discount">सूट</string>
+    <string name="split_presets">प्रीसेट</string>
+    <string name="save_as_preset">प्रीसेट म्हणून जतन करा</string>
+    <string name="preset_name">प्रीसेटचे नाव (उदा. फ्लॅट 60/40)</string>
+    <string name="preset_saved">प्रीसेट जतन झाले: %1$s</string>
+    <string name="no_presets_hint">अजून प्रीसेट नाहीत. वाटणी ठरवा, मग प्रीसेट म्हणून जतन करा दाबा.</string>
 </resources>
