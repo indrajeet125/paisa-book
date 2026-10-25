@@ -44,7 +44,7 @@ object CsvImport {
         val cell = StringBuilder()
         var quoted = false
         var i = 0
-        val t = text.removePrefix("﻿")
+        val t = text.removePrefix(0xFEFF.toChar().toString())
         // A semicolon file (common in Europe) when the header has more ; than ,
         val firstLine = t.substringBefore('\n')
         val sep = if (firstLine.count { it == ';' } > firstLine.count { it == ',' }) ';' else ','
