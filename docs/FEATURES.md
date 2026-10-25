@@ -3,7 +3,7 @@
 Everything the app can do, by screen. All data stays on the phone; there is no account, no
 internet permission and no cloud. To move to another phone, use a backup file.
 
-**Legend:** ✅ built and unit-tested · 📱 not yet checked on a phone · 🧪 on the `test` branch,
+**Legend:** ✅ built and unit-tested · 📱 not yet checked on a phone · 🧪 on its feature branch,
 waiting for phone testing · ⏳ planned
 
 ## Transactions (money manager)

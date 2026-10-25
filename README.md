@@ -101,7 +101,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs unit tests, lint and a debug bu
 
 | Event | CI runs? |
 |---|---|
-| Push to `test` or `main`, a `v*` tag, a pull request | ✅ |
+| Push to `main`, a `v*` tag, a pull request | ✅ |
 | Manual: Actions → CI → Run workflow (any branch) | ✅ |
 | Everyday push to `feature/*` or `bugfix/*` (built on the PC instead) | ❌ |
 | Push that changes only documentation (`*.md`, `docs/`, issue templates) | ❌ |
