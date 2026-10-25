@@ -64,6 +64,52 @@ into it with Merge if you want real-looking data). It cannot test step 2's updat
 - [ ] App in Hindi: typing 20 shows "बीस रुपये"; 1250.50 shows "एक हज़ार दो सौ पचास रुपये और
   पचास पैसे". In English: "Twenty rupees". Other languages: no words line.
 
+### Tags and refunds
+- [ ] New expense → **Tags** "#trip office": the list row shows "#trip #office". Search "#trip"
+  finds it. Filter → Tags → trip shows only tagged entries.
+- [ ] New income → **Refund of** → pick an earlier expense → save: that expense's row shows
+  "Refunded ₹…". "Not a refund" clears the link.
+
+### Bills and receipts
+- [ ] New entry → **🧾 Items**: shop "Big Bazaar", lines Rice 120 → Groceries and Soap 45 →
+  Household → Save: two expenses with the same date and account, both tagged "bill-…".
+  A line without a category or amount is refused with a message.
+- [ ] On that screen **📷 Scan receipt** (a clear printed receipt): lines are filled for review,
+  tax shows as its own line, and the printed total is compared ("Matches ✓" or a warning).
+- [ ] Split → itemized bill: item amount "2x45" counts as 90; Tax % 5, Tip % 10, Discount 20
+  fill the extra amount, and the split adds up to the bill.
+- [ ] Split → set up 60/40 between two people → **Save as preset** "Flat" → new expense →
+  **⭐ Presets** → Flat: people and percentages are filled. ✕ deletes a preset. Back up and
+  restore: the preset is still there.
+
+### Cards, charts and currency
+- [ ] A card account with spending shows **Pay bill ₹…** on its page → a transfer from the bank
+  account, filled with the amount owed. After saving, the card balance is 0.
+- [ ] Entries & views → **Count card spending when the bill is paid** on: Stats no longer shows
+  card purchases in their categories but shows the bill payment as 💳 Card bills. Off: as before.
+- [ ] Stats → a category → under the monthly graph, **Daily average per month** chart.
+- [ ] Entries & views → **Second currency** USD with a INR → USD rate: month totals show
+  "≈ $…" under them. Without a rate: a hint to add one. Off: no line.
+
+### Quick entry and tools
+- [ ] Phone quick settings → edit tiles → add **Add expense** → tap it: the app opens on a new
+  entry (after the PIN if set).
+- [ ] Long-press the app icon → **Add expense** shortcut opens a new entry.
+- [ ] Home screen → widgets → **This month**: shows spent and income; "+" opens a new entry;
+  adding an entry updates it within seconds. With the PIN on, it shows 🔒 and no amounts.
+- [ ] More → **🖩 Calculator**: 120+45×2 → "Add as expense: 210" opens a new entry with 210.
+- [ ] Entries & views → **Sounds** on: a short tone after saving an entry, settling up and making
+  a backup; silent when the phone is on silent or vibrate. Off by default.
+
+### Import, warranties and cards
+- [ ] More → Backup → **Import CSV** with a bank statement saved as CSV: columns are guessed,
+  can be changed, and the counts read "N to add · N already in the app · N unreadable".
+  Import → entries appear with the tag "imported". Importing the same file again adds nothing.
+- [ ] Expense → **Warranty until** a date 20 days ahead → More → **📜 Warranties & cards** lists
+  it in red with days left. A past date shows "Warranty ended".
+- [ ] Add a **loyalty card** (shop, number): tap it → the number in large type. Edit and delete
+  work. Back up and restore: the card is still there.
+
 ## 1b. From 3.2.0 (its first phone test)
 
 ### Auto-capture
@@ -145,7 +191,7 @@ into it with Merge if you want real-looking data). It cannot test step 2's updat
 - [ ] Pay the rest: **Repaid ✓**.
 
 ## 7. More tab and first open
-- [ ] More shows 14 tiles (4 per row in landscape). Each tile opens its page; ← or the back
+- [ ] More shows 16 tiles (4 per row in landscape). Each tile opens its page; ← or the back
   gesture returns to the grid.
 - [ ] ❓ Help: each question opens its answer, in every language.
 - [ ] Fresh install only (or after Erase app data): the welcome page asks for language,
