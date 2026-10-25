@@ -56,6 +56,9 @@ import androidx.compose.ui.unit.dp
 import com.example.expensetracker.R
 import com.example.expensetracker.domain.model.Account
 import com.example.expensetracker.domain.money.AmountExpression
+import com.example.expensetracker.domain.money.AmountWords
+import com.example.expensetracker.domain.money.Money
+import androidx.compose.ui.platform.LocalResources
 import com.example.expensetracker.theme.TextSize
 
 // Compact Money Manager style entry form: grey label on the left, value on the right, a thin
@@ -371,3 +374,16 @@ fun AccountPickerPanel(title: String, accounts: List<Account>, selectedId: Strin
 /** A thick grey gap between groups of form rows. */
 @Composable
 fun ColumnScope.FormGap() = Box(Modifier.fillMaxWidth().height(8.dp).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)))
+
+/**
+ * The typed amount in words, e.g. "Twenty rupees", to catch an extra or missing zero. Only for
+ * INR and only when the app is in English (the words are English); nothing while a sum such as
+ * "120+45" is still being typed.
+ */
+@Composable
+fun AmountInWords(amount: String, currency: String, modifier: Modifier = Modifier) {
+    val english = LocalResources.current.configuration.locales[0].language == "en"
+    if (!english || AmountExpression.hasOperator(amount)) return
+    val words = Money.parse(amount, currency)?.let { AmountWords.inr(it, currency) } ?: return
+    Text(words, fontSize = TextSize.caption, color = Color.Gray, modifier = modifier)
+}

@@ -1,0 +1,73 @@
+# Builds and tests on GitHub's machines. Hybrid setup to save the free minutes:
+#   - runs on pushes to `test` (phone-test rounds) and `main` (releases), on version tags,
+#     on pull requests, and by hand (Actions -> CI -> Run workflow);
+#   - does NOT run on everyday pushes to feature/* and bugfix/* (those are built on the owner's PC);
+#   - does NOT run when only documentation changed (*.md, docs/, issue templates).
+# No secrets are used: the debug build is signed with a throwaway debug key, and release signing
+# keys never leave the owner's PC.
+name: CI
+
+on:
+  push:
+    branches: [main, test]
+    tags: ["v*"]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+  pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Unit tests, lint, debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Unit and Robolectric tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Lint
+        run: ./gradlew lintDebug --no-daemon
+
+      - name: Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+            app/schemas/
+          retention-days: 14
+
+      - name: Debug APK artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14

@@ -245,11 +245,23 @@ fun PersonDialog(existing: Person?, onSave: (Person) -> Unit, onDismiss: () -> U
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var phone by remember { mutableStateOf(existing?.phone.orEmpty()) }
     var email by remember { mutableStateOf(existing?.email.orEmpty()) }
+    var noContactsApp by remember { mutableStateOf(false) }
+    val pickContact = rememberContactPicker { picked ->
+        name = picked.name
+        picked.phone?.let { phone = it }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) stringResource(R.string.add_friend) else stringResource(R.string.edit_x, existing.name)) },
         text = {
             Column {
+                if (existing?.isSelf != true) {
+                    // Fills name and number from one contact; both stay editable.
+                    OutlinedButton(onClick = { noContactsApp = !pickContact() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("📇 " + stringResource(R.string.choose_from_contacts))
+                    }
+                    if (noContactsApp) Text(stringResource(R.string.no_contacts_app), fontSize = TextSize.caption, color = ExpenseColor)
+                }
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.name)) }, singleLine = true)
                 if (existing?.isSelf != true) {
                     OutlinedTextField(phone, { phone = it }, label = { Text(stringResource(R.string.phone_optional)) }, singleLine = true)
@@ -733,6 +745,7 @@ fun SettleUpScreen(vm: AppViewModel, key: SettleUp, onBack: () -> Unit) {
                 FieldRow(stringResource(R.string.paid_to), ledger.person(to)?.name ?: stringResource(R.string.choose), { picker = "to" })
                 FieldRow(stringResource(R.string.currency), currency, { picker = "currency" })
                 OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.amount)) }, singleLine = true, modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),)
+                AmountInWords(amount, currency)
                 if (key.amountMinor > 0) Text(stringResource(R.string.full_balance_hint, Money.format(key.amountMinor, key.currency ?: currency)), fontSize = TextSize.caption, color = Color.Gray)
                 if (involvesSelf) {
                     FieldRow(

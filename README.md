@@ -85,6 +85,31 @@ app/schemas/  exported Room schemas (one JSON per version, used to review migrat
 docs/         architecture, feature inventory, implementation plan
 ```
 
+## Branches, releases and CI
+
+| Branch / tag | Purpose |
+|---|---|
+| `feature/upgrade` | All new features (long-lived) |
+| `bugfix/<name>` | One fix each; deleted after release |
+| `test` | What is being tested on a phone; each round tagged `vX.Y.Z-rc.N` |
+| `main` | Released versions only; each release tagged `vX.Y.Z` |
+
+Flow: `feature/upgrade` or `bugfix/*` → build passes on the PC → `test` (+ rc tag) → phone test →
+`main` (+ release tag). Versions: MINOR for features (3.2.0), PATCH for fixes (3.1.1).
+
+GitHub Actions (`.github/workflows/ci.yml`) runs unit tests, lint and a debug build:
+
+| Event | CI runs? |
+|---|---|
+| Push to `test` or `main`, a `v*` tag, a pull request | ✅ |
+| Manual: Actions → CI → Run workflow (any branch) | ✅ |
+| Everyday push to `feature/*` or `bugfix/*` (built on the PC instead) | ❌ |
+| Push that changes only documentation (`*.md`, `docs/`, issue templates) | ❌ |
+
+A CI result never merges or releases anything by itself; it only marks the commit ✅ or ❌.
+The debug APK from CI is signed with a throwaway key: use it for checking, not for updating an
+installed app.
+
 ## Documentation
 
 | File | What it is for |
@@ -92,7 +117,8 @@ docs/         architecture, feature inventory, implementation plan
 | [docs/FEATURES.md](docs/FEATURES.md) | Everything the app does, by screen, with its test status |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed in each version |
 | [docs/architecture.md](docs/architecture.md) | Layers, data model, migrations, money rules, backup format |
-| [docs/compatibility.md](docs/compatibility.md) | Supported devices, how the numbers are worked out, phone test checklist |
+| [docs/compatibility.md](docs/compatibility.md) | Supported devices, how the numbers are worked out |
+| [docs/PHONE-TEST.md](docs/PHONE-TEST.md) | Everything to check on a phone before a release |
 | [docs/SECURITY.md](docs/SECURITY.md) | How data is protected, how to report a problem |
 | [CLAUDE.md](CLAUDE.md) | Rules for the coding assistant working on this project |
 | [LICENSE.md](LICENSE.md) | All rights reserved |

@@ -1,6 +1,9 @@
 package com.example.expensetracker.domain.repository
 
+import com.example.expensetracker.domain.capture.ParsedAlert
 import com.example.expensetracker.domain.model.Account
+import com.example.expensetracker.domain.model.CaptureStatus
+import com.example.expensetracker.domain.model.CapturedAlert
 import com.example.expensetracker.domain.model.ActivityEntry
 import com.example.expensetracker.domain.model.Bookmark
 import com.example.expensetracker.domain.model.Budget
@@ -138,4 +141,12 @@ interface ShoppingRepository {
     suspend fun deleteList(id: String)
     suspend fun saveItem(item: ShoppingItem)
     suspend fun deleteItem(id: String)
+}
+
+interface CaptureRepository {
+    /** Alerts waiting to be added or ignored, newest first. */
+    fun observePending(): Flow<List<CapturedAlert>>
+    /** Saves [alert] for review. Returns false when it is the same payment as one already seen. */
+    suspend fun add(alert: ParsedAlert, source: String, postedAt: Long): Boolean
+    suspend fun setStatus(id: String, status: CaptureStatus)
 }

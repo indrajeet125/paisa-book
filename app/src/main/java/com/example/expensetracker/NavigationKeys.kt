@@ -5,9 +5,14 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object Main : NavKey
 
-/** Edit [id], or add a new one (prefilled from the template [templateId] when given). */
 /** Edit [id]; or add a new entry, optionally prefilled from a template or as a copy of [copyOf]. */
-@Serializable data class EditTransaction(val id: String? = null, val templateId: String? = null, val copyOf: String? = null) : NavKey
+@Serializable data class EditTransaction(
+    val id: String? = null,
+    val templateId: String? = null,
+    val copyOf: String? = null,
+    /** A payment from the auto-capture list; it is marked as added once the entry is saved. */
+    val captureId: String? = null,
+) : NavKey
 
 @Serializable data class EditAccount(val id: String? = null) : NavKey
 
@@ -64,3 +69,9 @@ enum class LoanKind { LEND, BORROW }
 
 /** Help: frequently asked questions. */
 @Serializable data object HelpFaq : NavKey
+
+/** What a shared message turned into, shown at the top of the review list. */
+enum class CaptureNotice { ADDED, DUPLICATE, NOT_PAYMENT }
+
+/** Auto-capture: settings, paste a bank SMS, and payments waiting to be added or ignored. */
+@Serializable data class CaptureReview(val notice: CaptureNotice? = null) : NavKey

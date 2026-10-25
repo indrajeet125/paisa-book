@@ -1,6 +1,7 @@
 package com.example.expensetracker
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
@@ -11,8 +12,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.example.expensetracker.data.capture.CaptureNotifier
+import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.theme.ExpenseTrackerTheme
 import com.example.expensetracker.utils.LocaleUtils
+import kotlinx.coroutines.launch
 
 // FragmentActivity (a ComponentActivity) is required by the system fingerprint/face prompt.
 class MainActivity : FragmentActivity() {
@@ -26,6 +31,8 @@ class MainActivity : FragmentActivity() {
 
     enableEdgeToEdge()
     val settings = (application as ExpenseTrackerApp).container.settings
+    // Only a fresh start: after rotation the same intent must not be read again.
+    if (savedInstanceState == null) handle(intent)
     setContent {
       val themeMode by settings.themeMode.collectAsStateWithLifecycle()
       val colorTheme by settings.colorTheme.collectAsStateWithLifecycle()
@@ -33,6 +40,30 @@ class MainActivity : FragmentActivity() {
       ExpenseTrackerTheme(themeMode, colorTheme, textScale) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { MainNavigation() }
       }
+    }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    handle(intent)
+  }
+
+  /** A shared bank message goes into the review list; a capture notification opens that list. */
+  private fun handle(intent: Intent?) {
+    intent ?: return
+    val container = (application as ExpenseTrackerApp).container
+    if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+      val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: return
+      lifecycleScope.launch {
+        val notice = when (runCatching { container.capture(text, "shared") }.getOrNull()) {
+          is CaptureResult.Added -> CaptureNotice.ADDED
+          CaptureResult.Duplicate -> CaptureNotice.DUPLICATE
+          else -> CaptureNotice.NOT_PAYMENT
+        }
+        container.openRequest.value = CaptureReview(notice)
+      }
+    } else if (intent.getBooleanExtra(CaptureNotifier.EXTRA_OPEN_REVIEW, false)) {
+      container.openRequest.value = CaptureReview()
     }
   }
 }

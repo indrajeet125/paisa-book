@@ -21,6 +21,7 @@ import com.example.expensetracker.AppContainer
 import com.example.expensetracker.ExpenseTrackerApp
 import com.example.expensetracker.MainActivity
 import com.example.expensetracker.R
+import com.example.expensetracker.data.capture.CaptureNotifier
 import com.example.expensetracker.domain.balance.BalanceEngine
 import com.example.expensetracker.domain.money.Money
 import kotlinx.coroutines.flow.first
@@ -28,7 +29,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Runs about once a day on the device (no network): creates due recurring entries and, when the
- * user turned it on, shows a weekly local reminder about money friends owe them.
+ * user turned it on, shows a weekly local reminder about money friends owe them and a daily one
+ * about auto-captured payments still to review.
  */
 class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -36,6 +38,7 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val container = (applicationContext as ExpenseTrackerApp).container
         container.recurring.runDue(System.currentTimeMillis())
         Reminders.maybeNotify(applicationContext, container)
+        CaptureNotifier.dailySummary(applicationContext, container)
         return Result.success()
     }
 

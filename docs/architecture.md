@@ -81,6 +81,14 @@ Schema v3 (migration 2 → 3, additive only) adds `txn.receiptPath` and:
 | `expense_comment` | id, expenseId → shared_expense (CASCADE), text, createdAt |
 | `activity` | id, at, summary, entityId? (local log, trimmed to 1000 rows) |
 
+Schema v7 (migration 6 → 7, additive only) adds `captured_alert` for auto-capture: id, type,
+amountMinor, currency, merchant, reference?, accountHint?, source, postedAt, status
+(PENDING / ADDED / IGNORED). It holds only these parsed fields, never the alert text, and is not
+part of backups. Added and ignored rows are kept 30 days so a late copy of the same payment is
+still recognised. Parsing (`domain/capture/AlertParser`) and duplicate rules (`Captures`) are pure
+Kotlin with unit tests; `PaymentAlertListener` (a `NotificationListenerService`) only reads
+notifications of the apps listed in `PaymentApps`, and only while the user has it switched on.
+
 Occurrence n of a recurring rule is computed from `startAt` (so monthly on the 31st clamps but does not
 drift) and `generatedCount` records how many exist. Due occurrences are created in one transaction at
 app start and by a daily WorkManager job. Manual exchange rates, the PIN hash and reminder settings are

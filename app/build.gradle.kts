@@ -58,6 +58,12 @@ android {
     }
 
     buildTypes {
+        // A debug APK (e.g. from GitHub CI, signed with a throwaway key) installs next to the real
+        // app as a separate app with its own empty data, so it can never replace or touch it.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             // R8 removes unused code and resources: the bulk of the debug APK's size.
             isMinifyEnabled = true

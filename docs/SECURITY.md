@@ -12,6 +12,7 @@ questions are about the data stored on the phone.
 | App lock | PIN stored only as a salted PBKDF2 hash; fingerprint / face handled by the Android system prompt. |
 | Backups | Written only where the user chooses. Optional password: AES-256-GCM with a PBKDF2 key. |
 | Receipts | Photos stay in the app's private storage. Receipt text is read on the phone. |
+| Auto-capture | Off by default. Needs the user to switch it on and allow notification access in Android settings. Reads only payment, bank and SMS apps' notifications; keeps only amount, name, date, reference and last account digits, never the message; never logs it. |
 
 ## Known limits
 

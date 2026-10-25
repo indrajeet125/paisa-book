@@ -57,6 +57,14 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+/** v7: the auto-capture review list (a new table; nothing existing changes). */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `captured_alert` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `merchant` TEXT NOT NULL, `reference` TEXT, `accountHint` TEXT, `source` TEXT NOT NULL, `postedAt` INTEGER NOT NULL, `status` TEXT NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_captured_alert_postedAt` ON `captured_alert` (`postedAt`)")
+    }
+}
+
 private val V5_ADDITIONS = listOf(
     "ALTER TABLE `settlement` ADD COLUMN `isLoan` INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE `settlement` ADD COLUMN `dueAt` INTEGER",

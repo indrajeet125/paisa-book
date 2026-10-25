@@ -39,6 +39,7 @@ private val faq = listOf(
     R.string.faq_q_offline to R.string.faq_a_offline,
     R.string.faq_q_language to R.string.faq_a_language,
     R.string.faq_q_export to R.string.faq_a_export,
+    R.string.faq_q_capture to R.string.faq_a_capture,
 )
 
 /** Frequently asked questions; tap a question to show or hide its answer. */
