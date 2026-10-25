@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.FlowPreview::class)
+
 package com.example.expensetracker.ui
 
 import android.database.sqlite.SQLiteConstraintException
@@ -63,6 +65,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -136,6 +140,10 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     val viewPrefs = ViewPrefs(c.settings)
 
     init {
+        // Keep the home-screen widget in step with the data and the PIN (a short pause groups bursts).
+        viewModelScope.launch {
+            combine(c.ledger, c.settings.pinEnabled) { _, _ -> Unit }.drop(1).debounce(1_500).collect { runCatching { c.refreshWidget() } }
+        }
         // Budget months and weeks follow the settings everywhere dates are worked out.
         viewModelScope.launch { c.settings.monthStartDay.flow.collect { Dates.monthStartDay = it } }
         viewModelScope.launch {

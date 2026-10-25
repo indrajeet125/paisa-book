@@ -819,4 +819,10 @@
     <string name="preset_name">ప్రీసెట్ పేరు (ఉదా. ఫ్లాట్ 60/40)</string>
     <string name="preset_saved">ప్రీసెట్ సేవ్ అయింది: %1$s</string>
     <string name="no_presets_hint">ఇంకా ప్రీసెట్‌లు లేవు. పంపకం సెట్ చేసి, ప్రీసెట్‌గా సేవ్ చేయి నొక్కండి.</string>
+    <string name="widget_name">ఈ నెల</string>
+    <string name="widget_description">ఈ నెల ఖర్చు, ఆదాయం, ఎంట్రీ జోడించడానికి +</string>
+    <string name="widget_title">ఈ నెల · %1$s</string>
+    <string name="widget_spent">ఖర్చు %1$s</string>
+    <string name="widget_income">ఆదాయం %1$s</string>
+    <string name="widget_locked">మొత్తాలు చూడటానికి యాప్ తెరవండి</string>
 </resources>

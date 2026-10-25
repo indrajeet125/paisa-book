@@ -819,4 +819,10 @@
     <string name="preset_name">প্রিসেটের নাম (যেমন ফ্ল্যাট 60/40)</string>
     <string name="preset_saved">প্রিসেট সেভ হয়েছে: %1$s</string>
     <string name="no_presets_hint">এখনও কোনো প্রিসেট নেই। ভাগ ঠিক করে প্রিসেট হিসেবে সেভ করুন চাপুন।</string>
+    <string name="widget_name">এই মাস</string>
+    <string name="widget_description">এই মাসের খরচ ও আয়, আর এন্ট্রি যোগ করতে +</string>
+    <string name="widget_title">এই মাস · %1$s</string>
+    <string name="widget_spent">খরচ %1$s</string>
+    <string name="widget_income">আয় %1$s</string>
+    <string name="widget_locked">টাকার পরিমাণ দেখতে অ্যাপ খুলুন</string>
 </resources>

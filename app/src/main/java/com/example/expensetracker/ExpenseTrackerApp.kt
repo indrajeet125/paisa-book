@@ -47,6 +47,7 @@ import com.example.expensetracker.domain.repository.SettlementRepository
 import com.example.expensetracker.domain.repository.SharedExpenseRepository
 import com.example.expensetracker.domain.repository.TransactionRepository
 import com.example.expensetracker.work.DailyWorker
+import com.example.expensetracker.work.MonthWidget
 import com.example.expensetracker.data.repository.RoomCaptureRepository
 import com.example.expensetracker.domain.capture.AlertParser
 import com.example.expensetracker.domain.capture.CaptureResult
@@ -108,6 +109,11 @@ class AppContainer(context: Context) {
     val comments: CommentRepository = RoomCommentRepository(database)
     val activity: ActivityRepository = RoomActivityRepository(database)
     val captures: CaptureRepository = RoomCaptureRepository(database)
+
+    private val appContext = context.applicationContext
+
+    /** Redraws the home-screen widget (if one is placed) after data or the PIN changed. */
+    fun refreshWidget() = MonthWidget.refresh(appContext)
 
     /** A screen to open once the app is unlocked, e.g. the review list after tapping a notification. */
     val openRequest = MutableStateFlow<NavKey?>(null)

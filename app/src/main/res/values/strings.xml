@@ -826,4 +826,10 @@
     <string name="preset_name">Preset name (e.g. Flat 60/40)</string>
     <string name="preset_saved">Preset saved: %1$s</string>
     <string name="no_presets_hint">No presets yet. Set up a split, then tap Save as preset.</string>
+    <string name="widget_name">This month</string>
+    <string name="widget_description">This month's spending and income, and + to add an entry</string>
+    <string name="widget_title">This month · %1$s</string>
+    <string name="widget_spent">Spent %1$s</string>
+    <string name="widget_income">Income %1$s</string>
+    <string name="widget_locked">Open the app to see amounts</string>
 </resources>

@@ -39,6 +39,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Home-screen widget: this month's totals (hidden behind the PIN lock) and "+" to add. -->
+        <receiver
+            android:name=".work.MonthWidget"
+            android:exported="true"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_month_info" />
+        </receiver>
+
         <!-- "Add expense" tile in quick settings. Only the system can bind to it. -->
         <service
             android:name=".work.QuickAddTile"

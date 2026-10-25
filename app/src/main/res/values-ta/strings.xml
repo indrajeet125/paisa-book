@@ -819,4 +819,10 @@
     <string name="preset_name">முன்னமைவின் பெயர் (எ.கா. வீடு 60/40)</string>
     <string name="preset_saved">முன்னமைவு சேமிக்கப்பட்டது: %1$s</string>
     <string name="no_presets_hint">இன்னும் முன்னமைவுகள் இல்லை. பகிர்வை அமைத்து, முன்னமைவாகச் சேமி என்பதைத் தட்டவும்.</string>
+    <string name="widget_name">இந்த மாதம்</string>
+    <string name="widget_description">இந்த மாதச் செலவு, வருமானம், பதிவு சேர்க்க +</string>
+    <string name="widget_title">இந்த மாதம் · %1$s</string>
+    <string name="widget_spent">செலவு %1$s</string>
+    <string name="widget_income">வருமானம் %1$s</string>
+    <string name="widget_locked">தொகைகளைப் பார்க்க ஆப்பைத் திறக்கவும்</string>
 </resources>

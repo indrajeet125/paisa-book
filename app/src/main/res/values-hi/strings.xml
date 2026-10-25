@@ -819,4 +819,10 @@
     <string name="preset_name">प्रीसेट का नाम (जैसे फ़्लैट 60/40)</string>
     <string name="preset_saved">प्रीसेट सेव हुआ: %1$s</string>
     <string name="no_presets_hint">अभी कोई प्रीसेट नहीं। बँटवारा तय करें, फिर प्रीसेट के रूप में सेव करें दबाएँ।</string>
+    <string name="widget_name">यह महीना</string>
+    <string name="widget_description">इस महीने का खर्च और आय, और एंट्री जोड़ने के लिए +</string>
+    <string name="widget_title">यह महीना · %1$s</string>
+    <string name="widget_spent">खर्च %1$s</string>
+    <string name="widget_income">आय %1$s</string>
+    <string name="widget_locked">रकम देखने के लिए ऐप खोलें</string>
 </resources>

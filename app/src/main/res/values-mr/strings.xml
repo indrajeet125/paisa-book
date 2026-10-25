@@ -819,4 +819,10 @@
     <string name="preset_name">प्रीसेटचे नाव (उदा. फ्लॅट 60/40)</string>
     <string name="preset_saved">प्रीसेट जतन झाले: %1$s</string>
     <string name="no_presets_hint">अजून प्रीसेट नाहीत. वाटणी ठरवा, मग प्रीसेट म्हणून जतन करा दाबा.</string>
+    <string name="widget_name">हा महिना</string>
+    <string name="widget_description">या महिन्याचा खर्च आणि उत्पन्न, आणि नोंद जोडण्यासाठी +</string>
+    <string name="widget_title">हा महिना · %1$s</string>
+    <string name="widget_spent">खर्च %1$s</string>
+    <string name="widget_income">उत्पन्न %1$s</string>
+    <string name="widget_locked">रक्कम पाहण्यासाठी ॲप उघडा</string>
 </resources>
