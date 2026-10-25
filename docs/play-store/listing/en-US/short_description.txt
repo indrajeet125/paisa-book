@@ -1,0 +1,1 @@
+Offline expense tracker: budgets, split bills with friends, auto-capture UPI.

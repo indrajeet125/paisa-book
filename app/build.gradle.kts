@@ -17,6 +17,8 @@ val versionMajor = versionProps.getProperty("VERSION_MAJOR").toInt()
 val versionMinor = versionProps.getProperty("VERSION_MINOR").toInt()
 val versionPatch = versionProps.getProperty("VERSION_PATCH").toInt()
 val appVersionName = "$versionMajor.$versionMinor.$versionPatch"
+// Google Play package name from version.properties; empty keeps the personal-APK id.
+val playAppId = versionProps.getProperty("PLAY_APP_ID").orEmpty().trim()
 
 // --- Size options ---
 // Receipt scanning bundles ~11 MB of native code per CPU type. `-Plite` builds without it
@@ -36,7 +38,7 @@ android {
     namespace = "com.example.expensetracker"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.example.expensetracker"
+        applicationId = playAppId.ifEmpty { "com.example.expensetracker" }
         minSdk = 24
         targetSdk = 36
         versionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
@@ -248,3 +250,27 @@ fun registerBump(taskName: String, part: String) {
 registerBump("bumpMajor", "major")
 registerBump("bumpMinor", "minor")
 registerBump("bumpPatch", "patch")
+
+// --- Google Play upload file: the .aab goes next to the APKs, and a guard stops a Play build
+// that still uses the com.example package name or the shared debug key. ---
+val bundleTarget = "apk/v$appVersionName"
+val bundlePrefix = "ExpenseTracker-v$appVersionName-play"
+val copyBundle = tasks.register<Copy>("copyReleaseBundle") {
+  description = "Copies the release .aab to $bundleTarget with version and build time in its name."
+  from(layout.buildDirectory.dir("outputs/bundle/release")) { include("*.aab") }
+  into(rootProject.layout.projectDirectory.dir(bundleTarget))
+  eachFile { name = bundlePrefix + "-" + SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ROOT).format(Date(lastModified)) + ".aab" }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { finalizedBy(copyBundle) }
+
+val hasOwnKey = keystoreFile.exists()
+tasks.register("checkPlayReady") {
+  description = "Fails unless the Play package name and an own signing key are set (see docs/play-store/README.md)."
+  doLast {
+    val problems = buildList {
+      if (playAppId.isEmpty() || playAppId.startsWith("com.example")) add("Set PLAY_APP_ID in version.properties (Play rejects com.example).")
+      if (!hasOwnKey) add("Create keystore.properties with your own upload key (docs/play-store/README.md, step 2).")
+    }
+    if (problems.isNotEmpty()) throw GradleException("Not ready for Google Play:\n- " + problems.joinToString("\n- "))
+  }
+}
