@@ -4,7 +4,7 @@ All notable changes to this project. Dates are when the change was committed.
 
 Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 
-## [3.2.0] — not released
+## [3.2.0] — 2026-10-25
 
 ### Added
 - **Auto-capture of payments** (More → 📥 Auto-capture), off until switched on:
