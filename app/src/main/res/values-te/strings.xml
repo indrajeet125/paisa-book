@@ -825,4 +825,7 @@
     <string name="widget_spent">ఖర్చు %1$s</string>
     <string name="widget_income">ఆదాయం %1$s</string>
     <string name="widget_locked">మొత్తాలు చూడటానికి యాప్ తెరవండి</string>
+    <string name="bill_tax_extra">పన్ను, ఛార్జీలు</string>
+    <string name="receipt_total_matches">రసీదు మొత్తం %1$sతో సరిపోయింది ✓</string>
+    <string name="receipt_total_differs">రసీదు మొత్తం %1$s: సేవ్ చేసే ముందు లైన్‌లు చూడండి</string>
 </resources>

@@ -37,6 +37,8 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   tap; presets are included in backups.
 - **Home-screen widget**: this month's spending and income and a "+" to add an entry; with the PIN
   lock on it shows no amounts.
+- **Receipt review**: scan a receipt on a bill with several categories; each line waits for review
+  and a category, and the total is checked against the printed one.
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").

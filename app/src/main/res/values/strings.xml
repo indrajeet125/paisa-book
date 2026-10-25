@@ -832,4 +832,7 @@
     <string name="widget_spent">Spent %1$s</string>
     <string name="widget_income">Income %1$s</string>
     <string name="widget_locked">Open the app to see amounts</string>
+    <string name="bill_tax_extra">Tax and charges</string>
+    <string name="receipt_total_matches">Matches the receipt total %1$s ✓</string>
+    <string name="receipt_total_differs">Receipt total is %1$s: check the lines before saving</string>
 </resources>

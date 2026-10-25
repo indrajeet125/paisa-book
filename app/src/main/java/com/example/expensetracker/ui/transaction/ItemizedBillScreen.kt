@@ -1,5 +1,8 @@
 package com.example.expensetracker.ui.transaction
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -56,13 +59,29 @@ fun ItemizedBillScreen(vm: AppViewModel, onBack: () -> Unit) {
             var pickingAccount by remember { mutableStateOf(false) }
             var pickingCategoryFor by remember { mutableStateOf<Int?>(null) }
             var error by remember { mutableStateOf<String?>(null) }
+            var scannedTotal by remember { mutableStateOf<Long?>(null) }
             val currency = ledger.account(accountId)?.currency ?: "INR"
             // Lines the user left completely empty are ignored.
+            // Receipt scan: read on the phone, then every line waits here for review (and a category).
+            val scanPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+                if (uri != null) vm.scanReceipt(uri, currency) { receipt ->
+                    lines.clear()
+                    receipt.items.forEach { (name, minor) -> lines.add(LineInput(name, Money.toPlain(minor, currency))) }
+                    if (receipt.extraMinor > 0) lines.add(LineInput(res.getString(R.string.bill_tax_extra), Money.toPlain(receipt.extraMinor, currency)))
+                    if (lines.isEmpty()) lines.add(LineInput())
+                    if (shop.isBlank()) shop = receipt.merchant.orEmpty()
+                    scannedTotal = receipt.totalMinor
+                }
+            }
             val parsed = lines
                 .filter { it.name.isNotBlank() || it.amount.isNotBlank() || it.categoryId != null }
                 .map { BillLine(it.name, Money.parse(it.amount, currency) ?: 0, it.categoryId) }
 
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                OutlinedButton(
+                    onClick = { scanPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text("📷 " + stringResource(R.string.scan_receipt)) }
                 FormTextRow(stringResource(R.string.bill_shop), shop, { shop = it }, ExpenseColor)
                 DateTimeRow(stringResource(R.string.date), date, { date = it }, ExpenseColor)
                 FormRow(stringResource(R.string.account), ExpenseColor, onClick = { pickingAccount = true }) {
@@ -94,6 +113,14 @@ fun ItemizedBillScreen(vm: AppViewModel, onBack: () -> Unit) {
                     stringResource(R.string.bill_total, Money.format(ItemizedBill.total(parsed), currency)),
                     fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
+                // After a scan: compare with the total printed on the receipt.
+                scannedTotal?.let { printed ->
+                    val ok = printed == ItemizedBill.total(parsed)
+                    Text(
+                        stringResource(if (ok) R.string.receipt_total_matches else R.string.receipt_total_differs, Money.format(printed, currency)),
+                        color = if (ok) Color.Gray else ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
                 error?.let { Text(it, color = ExpenseColor, fontSize = TextSize.body, modifier = Modifier.padding(horizontal = 16.dp)) }
                 Button(
                     onClick = {

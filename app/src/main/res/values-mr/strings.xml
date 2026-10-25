@@ -825,4 +825,7 @@
     <string name="widget_spent">खर्च %1$s</string>
     <string name="widget_income">उत्पन्न %1$s</string>
     <string name="widget_locked">रक्कम पाहण्यासाठी ॲप उघडा</string>
+    <string name="bill_tax_extra">कर आणि शुल्क</string>
+    <string name="receipt_total_matches">पावतीच्या एकूण %1$s शी जुळते ✓</string>
+    <string name="receipt_total_differs">पावतीची एकूण रक्कम %1$s आहे: जतन करण्यापूर्वी ओळी तपासा</string>
 </resources>

@@ -825,4 +825,7 @@
     <string name="widget_spent">செலவு %1$s</string>
     <string name="widget_income">வருமானம் %1$s</string>
     <string name="widget_locked">தொகைகளைப் பார்க்க ஆப்பைத் திறக்கவும்</string>
+    <string name="bill_tax_extra">வரி மற்றும் கட்டணங்கள்</string>
+    <string name="receipt_total_matches">ரசீது மொத்தம் %1$s உடன் பொருந்துகிறது ✓</string>
+    <string name="receipt_total_differs">ரசீது மொத்தம் %1$s: சேமிக்கும் முன் வரிகளைச் சரிபார்க்கவும்</string>
 </resources>
