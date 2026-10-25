@@ -858,4 +858,7 @@
     <string name='card_store'>दुकान</string>
     <string name='card_number'>कार्ड नंबर</string>
     <string name='warranty_reminder_title'>%1$d वारंटी 30 दिन में ख़त्म हो रही हैं</string>
+    <string name="card_bills">कार्ड बिल</string>
+    <string name="card_when_paid">कार्ड खर्च बिल भरने पर गिनें</string>
+    <string name="card_when_paid_hint">आँकड़ों में कार्ड खातों की ख़रीदारी नहीं गिनी जाती; कार्ड में किया हर भुगतान कार्ड बिल के रूप में गिना जाता है। एंट्री और बैलेंस नहीं बदलते।</string>
 </resources>

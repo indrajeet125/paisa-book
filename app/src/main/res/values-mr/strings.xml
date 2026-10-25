@@ -858,4 +858,7 @@
     <string name='card_store'>दुकान</string>
     <string name='card_number'>कार्ड क्रमांक</string>
     <string name='warranty_reminder_title'>%1$d वॉरंटी 30 दिवसांत संपत आहेत</string>
+    <string name="card_bills">कार्ड बिले</string>
+    <string name="card_when_paid">कार्डचा खर्च बिल भरल्यावर मोजा</string>
+    <string name="card_when_paid_hint">आकडेवारीत कार्ड खात्यांवरील खरेदी मोजली जात नाही; कार्डला केलेले प्रत्येक पेमेंट कार्ड बिल म्हणून मोजले जाते. नोंदी आणि शिल्लक बदलत नाहीत.</string>
 </resources>

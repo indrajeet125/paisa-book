@@ -865,4 +865,7 @@
     <string name='card_store'>Shop</string>
     <string name='card_number'>Card number</string>
     <string name='warranty_reminder_title'>%1$d warranties end within 30 days</string>
+    <string name="card_bills">Card bills</string>
+    <string name="card_when_paid">Count card spending when the bill is paid</string>
+    <string name="card_when_paid_hint">Stats leave out purchases on card accounts and count each payment to the card as Card bills. Entries and balances do not change.</string>
 </resources>

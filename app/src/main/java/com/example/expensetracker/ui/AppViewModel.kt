@@ -611,4 +611,5 @@ class ViewPrefs(s: AppSettings) {
     val startWithCategory = s.startWithCategory
     val secondCurrency = s.secondCurrency
     val sounds = s.sounds
+    val cardSpendingWhenPaid = s.cardSpendingWhenPaid
 }

@@ -215,6 +215,8 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
     val secondCurrency = string("second_currency", "")
     /** Short confirmation tones; off by default. */
     val sounds = bool("sounds", false)
+    /** Stats count card purchases when the card bill is paid instead of when bought. */
+    val cardSpendingWhenPaid = bool("card_when_paid", false)
 
     // --- Saved split presets (backed up with the settings) ---
 

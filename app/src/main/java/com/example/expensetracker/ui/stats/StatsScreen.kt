@@ -32,6 +32,7 @@ import com.example.expensetracker.ui.transaction.EntryRow
 import com.example.expensetracker.ui.components.PercentBadge
 import com.example.expensetracker.ui.components.IconRingChart
 import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.report.CardSpending
 import com.example.expensetracker.domain.report.Entry
 import androidx.navigation3.runtime.NavKey
 import com.example.expensetracker.domain.model.Budget
@@ -126,6 +127,7 @@ private enum class StatsPeriod(val title: Int) {
 fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modifier) {
     // Periods start again from today when the month or week start setting changes.
     val monthStartDay by vm.viewPrefs.monthStartDay.flow.collectAsStateWithLifecycle()
+    val cardWhenPaid by vm.viewPrefs.cardSpendingWhenPaid.flow.collectAsStateWithLifecycle()
     val weekStartsMonday by vm.viewPrefs.weekStartsMonday.flow.collectAsStateWithLifecycle()
     var start by rememberSaveable(monthStartDay, weekStartsMonday) { mutableLongStateOf(Dates.monthStart(System.currentTimeMillis())) }
     var period by rememberSaveable { mutableStateOf(StatsPeriod.MONTH) }
@@ -141,7 +143,10 @@ fun StatsScreen(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
     val currency by vm.mainCurrency.collectAsStateWithLifecycle()
     val rates by vm.rates.collectAsStateWithLifecycle()
 
-    WithLedger(vm, modifier) { ledger ->
+    WithLedger(vm, modifier) { fullLedger ->
+        // Optional: card purchases count when the card bill is paid (stats only; More → Entries & views).
+        val cardBillsName = stringResource(R.string.card_bills)
+        val ledger = remember(fullLedger, cardWhenPaid, cardBillsName) { if (cardWhenPaid) CardSpending.whenPaid(fullLedger, cardBillsName) else fullLedger }
         // Budgets and trends are always monthly; the category pages use the chosen period.
         fun periodOf(m: StatsMode) = if (m.canBeAnnual) period else StatsPeriod.MONTH
         fun periodFor(m: StatsMode): Pair<Long, Long> =

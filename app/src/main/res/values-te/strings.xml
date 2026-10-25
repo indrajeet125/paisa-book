@@ -858,4 +858,7 @@
     <string name='card_store'>దుకాణం</string>
     <string name='card_number'>కార్డు నంబర్</string>
     <string name='warranty_reminder_title'>%1$d వారంటీలు 30 రోజుల్లో ముగుస్తున్నాయి</string>
+    <string name="card_bills">కార్డ్ బిల్లులు</string>
+    <string name="card_when_paid">బిల్లు కట్టినప్పుడు కార్డ్ ఖర్చు లెక్కించు</string>
+    <string name="card_when_paid_hint">గణాంకాలు కార్డ్ ఖాతాలపై కొనుగోళ్లను వదిలేస్తాయి; కార్డ్‌కు చేసిన ప్రతి చెల్లింపు కార్డ్ బిల్లుగా లెక్కించబడుతుంది. ఎంట్రీలు, నిల్వలు మారవు.</string>
 </resources>

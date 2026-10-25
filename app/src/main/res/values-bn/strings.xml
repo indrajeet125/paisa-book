@@ -858,4 +858,7 @@
     <string name='card_store'>দোকান</string>
     <string name='card_number'>কার্ড নম্বর</string>
     <string name='warranty_reminder_title'>%1$dটি ওয়ারেন্টি ৩০ দিনের মধ্যে শেষ হচ্ছে</string>
+    <string name="card_bills">কার্ড বিল</string>
+    <string name="card_when_paid">বিল পরিশোধের সময় কার্ডের খরচ গুনুন</string>
+    <string name="card_when_paid_hint">পরিসংখ্যানে কার্ড অ্যাকাউন্টের কেনাকাটা বাদ যায়; কার্ডে প্রতিটি পেমেন্ট কার্ড বিল হিসেবে গোনা হয়। এন্ট্রি ও ব্যালেন্স বদলায় না।</string>
 </resources>

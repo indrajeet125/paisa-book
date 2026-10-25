@@ -46,6 +46,8 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - **Warranties & loyalty cards** (More → 📜): "Warranty until" on an expense, a list of what is
   still covered, a weekly reminder 30 days before one ends; shop cards with a big number to show
   at the counter (included in backups).
+- **Card spending when the bill is paid** (option): stats leave out card purchases and count each
+  payment to the card as "Card bills". Entries and balances do not change.
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").
