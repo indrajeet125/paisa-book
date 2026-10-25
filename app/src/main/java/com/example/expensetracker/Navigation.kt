@@ -65,6 +65,7 @@ import com.example.expensetracker.ui.split.FriendDetailScreen
 import com.example.expensetracker.ui.split.GroupDetailScreen
 import com.example.expensetracker.ui.split.SettleUpScreen
 import com.example.expensetracker.ui.transaction.EditTransactionScreen
+import com.example.expensetracker.ui.transaction.ItemizedBillScreen
 import com.example.expensetracker.ui.stats.CategoryDetailScreen
 
 private object ScreenTransitions {
@@ -154,6 +155,7 @@ fun MainNavigation() {
           entry<HelpFaq> { Readable { HelpScreen(back) } }
           entry<CaptureReview> { Readable { CaptureReviewScreen(vm, it.notice, open, back) } }
           entry<Calculator> { Readable { CalculatorScreen(open, back) } }
+          entry<ItemizedBillEntry> { Readable { ItemizedBillScreen(vm, back) } }
         },
     )
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 80.dp))

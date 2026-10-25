@@ -82,3 +82,6 @@ enum class CaptureNotice { ADDED, DUPLICATE, NOT_PAYMENT }
 
 /** Stand-alone calculator (More → 🖩); its result can start a new expense. */
 @Serializable data object Calculator : NavKey
+
+/** One bill split into lines with their own categories; one expense per line. */
+@Serializable data object ItemizedBillEntry : NavKey

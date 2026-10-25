@@ -802,4 +802,12 @@
     <string name="second_currency_no_rate">%2$sలో మొత్తాలు చూడటానికి మారకపు రేట్లలో %1$s → %2$s రేటు జోడించండి</string>
     <string name="sounds">శబ్దాలు</string>
     <string name="sounds_hint">ఎంట్రీ సేవ్, చెల్లింపు సెటిల్ లేదా బ్యాకప్ అయినప్పుడు చిన్న శబ్దం. ఫోన్ సైలెంట్ లేదా వైబ్రేట్‌లో ఉంటే వినిపించదు.</string>
+    <string name="itemized_bill">అనేక వర్గాల బిల్లు</string>
+    <string name="itemized_bill_short">వస్తువులు</string>
+    <string name="bill_shop">దుకాణం / బిల్లు</string>
+    <string name="bill_item">వస్తువు</string>
+    <string name="choose_category">వర్గం ఎంచుకోండి</string>
+    <string name="bill_add_line">లైన్ జోడించు</string>
+    <string name="bill_total">మొత్తం %1$s</string>
+    <string name="bill_no_lines">మొత్తంతో కనీసం ఒక లైన్ జోడించండి</string>
 </resources>

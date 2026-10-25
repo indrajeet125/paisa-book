@@ -809,4 +809,12 @@
     <string name="second_currency_no_rate">Add a %1$s → %2$s rate in Exchange rates to see totals in %2$s</string>
     <string name="sounds">Sounds</string>
     <string name="sounds_hint">A short tone when an entry is saved, a payment settled or a backup made. Silent when the phone is on silent or vibrate.</string>
+    <string name="itemized_bill">Bill with several categories</string>
+    <string name="itemized_bill_short">Items</string>
+    <string name="bill_shop">Shop / bill</string>
+    <string name="bill_item">Item</string>
+    <string name="choose_category">Choose category</string>
+    <string name="bill_add_line">Add line</string>
+    <string name="bill_total">Total %1$s</string>
+    <string name="bill_no_lines">Add at least one line with an amount</string>
 </resources>

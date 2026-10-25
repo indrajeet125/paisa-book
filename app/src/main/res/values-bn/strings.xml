@@ -802,4 +802,12 @@
     <string name="second_currency_no_rate">%2$s-এ মোট দেখতে বিনিময় হারে %1$s → %2$s হার যোগ করুন</string>
     <string name="sounds">শব্দ</string>
     <string name="sounds_hint">এন্ট্রি সেভ, পেমেন্ট মেটানো বা ব্যাকআপ হলে ছোট একটি আওয়াজ। ফোন সাইলেন্ট বা ভাইব্রেটে থাকলে চুপ।</string>
+    <string name="itemized_bill">একাধিক ক্যাটাগরির বিল</string>
+    <string name="itemized_bill_short">আইটেম</string>
+    <string name="bill_shop">দোকান / বিল</string>
+    <string name="bill_item">আইটেম</string>
+    <string name="choose_category">ক্যাটাগরি বেছে নিন</string>
+    <string name="bill_add_line">লাইন যোগ করুন</string>
+    <string name="bill_total">মোট %1$s</string>
+    <string name="bill_no_lines">অন্তত একটি লাইনে টাকার পরিমাণ দিন</string>
 </resources>

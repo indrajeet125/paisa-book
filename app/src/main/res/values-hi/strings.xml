@@ -802,4 +802,12 @@
     <string name="second_currency_no_rate">%2$s में कुल देखने के लिए विनिमय दरों में %1$s → %2$s दर जोड़ें</string>
     <string name="sounds">आवाज़ें</string>
     <string name="sounds_hint">एंट्री सेव होने, भुगतान निपटने या बैकअप बनने पर एक छोटी ध्वनि। फ़ोन साइलेंट या वाइब्रेट पर हो तो चुप।</string>
+    <string name="itemized_bill">कई श्रेणियों वाला बिल</string>
+    <string name="itemized_bill_short">चीज़ें</string>
+    <string name="bill_shop">दुकान / बिल</string>
+    <string name="bill_item">चीज़</string>
+    <string name="choose_category">श्रेणी चुनें</string>
+    <string name="bill_add_line">लाइन जोड़ें</string>
+    <string name="bill_total">कुल %1$s</string>
+    <string name="bill_no_lines">रकम के साथ कम से कम एक लाइन जोड़ें</string>
 </resources>

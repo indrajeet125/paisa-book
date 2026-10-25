@@ -802,4 +802,12 @@
     <string name="second_currency_no_rate">%2$s இல் மொத்தம் பார்க்க மாற்று விகிதங்களில் %1$s → %2$s விகிதம் சேர்க்கவும்</string>
     <string name="sounds">ஒலிகள்</string>
     <string name="sounds_hint">பதிவு சேமித்தல், பணம் தீர்த்தல் அல்லது காப்புப்பிரதி முடிந்ததும் சிறிய ஒலி. போன் அமைதி அல்லது அதிர்வு நிலையில் இருந்தால் ஒலிக்காது.</string>
+    <string name="itemized_bill">பல வகைகள் கொண்ட பில்</string>
+    <string name="itemized_bill_short">பொருட்கள்</string>
+    <string name="bill_shop">கடை / பில்</string>
+    <string name="bill_item">பொருள்</string>
+    <string name="choose_category">வகையைத் தேர்ந்தெடு</string>
+    <string name="bill_add_line">வரி சேர்</string>
+    <string name="bill_total">மொத்தம் %1$s</string>
+    <string name="bill_no_lines">தொகையுடன் குறைந்தது ஒரு வரியைச் சேர்க்கவும்</string>
 </resources>

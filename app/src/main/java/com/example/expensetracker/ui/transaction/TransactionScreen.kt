@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
 import com.example.expensetracker.EditTransaction
+import com.example.expensetracker.ItemizedBillEntry
 import com.example.expensetracker.domain.capture.Captures
 import com.example.expensetracker.domain.model.AccountType
 import com.example.expensetracker.domain.model.Bookmark
@@ -92,7 +93,16 @@ fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, open: (NavKey)
     val captured = key.captureId?.let { c -> pendingCaptures.firstOrNull { it.id == c } }
     val title = stringResource(if (id == null) R.string.add_transaction else R.string.edit_transaction)
     var confirmDelete by remember { mutableStateOf(false) }
-    Scaffold(topBar = { BackTopBar(title, onBack) }) { padding ->
+    Scaffold(
+        topBar = {
+            BackTopBar(title, onBack) {
+                // A new plain entry can instead be one bill split into lines with their own categories.
+                if (id == null && key.templateId == null && key.copyOf == null && key.captureId == null && key.transferTo == null) {
+                    TextButton(onClick = { onBack(); open(ItemizedBillEntry) }) { Text("🧾 " + stringResource(R.string.itemized_bill_short)) }
+                }
+            }
+        },
+    ) { padding ->
         WithLedger(vm, Modifier.padding(padding)) { ledger ->
             val existing = id?.let { tid -> ledger.transactions.firstOrNull { it.id == tid } }
             when {

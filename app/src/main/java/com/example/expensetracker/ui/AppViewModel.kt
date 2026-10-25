@@ -198,6 +198,14 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         log(if (isNew) R.string.log_added else R.string.log_edited, what, entityId = saved.id)
     }
 
+    /** Saves several entries at once (an itemized bill). */
+    fun saveTransactions(list: List<Transaction>, onSuccess: () -> Unit) = act(onSuccess) {
+        list.forEach { c.transactions.save(it) }
+        c.sounds.success()
+        val total = list.groupBy { it.currency }.entries.joinToString(", ") { (cur, l) -> Money.format(l.sumOf { it.amountMinor }, cur) }
+        log(R.string.log_added, "${typeLabel(TransactionType.EXPENSE)} $total")
+    }
+
     fun deleteTransaction(id: String, onSuccess: () -> Unit = {}) = act({
         onSuccess()
         _messages.trySend(UiMessage(text(R.string.msg_transaction_deleted), text(R.string.undo)) {
