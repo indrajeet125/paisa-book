@@ -13,12 +13,17 @@ data class EntryFilter(
     val categoryIds: Set<String> = emptySet(),
     val minMinor: Long? = null,
     val maxMinor: Long? = null,
+    /** Entries with any of these tags (only personal entries have tags). */
+    val tags: Set<String> = emptySet(),
 ) {
-    val isActive get() = accountIds.isNotEmpty() || categoryIds.isNotEmpty() || minMinor != null || maxMinor != null
-    val selectedCount get() = accountIds.size + categoryIds.size + (if (minMinor != null || maxMinor != null) 1 else 0)
+    val isActive get() = accountIds.isNotEmpty() || categoryIds.isNotEmpty() || minMinor != null || maxMinor != null || tags.isNotEmpty()
+    val selectedCount get() = accountIds.size + categoryIds.size + tags.size + (if (minMinor != null || maxMinor != null) 1 else 0)
 
     fun matches(ledger: Ledger, entry: Entry): Boolean =
-        matchesAccount(entry) && matchesCategory(ledger, entry) && matchesAmount(entry)
+        matchesAccount(entry) && matchesCategory(ledger, entry) && matchesAmount(entry) && matchesTags(entry)
+
+    private fun matchesTags(entry: Entry): Boolean =
+        tags.isEmpty() || (entry is Entry.Personal && entry.transaction.tags.any { it in tags })
 
     private fun matchesAmount(entry: Entry): Boolean {
         if (minMinor == null && maxMinor == null) return true

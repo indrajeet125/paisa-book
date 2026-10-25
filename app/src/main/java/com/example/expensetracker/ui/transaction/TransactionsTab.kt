@@ -93,14 +93,16 @@ fun TransactionsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier
     // Account / category filter, applied to every view; empty lists mean "show everything".
     val filterAccounts = rememberSaveableStringList { emptyList() }
     val filterCategories = rememberSaveableStringList { emptyList() }
+    val filterTags = rememberSaveableStringList { emptyList() }
     var filterMin by rememberSaveable { mutableStateOf<Long?>(null) }
     var filterMax by rememberSaveable { mutableStateOf<Long?>(null) }
-    val filter = EntryFilter(filterAccounts.toSet(), filterCategories.toSet(), filterMin, filterMax)
+    val filter = EntryFilter(filterAccounts.toSet(), filterCategories.toSet(), filterMin, filterMax, filterTags.toSet())
     var editingFilter by remember { mutableStateOf(false) }
     fun setFilter(f: EntryFilter) {
         filterAccounts.clear(); filterAccounts.addAll(f.accountIds)
         filterCategories.clear(); filterCategories.addAll(f.categoryIds)
         filterMin = f.minMinor; filterMax = f.maxMinor
+        filterTags.clear(); filterTags.addAll(f.tags)
     }
 
     if (showTemplates) {

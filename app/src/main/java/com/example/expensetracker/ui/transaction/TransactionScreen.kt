@@ -60,6 +60,8 @@ import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.NoteSuggestion
 import com.example.expensetracker.domain.report.NoteSuggestions
 import com.example.expensetracker.domain.report.TransferFees
+import com.example.expensetracker.domain.report.Refunds
+import com.example.expensetracker.domain.model.Tags
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.common.BackTopBar
 import com.example.expensetracker.ui.common.ChoiceDialog
@@ -166,6 +168,9 @@ private fun TransactionForm(
     var repeat by rememberSaveable { mutableStateOf<Frequency?>(null) }
     // Fee charged on a new transfer (bank or ATM charge); saved as a separate expense.
     var fee by rememberSaveable { mutableStateOf("") }
+    var tagsText by rememberSaveable { mutableStateOf(Tags.display(start?.tags.orEmpty())) }
+    // For an income: the expense it refunds.
+    var refundOfId by rememberSaveable { mutableStateOf(existing?.refundOfId) }
     var picker by remember { mutableStateOf(if (categoryFirst) "category" else null) }
     var error by remember { mutableStateOf<String?>(null) }
     var templateName by remember { mutableStateOf<String?>(null) }
@@ -224,6 +229,8 @@ private fun TransactionForm(
             createdAt = existing?.createdAt ?: 0,
             receiptPath = receiptPath,
             worth = if (type == TransactionType.EXPENSE) worth else null,
+            tags = Tags.fromInput(tagsText),
+            refundOfId = if (type == TransactionType.INCOME) refundOfId?.takeIf { id -> ledger.transactions.any { it.id == id } } else null,
         )
     }
 
@@ -332,6 +339,13 @@ private fun TransactionForm(
             }
             FormGap()
             if (showDescription || description.isNotBlank()) FormTextRow(stringResource(R.string.description), description, { description = it }, accentColor, singleLine = false, onFocused = { padOpen = false })
+            FormTextRow(stringResource(R.string.tags), tagsText, { tagsText = it }, accentColor, onFocused = { padOpen = false })
+            if (type == TransactionType.INCOME) {
+                val refunded = ledger.transactions.firstOrNull { it.id == refundOfId }
+                FormRow(stringResource(R.string.refund_of), accentColor, active = picker == "refund", onClick = { picker = "refund" }) {
+                    FormValue(refunded?.let { "${it.note.ifBlank { it.description }} · ${Money.format(it.amountMinor, it.currency)}" })
+                }
+            }
             Column(Modifier.padding(horizontal = 16.dp)) {
                 if (type == TransactionType.EXPENSE) WorthField(worth) { worth = it }
                 ReceiptField(vm, receiptPath) { receiptPath = it }
@@ -360,6 +374,12 @@ private fun TransactionForm(
     }
 
     when (picker) {
+        "refund" -> ChoiceDialog(
+            stringResource(R.string.refund_of), Refunds.candidates(ledger.transactions, currency, date),
+            { "${Dates.format(it.date, "dd MMM")} · ${it.note.ifBlank { it.description }} · ${Money.format(it.amountMinor, it.currency)}" },
+            { refundOfId = it.id }, { picker = null },
+            footer = { TextButton(onClick = { refundOfId = null; picker = null }) { Text(stringResource(R.string.not_a_refund)) } },
+        )
         "account", "toAccount" -> AccountPickerPanel(
             title = stringResource(R.string.tab_accounts),
             accounts = ledger.accounts.filter { !it.archived },

@@ -791,4 +791,8 @@
     <string name="transfer_fee_note">பரிமாற்றக் கட்டணம்</string>
     <string name="add_as_expense">செலவாகச் சேர்: %1$s</string>
     <string name="quick_add">செலவு சேர்</string>
+    <string name="tags">குறிச்சொற்கள்</string>
+    <string name="refund_of">எதற்கான பணத்திருப்பம்</string>
+    <string name="not_a_refund">பணத்திருப்பம் இல்லை</string>
+    <string name="refunded_x">%1$s திரும்பக் கிடைத்தது</string>
 </resources>

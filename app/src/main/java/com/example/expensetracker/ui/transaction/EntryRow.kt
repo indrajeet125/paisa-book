@@ -23,6 +23,7 @@ import com.example.expensetracker.EditTransaction
 import com.example.expensetracker.ExpenseDetail
 import com.example.expensetracker.FriendDetail
 import com.example.expensetracker.domain.model.TransactionType
+import com.example.expensetracker.domain.model.Tags
 import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Entry
 import com.example.expensetracker.domain.report.Ledger
@@ -58,9 +59,12 @@ fun EntryRow(ledger: Ledger, entry: Entry, onClick: () -> Unit, showDate: Boolea
             else root?.let { "${it.icon} ${it.name}" } ?: res.getString(R.string.uncategorised)
             subtitle = if (sub != null && sub.id != root?.id) sub.name else ""
             middle = t.note.ifBlank { t.description }
-            detail = if (t.type == TransactionType.TRANSFER) {
+            val where = if (t.type == TransactionType.TRANSFER) {
                 "${ledger.account(t.accountId)?.name} → ${ledger.account(t.toAccountId)?.name}"
             } else ledger.account(t.accountId)?.name.orEmpty()
+            // Money back on an expense, and its tags.
+            val refunded = ledger.refunds[t.id]?.let { res.getString(R.string.refunded_x, Money.format(it, t.currency)) }
+            detail = listOfNotNull(where.ifBlank { null }, refunded, Tags.display(t.tags).ifBlank { null }).joinToString(" · ")
             amount = Money.format(t.amountMinor, t.currency)
             color = when (t.type) {
                 TransactionType.INCOME -> IncomeColor

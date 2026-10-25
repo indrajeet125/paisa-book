@@ -126,6 +126,9 @@ data class TransactionEntity(
     val receiptPath: String? = null,
     // Added in schema v5.
     val worth: Worth? = null,
+    // Added in schema v8: tags as ",trip,office," (see Tags), and the expense a refund belongs to.
+    @ColumnInfo(defaultValue = "") val tags: String = "",
+    val refundOfId: String? = null,
 )
 
 @Entity(

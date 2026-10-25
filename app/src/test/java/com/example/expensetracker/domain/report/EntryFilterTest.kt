@@ -24,8 +24,8 @@ class EntryFilterTest {
         ),
         people = listOf(Person(id = "me", name = "You", isSelf = true)),
         transactions = listOf(
-            Transaction(id = "milk", type = TransactionType.EXPENSE, amountMinor = 3000, currency = "INR", date = 1, accountId = "cash", categoryId = "milk", note = "Milk "),
-            Transaction(id = "bus", type = TransactionType.EXPENSE, amountMinor = 5000, currency = "INR", date = 2, accountId = "card", categoryId = "travel", note = "bus"),
+            Transaction(id = "milk", type = TransactionType.EXPENSE, amountMinor = 3000, currency = "INR", date = 1, accountId = "cash", categoryId = "milk", note = "Milk ", tags = listOf("home", "trip")),
+            Transaction(id = "bus", type = TransactionType.EXPENSE, amountMinor = 5000, currency = "INR", date = 2, accountId = "card", categoryId = "travel", note = "bus", tags = listOf("trip")),
             Transaction(id = "bus2", type = TransactionType.EXPENSE, amountMinor = 1000, currency = "INR", date = 3, accountId = "cash", categoryId = "travel", note = "Bus"),
             Transaction(id = "pay", type = TransactionType.INCOME, amountMinor = 100000, currency = "INR", date = 4, accountId = "bank", categoryId = "salary"),
             Transaction(id = "move", type = TransactionType.TRANSFER, amountMinor = 2000, currency = "INR", date = 5, accountId = "bank", toAccountId = "cash"),
@@ -71,6 +71,12 @@ class EntryFilterTest {
         assertEquals(setOf("milk", "bus", "move", "dinner", "repay"), ids(filter))
         assertEquals(setOf("pay"), ids(EntryFilter(minMinor = 50000)))
         assertEquals(setOf("bus2"), ids(EntryFilter(maxMinor = 1000)))
+    }
+
+    @Test
+    fun tagFilterMatchesAnyTagOfPersonalEntries() {
+        assertEquals(setOf("milk", "bus"), ids(EntryFilter(tags = setOf("trip"))))
+        assertEquals(setOf("milk"), ids(EntryFilter(tags = setOf("home", "nothing"))))
     }
 
     @Test

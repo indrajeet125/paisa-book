@@ -36,6 +36,9 @@ data class Ledger(
         return if (c.parentId == null) c else category(c.parentId) ?: c
     }
 
+    /** Refunds received per expense (expense id → amount). Worked out once per ledger. */
+    val refunds: Map<String, Long> by lazy { Refunds.byExpense(transactions) }
+
     fun accountBalances(): Map<String, Long> =
         BalanceEngine.accountBalances(accounts, transactions, expenses, settlements, selfId)
 
@@ -254,7 +257,7 @@ object Reports {
                     e.transaction.note, e.transaction.description,
                     ledger.category(e.transaction.categoryId)?.name, ledger.rootCategory(e.transaction.categoryId)?.name,
                     ledger.account(e.transaction.accountId)?.name,
-                )
+                ) + e.transaction.tags.map { "#$it" }
                 is Entry.Shared -> listOf(e.expense.description, e.expense.notes, ledger.category(e.expense.categoryId)?.name) +
                     ledger.group(e.expense.groupId)?.name +
                     (e.expense.payers.map { it.personId } + e.expense.shares.map { it.personId }).map { ledger.person(it)?.name }

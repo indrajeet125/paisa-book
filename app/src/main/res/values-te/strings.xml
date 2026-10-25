@@ -791,4 +791,8 @@
     <string name="transfer_fee_note">బదిలీ రుసుము</string>
     <string name="add_as_expense">ఖర్చుగా జోడించు: %1$s</string>
     <string name="quick_add">ఖర్చు జోడించు</string>
+    <string name="tags">ట్యాగ్‌లు</string>
+    <string name="refund_of">దేనికి రీఫండ్</string>
+    <string name="not_a_refund">రీఫండ్ కాదు</string>
+    <string name="refunded_x">%1$s తిరిగి వచ్చింది</string>
 </resources>

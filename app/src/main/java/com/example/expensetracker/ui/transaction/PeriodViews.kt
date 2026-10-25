@@ -189,6 +189,8 @@ internal fun FilterDialog(ledger: Ledger, current: EntryFilter, onApply: (EntryF
     var categories by remember { mutableStateOf(current.categoryIds) }
     var min by remember { mutableStateOf(current.minMinor?.let { Money.toPlain(it, "INR") }.orEmpty()) }
     var max by remember { mutableStateOf(current.maxMinor?.let { Money.toPlain(it, "INR") }.orEmpty()) }
+    var tags by remember { mutableStateOf(current.tags) }
+    val allTags = remember(ledger) { ledger.transactions.filter { it.deletedAt == null }.flatMap { it.tags }.distinct().sorted() }
     val activeAccounts = ledger.accounts.filter { !it.archived }
     val mainCategories = ledger.categories.filter { it.parentId == null }.sortedBy { it.kind != CategoryKind.EXPENSE }
 
@@ -217,6 +219,10 @@ internal fun FilterDialog(ledger: Ledger, current: EntryFilter, onApply: (EntryF
                 mainCategories.forEach { c ->
                     CheckRow("${c.icon} ${c.name}", c.id in categories) { categories = if (c.id in categories) categories - c.id else categories + c.id }
                 }
+                if (allTags.isNotEmpty()) {
+                    Text(stringResource(R.string.tags), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                    allTags.forEach { tag -> CheckRow("#$tag", tag in tags) { tags = if (tag in tags) tags - tag else tags + tag } }
+                }
                 Text(stringResource(R.string.amount), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -231,7 +237,7 @@ internal fun FilterDialog(ledger: Ledger, current: EntryFilter, onApply: (EntryF
             }
         },
         confirmButton = {
-            TextButton(onClick = { onApply(EntryFilter(accounts, categories, Money.parse(min, "INR"), Money.parse(max, "INR"))); onDismiss() }) { Text(stringResource(R.string.apply)) }
+            TextButton(onClick = { onApply(EntryFilter(accounts, categories, Money.parse(min, "INR"), Money.parse(max, "INR"), tags)); onDismiss() }) { Text(stringResource(R.string.apply)) }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

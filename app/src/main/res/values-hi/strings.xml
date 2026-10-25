@@ -791,4 +791,8 @@
     <string name="transfer_fee_note">ट्रांसफ़र शुल्क</string>
     <string name="add_as_expense">खर्च में जोड़ें: %1$s</string>
     <string name="quick_add">खर्च जोड़ें</string>
+    <string name="tags">टैग</string>
+    <string name="refund_of">किसका रिफ़ंड</string>
+    <string name="not_a_refund">रिफ़ंड नहीं है</string>
+    <string name="refunded_x">%1$s वापस मिले</string>
 </resources>
