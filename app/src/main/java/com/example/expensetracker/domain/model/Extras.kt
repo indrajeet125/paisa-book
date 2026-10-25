@@ -78,3 +78,11 @@ data class SplitPreset(
     val personIds: List<String>,
     val values: Map<String, String> = emptyMap(),
 )
+
+/** A shop's loyalty or membership card, kept to show at the counter. Stays on the phone. */
+data class LoyaltyCard(
+    val id: String = newId(),
+    val store: String,
+    val number: String,
+    val note: String = "",
+)

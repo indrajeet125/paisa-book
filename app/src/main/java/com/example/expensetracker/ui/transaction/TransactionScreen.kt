@@ -77,6 +77,7 @@ import com.example.expensetracker.ui.common.FormRow
 import com.example.expensetracker.ui.common.FormTextRow
 import com.example.expensetracker.ui.common.FormValue
 import com.example.expensetracker.ui.common.Dates
+import com.example.expensetracker.ui.common.DatePickDialog
 import com.example.expensetracker.ui.common.EmptyState
 import com.example.expensetracker.ui.common.ExpenseColor
 import com.example.expensetracker.ui.common.IncomeColor
@@ -192,6 +193,8 @@ private fun TransactionForm(
     var tagsText by rememberSaveable { mutableStateOf(Tags.display(start?.tags.orEmpty())) }
     // For an income: the expense it refunds.
     var refundOfId by rememberSaveable { mutableStateOf(existing?.refundOfId) }
+    // For an expense: last day of its warranty (optional).
+    var warrantyUntil by rememberSaveable { mutableStateOf(existing?.warrantyUntil) }
     var picker by remember { mutableStateOf(if (categoryFirst) "category" else null) }
     var error by remember { mutableStateOf<String?>(null) }
     var templateName by remember { mutableStateOf<String?>(null) }
@@ -252,6 +255,7 @@ private fun TransactionForm(
             worth = if (type == TransactionType.EXPENSE) worth else null,
             tags = Tags.fromInput(tagsText),
             refundOfId = if (type == TransactionType.INCOME) refundOfId?.takeIf { id -> ledger.transactions.any { it.id == id } } else null,
+            warrantyUntil = if (type == TransactionType.EXPENSE) warrantyUntil else null,
         )
     }
 
@@ -361,6 +365,12 @@ private fun TransactionForm(
             FormGap()
             if (showDescription || description.isNotBlank()) FormTextRow(stringResource(R.string.description), description, { description = it }, accentColor, singleLine = false, onFocused = { padOpen = false })
             FormTextRow(stringResource(R.string.tags), tagsText, { tagsText = it }, accentColor, onFocused = { padOpen = false })
+            if (type == TransactionType.EXPENSE) {
+                FormRow(stringResource(R.string.warranty_until), accentColor, active = picker == "warranty", onClick = { picker = "warranty" }) {
+                    FormValue(warrantyUntil?.let { Dates.format(it, "dd MMM yyyy") })
+                    if (warrantyUntil != null) TextButton(onClick = { warrantyUntil = null }) { Text("✕") }
+                }
+            }
             if (type == TransactionType.INCOME) {
                 val refunded = ledger.transactions.firstOrNull { it.id == refundOfId }
                 FormRow(stringResource(R.string.refund_of), accentColor, active = picker == "refund", onClick = { picker = "refund" }) {
@@ -395,6 +405,7 @@ private fun TransactionForm(
     }
 
     when (picker) {
+        "warranty" -> DatePickDialog(warrantyUntil ?: Dates.addMonths(date, 12), { warrantyUntil = Dates.addDays(Dates.dayStart(it), 1) - 1 }, { picker = null })
         "refund" -> ChoiceDialog(
             stringResource(R.string.refund_of), Refunds.candidates(ledger.transactions, currency, date),
             { "${Dates.format(it.date, "dd MMM")} · ${it.note.ifBlank { it.description }} · ${Money.format(it.amountMinor, it.currency)}" },

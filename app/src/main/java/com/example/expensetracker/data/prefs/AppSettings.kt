@@ -7,6 +7,7 @@ import com.example.expensetracker.data.security.Crypto
 import com.example.expensetracker.domain.money.CurrencyConverter
 import com.example.expensetracker.domain.money.ExchangeRate
 import com.example.expensetracker.domain.model.SplitPreset
+import com.example.expensetracker.domain.model.LoyaltyCard
 import com.example.expensetracker.domain.model.SplitType
 import com.example.expensetracker.theme.ColorTheme
 import com.example.expensetracker.theme.TextScale
@@ -252,6 +253,45 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         }
     }
 
+    // --- Loyalty cards (backed up with the settings) ---
+
+    private val _cards = MutableStateFlow(readCards())
+    val loyaltyCards: StateFlow<List<LoyaltyCard>> = _cards.asStateFlow()
+
+    fun saveCard(card: LoyaltyCard) {
+        require(card.store.isNotBlank()) { "Give the card a shop name" }
+        require(card.number.isNotBlank()) { "Type the card number" }
+        writeCards(_cards.value.filterNot { it.id == card.id } + card.copy(store = card.store.trim(), number = card.number.trim()))
+    }
+
+    fun deleteCard(id: String) = writeCards(_cards.value.filterNot { it.id == id })
+
+    fun setCards(cards: List<LoyaltyCard>) = writeCards(cards)
+
+    private fun readCards(): List<LoyaltyCard> = try {
+        prefs.getString(KEY_CARDS, null)?.let { json.decodeFromString<List<StoredCard>>(it) }?.map { it.toDomain() }.orEmpty()
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    private fun writeCards(cards: List<LoyaltyCard>) {
+        prefs.edit().putString(KEY_CARDS, json.encodeToString(cards.map { StoredCard.of(it) })).apply()
+        _cards.value = cards
+    }
+
+    @Serializable
+    data class StoredCard(val id: String, val store: String, val number: String, val note: String = "") {
+        fun toDomain() = LoyaltyCard(id, store, number, note)
+
+        companion object {
+            fun of(c: LoyaltyCard) = StoredCard(c.id, c.store, c.number, c.note)
+        }
+    }
+
+    var lastWarrantyReminderAt: Long
+        get() = prefs.getLong(KEY_LAST_WARRANTY_REMINDER, 0L)
+        set(value) = prefs.edit().putLong(KEY_LAST_WARRANTY_REMINDER, value).apply()
+
     /** Replaces everything at once (used by backup restore). */
     fun restore(mainCurrency: String, rates: List<ExchangeRate>) {
         setMainCurrency(mainCurrency)
@@ -297,6 +337,8 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
         const val KEY_TEXT_SCALE = "text_scale"
         const val KEY_AUTO_CAPTURE = "auto_capture"
         const val KEY_PRESETS = "split_presets"
+        const val KEY_CARDS = "loyalty_cards"
+        const val KEY_LAST_WARRANTY_REMINDER = "last_warranty_reminder_at"
         const val KEY_LAST_CAPTURE_REMINDER = "last_capture_reminder_at"
     }
 }

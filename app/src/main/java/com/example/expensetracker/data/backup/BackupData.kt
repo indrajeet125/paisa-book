@@ -79,6 +79,7 @@ data class BackupSettings(
     val rates: List<BackupRate> = emptyList(),
     // Added in 3.3.0; older backups have none.
     val splitPresets: List<AppSettings.StoredPreset> = emptyList(),
+    val loyaltyCards: List<AppSettings.StoredCard> = emptyList(),
 )
 
 /** `data.json` inside the backup. */

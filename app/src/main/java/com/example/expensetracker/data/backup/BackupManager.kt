@@ -107,12 +107,15 @@ class BackupManager(
         if (mode == ImportMode.REPLACE) {
             settings.restore(incomingSettings.mainCurrency, rates)
             settings.setPresets(incomingSettings.splitPresets.mapNotNull { it.toDomain() })
+            settings.setCards(incomingSettings.loyaltyCards.map { it.toDomain() })
         } else {
             rates.filter { r -> settings.rates.value.none { it.from == r.from && it.to == r.to } }
                 .forEach { settings.setRate(it.from, it.to, it.rate) }
             // Merge keeps the presets here and adds the ones this phone does not have yet.
             val have = settings.splitPresets.value.map { it.id }.toSet()
             incomingSettings.splitPresets.mapNotNull { it.toDomain() }.filter { it.id !in have }.forEach { runCatching { settings.savePreset(it) } }
+            val haveCards = settings.loyaltyCards.value.map { it.id }.toSet()
+            incomingSettings.loyaltyCards.map { it.toDomain() }.filter { it.id !in haveCards }.forEach { runCatching { settings.saveCard(it) } }
         }
         safety
     }
@@ -176,6 +179,7 @@ class BackupManager(
                 settings.mainCurrency.value,
                 settings.rates.value.map { BackupRate(it.from, it.to, it.rate, it.enteredAt) },
                 settings.splitPresets.value.map { AppSettings.StoredPreset.of(it) },
+                settings.loyaltyCards.value.map { AppSettings.StoredCard.of(it) },
             ),
             data,
         )

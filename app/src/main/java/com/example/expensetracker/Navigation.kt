@@ -41,6 +41,7 @@ import com.example.expensetracker.ui.accounts.AccountDetailScreen
 import com.example.expensetracker.ui.capture.CaptureReviewScreen
 import com.example.expensetracker.ui.tools.CalculatorScreen
 import com.example.expensetracker.ui.tools.ImportCsvScreen
+import com.example.expensetracker.ui.tools.WarrantiesScreen
 import com.example.expensetracker.ui.accounts.EditAccountScreen
 import com.example.expensetracker.ui.common.LockScreen
 import com.example.expensetracker.ui.main.MainScreen
@@ -157,6 +158,7 @@ fun MainNavigation() {
           entry<CaptureReview> { Readable { CaptureReviewScreen(vm, it.notice, open, back) } }
           entry<Calculator> { Readable { CalculatorScreen(open, back) } }
           entry<ImportCsv> { Readable { ImportCsvScreen(vm, back) } }
+          entry<WarrantiesAndCards> { Readable { WarrantiesScreen(vm, open, back) } }
           entry<ItemizedBillEntry> { Readable { ItemizedBillScreen(vm, back) } }
         },
     )

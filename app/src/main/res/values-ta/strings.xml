@@ -845,4 +845,17 @@
     <string name="import_bad_date">தேதி படிக்கப்படவில்லை</string>
     <string name="import_bad_amount">தொகை படிக்கப்படவில்லை</string>
     <string name="import_already_there">ஏற்கனவே ஆப்பில் உள்ளது</string>
+    <string name='warranties_cards'>உத்தரவாதங்கள் &amp; அட்டைகள்</string>
+    <string name='warranties'>உத்தரவாதங்கள்</string>
+    <string name='warranties_empty'>ஒரு செலவில் \"உத்தரவாதம் வரை\" அமைக்கவும் (எ.கா. போன் அல்லது டிவி), அது இங்கே காட்டப்படும்.</string>
+    <string name='warranty_until'>உத்தரவாதம் வரை</string>
+    <string name='warranty_ended'>உத்தரவாதம் முடிந்தது</string>
+    <string name='warranty_days_left'>%1$d நாட்கள் மீதம்</string>
+    <string name='loyalty_cards'>லாயல்டி அட்டைகள்</string>
+    <string name='loyalty_cards_empty'>இன்னும் அட்டைகள் இல்லை. கவுண்டரில் காட்ட கடை அட்டைகளைச் சேர்க்கவும்.</string>
+    <string name='add_loyalty_card'>அட்டை சேர்</string>
+    <string name='loyalty_card'>லாயல்டி அட்டை</string>
+    <string name='card_store'>கடை</string>
+    <string name='card_number'>அட்டை எண்</string>
+    <string name='warranty_reminder_title'>%1$d உத்தரவாதங்கள் 30 நாட்களில் முடிகின்றன</string>
 </resources>

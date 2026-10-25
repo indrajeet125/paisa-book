@@ -43,6 +43,9 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   guessed (date, description, amount or money out / in), entries already in the app are skipped,
   and everything is checked before one all-or-nothing import. Imported entries get the tag
   "imported".
+- **Warranties & loyalty cards** (More → 📜): "Warranty until" on an expense, a list of what is
+  still covered, a weekly reminder 30 days before one ends; shop cards with a big number to show
+  at the counter (included in backups).
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").
@@ -50,7 +53,7 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   account, in a "Bank charges" or "Fees" category if you have one, else "Other".
 
 ### Database
-- Schema v8: `txn.tags` and `txn.refundOfId`. Adds only; migration from v7 is tested.
+- Schema v8: `txn.tags`, `txn.refundOfId` and `txn.warrantyUntil`. Adds only; migration from v7 is tested.
 
 ## [3.2.0] — 2026-10-25
 

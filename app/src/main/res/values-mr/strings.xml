@@ -845,4 +845,17 @@
     <string name="import_bad_date">तारीख वाचता आली नाही</string>
     <string name="import_bad_amount">रक्कम वाचता आली नाही</string>
     <string name="import_already_there">आधीच ॲपमध्ये</string>
+    <string name='warranties_cards'>वॉरंटी आणि कार्ड</string>
+    <string name='warranties'>वॉरंटी</string>
+    <string name='warranties_empty'>एखाद्या खर्चावर \"वॉरंटी कधीपर्यंत\" भरा (उदा. फोन किंवा टीव्ही), तो इथे दिसेल.</string>
+    <string name='warranty_until'>वॉरंटी कधीपर्यंत</string>
+    <string name='warranty_ended'>वॉरंटी संपली</string>
+    <string name='warranty_days_left'>%1$d दिवस उरले</string>
+    <string name='loyalty_cards'>लॉयल्टी कार्ड</string>
+    <string name='loyalty_cards_empty'>अजून कार्ड नाहीत. काउंटरवर दाखवण्यासाठी दुकानांची कार्डे जोडा.</string>
+    <string name='add_loyalty_card'>कार्ड जोडा</string>
+    <string name='loyalty_card'>लॉयल्टी कार्ड</string>
+    <string name='card_store'>दुकान</string>
+    <string name='card_number'>कार्ड क्रमांक</string>
+    <string name='warranty_reminder_title'>%1$d वॉरंटी 30 दिवसांत संपत आहेत</string>
 </resources>

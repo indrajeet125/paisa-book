@@ -30,12 +30,12 @@ internal fun Category.toEntity() = CategoryEntity(id, name, kind, parentId, icon
 
 internal fun TransactionEntity.toDomain() = Transaction(
     id, type, amountMinor, currency, date, accountId, toAccountId, toAmountMinor, categoryId, note,
-    description, createdAt, updatedAt, deletedAt, receiptPath, worth, Tags.parse(tags), refundOfId,
+    description, createdAt, updatedAt, deletedAt, receiptPath, worth, Tags.parse(tags), refundOfId, warrantyUntil,
 )
 
 internal fun Transaction.toEntity() = TransactionEntity(
     id, type, amountMinor, currency, date, accountId, toAccountId, toAmountMinor, categoryId, note,
-    description, createdAt, updatedAt, deletedAt, receiptPath, worth, Tags.join(tags), refundOfId,
+    description, createdAt, updatedAt, deletedAt, receiptPath, worth, Tags.join(tags), refundOfId, warrantyUntil,
 )
 
 internal fun PersonEntity.toDomain() = Person(id, name, phone, email, isSelf, archived, createdAt, updatedAt)

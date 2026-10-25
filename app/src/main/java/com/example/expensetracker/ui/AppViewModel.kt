@@ -24,6 +24,7 @@ import com.example.expensetracker.domain.model.Budget
 import com.example.expensetracker.domain.model.CaptureStatus
 import com.example.expensetracker.domain.model.CapturedAlert
 import com.example.expensetracker.domain.model.SplitPreset
+import com.example.expensetracker.domain.model.LoyaltyCard
 import com.example.expensetracker.domain.capture.CaptureResult
 import com.example.expensetracker.domain.model.BudgetGroup
 import com.example.expensetracker.domain.model.GoalContribution
@@ -224,6 +225,11 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         c.transactions.delete(id)
         log(R.string.log_deleted_transaction, entityId = id)
     }
+
+    // --- Loyalty cards ---
+    val loyaltyCards: StateFlow<List<LoyaltyCard>> = c.settings.loyaltyCards
+    fun saveLoyaltyCard(card: LoyaltyCard, onSuccess: () -> Unit = {}) = act(onSuccess) { c.settings.saveCard(card) }
+    fun deleteLoyaltyCard(id: String) = act { c.settings.deleteCard(id) }
 
     // --- Saved split presets ---
     val splitPresets: StateFlow<List<SplitPreset>> = c.settings.splitPresets

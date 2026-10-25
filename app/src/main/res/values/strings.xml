@@ -852,4 +852,17 @@
     <string name="import_bad_date">date not read</string>
     <string name="import_bad_amount">amount not read</string>
     <string name="import_already_there">already in the app</string>
+    <string name='warranties_cards'>Warranties &amp; cards</string>
+    <string name='warranties'>Warranties</string>
+    <string name='warranties_empty'>Set \"Warranty until\" on an expense (for example a phone or TV) and it is listed here.</string>
+    <string name='warranty_until'>Warranty until</string>
+    <string name='warranty_ended'>Warranty ended</string>
+    <string name='warranty_days_left'>%1$d days left</string>
+    <string name='loyalty_cards'>Loyalty cards</string>
+    <string name='loyalty_cards_empty'>No cards yet. Add your shop cards to show them at the counter.</string>
+    <string name='add_loyalty_card'>Add card</string>
+    <string name='loyalty_card'>Loyalty card</string>
+    <string name='card_store'>Shop</string>
+    <string name='card_number'>Card number</string>
+    <string name='warranty_reminder_title'>%1$d warranties end within 30 days</string>
 </resources>

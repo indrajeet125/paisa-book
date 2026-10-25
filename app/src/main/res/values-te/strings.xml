@@ -845,4 +845,17 @@
     <string name="import_bad_date">తేదీ చదవలేదు</string>
     <string name="import_bad_amount">మొత్తం చదవలేదు</string>
     <string name="import_already_there">ఇప్పటికే యాప్‌లో ఉంది</string>
+    <string name='warranties_cards'>వారంటీలు &amp; కార్డులు</string>
+    <string name='warranties'>వారంటీలు</string>
+    <string name='warranties_empty'>ఏదైనా ఖర్చుపై \"వారంటీ వరకు\" పెట్టండి (ఉదా. ఫోన్ లేదా టీవీ), అది ఇక్కడ కనిపిస్తుంది.</string>
+    <string name='warranty_until'>వారంటీ వరకు</string>
+    <string name='warranty_ended'>వారంటీ ముగిసింది</string>
+    <string name='warranty_days_left'>%1$d రోజులు మిగిలాయి</string>
+    <string name='loyalty_cards'>లాయల్టీ కార్డులు</string>
+    <string name='loyalty_cards_empty'>ఇంకా కార్డులు లేవు. కౌంటర్‌లో చూపించడానికి దుకాణ కార్డులు జోడించండి.</string>
+    <string name='add_loyalty_card'>కార్డు జోడించు</string>
+    <string name='loyalty_card'>లాయల్టీ కార్డు</string>
+    <string name='card_store'>దుకాణం</string>
+    <string name='card_number'>కార్డు నంబర్</string>
+    <string name='warranty_reminder_title'>%1$d వారంటీలు 30 రోజుల్లో ముగుస్తున్నాయి</string>
 </resources>

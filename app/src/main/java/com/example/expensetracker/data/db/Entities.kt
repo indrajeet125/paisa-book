@@ -129,6 +129,7 @@ data class TransactionEntity(
     // Added in schema v8: tags as ",trip,office," (see Tags), and the expense a refund belongs to.
     @ColumnInfo(defaultValue = "") val tags: String = "",
     val refundOfId: String? = null,
+    val warrantyUntil: Long? = null,
 )
 
 @Entity(

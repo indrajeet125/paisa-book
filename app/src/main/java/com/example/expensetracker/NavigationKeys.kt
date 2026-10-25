@@ -88,3 +88,6 @@ enum class CaptureNotice { ADDED, DUPLICATE, NOT_PAYMENT }
 
 /** Import a bank statement or another app's export (CSV). */
 @Serializable data object ImportCsv : NavKey
+
+/** Purchases under warranty and loyalty cards (More → 📜). */
+@Serializable data object WarrantiesAndCards : NavKey

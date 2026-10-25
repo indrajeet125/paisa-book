@@ -48,6 +48,7 @@ import androidx.compose.foundation.clickable
 import com.example.expensetracker.AppFeatures
 import com.example.expensetracker.CaptureReview
 import com.example.expensetracker.Calculator
+import com.example.expensetracker.WarrantiesAndCards
 import com.example.expensetracker.ImportCsv
 import com.example.expensetracker.ExportReports
 import com.example.expensetracker.ManageCategories
@@ -212,6 +213,7 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
                     Tile("🛒", stringResource(R.string.shopping_lists)) { open(ShoppingLists) },
                     Tile("📥", stringResource(R.string.capture_title)) { open(CaptureReview()) },
                     Tile("🖩", stringResource(R.string.calculator)) { open(Calculator) },
+                    Tile("📜", stringResource(R.string.warranties_cards)) { open(WarrantiesAndCards) },
                     Tile("📄", stringResource(R.string.reports_export)) { open(ExportReports) },
                     Tile("💾", stringResource(R.string.backup_section)) { page = "backup" },
                     Tile("🛡️", stringResource(R.string.privacy)) { page = "privacy" },
