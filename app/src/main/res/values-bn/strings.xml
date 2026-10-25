@@ -810,4 +810,8 @@
     <string name="bill_add_line">লাইন যোগ করুন</string>
     <string name="bill_total">মোট %1$s</string>
     <string name="bill_no_lines">অন্তত একটি লাইনে টাকার পরিমাণ দিন</string>
+    <string name="item_quantity_hint">পরিমাণ × দামও লেখা যায়, যেমন 2x45</string>
+    <string name="tax_percent">ট্যাক্স %</string>
+    <string name="tip_percent">টিপ %</string>
+    <string name="discount">ছাড়</string>
 </resources>

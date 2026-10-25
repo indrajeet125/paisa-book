@@ -45,6 +45,7 @@ import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.split.ExpenseError
 import com.example.expensetracker.domain.split.ExpenseValidator
 import com.example.expensetracker.domain.split.SplitCalculator
+import com.example.expensetracker.domain.split.BillMath
 import com.example.expensetracker.domain.split.SplitError
 import com.example.expensetracker.domain.split.SplitInput
 import com.example.expensetracker.domain.split.SplitResult
@@ -163,7 +164,8 @@ private fun ExpenseForm(vm: AppViewModel, ledger: Ledger, key: EditExpense, exis
         mutableStateOf(existing?.takeIf { it.extraMinor != 0L }?.let { Money.toPlain(it.extraMinor, it.currency) }.orEmpty())
     }
     val itemized = splitType == SplitType.ITEMIZED
-    val itemAmounts = items.map { Money.parse(it.amount, currency) }
+    // An item can be typed as quantity × price ("2x45").
+    val itemAmounts = items.map { BillMath.itemAmount(it.amount, currency) }
     val extraMinor = parseSigned(extraText, currency)
     // For itemized bills the total is the items plus extras; otherwise the amount typed in.
     val total = if (itemized) itemAmounts.sumOf { it ?: 0L } + (extraMinor ?: 0L) else Money.parse(amount, currency) ?: 0L
@@ -432,7 +434,7 @@ private fun ItemsEditor(
                     )
                     OutlinedTextField(
                         row.amount, { items[index] = row.copy(amount = it) }, label = { Text(currency) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                         singleLine = true, modifier = Modifier.width(100.dp).padding(start = 6.dp),
                     )
                     TextButton(onClick = { items.removeAt(index) }) { Text("✕") }
@@ -452,6 +454,25 @@ private fun ItemsEditor(
         }
     }
     TextButton(onClick = { items.add(ItemRow("", "", participants)) }) { Text("+ " + stringResource(R.string.add_item)) }
+    Text(stringResource(R.string.item_quantity_hint), fontSize = TextSize.caption, color = Color.Gray)
+    // Tax and tip as a percentage of the items, minus a discount: fills the extra below.
+    var tax by rememberSaveable { mutableStateOf("") }
+    var tip by rememberSaveable { mutableStateOf("") }
+    var discount by rememberSaveable { mutableStateOf("") }
+    val itemsMinor = items.sumOf { BillMath.itemAmount(it.amount, currency) ?: 0L }
+    LaunchedEffect(tax, tip, discount, itemsMinor) {
+        if (tax.isNotBlank() || tip.isNotBlank() || discount.isNotBlank()) {
+            BillMath.extra(itemsMinor, tax, tip, discount, currency)?.let { onExtraChange(if (it == 0L) "" else Money.toPlain(it, currency)) }
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(tax, { tax = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.tax_percent)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(tip, { tip = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.tip_percent)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        OutlinedTextField(discount, { discount = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.discount)) }, singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+    }
     OutlinedTextField(
         extraText, onExtraChange, label = { Text(stringResource(R.string.tax_tip_discount)) },
         singleLine = true, modifier = Modifier.fillMaxWidth(),

@@ -810,4 +810,8 @@
     <string name="bill_add_line">लाइन जोड़ें</string>
     <string name="bill_total">कुल %1$s</string>
     <string name="bill_no_lines">रकम के साथ कम से कम एक लाइन जोड़ें</string>
+    <string name="item_quantity_hint">मात्रा × दाम भी लिख सकते हैं, जैसे 2x45</string>
+    <string name="tax_percent">टैक्स %</string>
+    <string name="tip_percent">टिप %</string>
+    <string name="discount">छूट</string>
 </resources>

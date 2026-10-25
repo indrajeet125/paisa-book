@@ -817,4 +817,8 @@
     <string name="bill_add_line">Add line</string>
     <string name="bill_total">Total %1$s</string>
     <string name="bill_no_lines">Add at least one line with an amount</string>
+    <string name="item_quantity_hint">Quantity × price works too, e.g. 2x45</string>
+    <string name="tax_percent">Tax %</string>
+    <string name="tip_percent">Tip %</string>
+    <string name="discount">Discount</string>
 </resources>

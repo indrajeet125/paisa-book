@@ -31,6 +31,8 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   made; silent when the phone is on silent or vibrate.
 - **Bill with several categories** (🧾 Items on a new entry): one bill split into lines, each with
   its own category; saved as one expense per line, same date and account, linked by a tag.
+- **Itemized split bills**: an item can be quantity × price ("2x45"), and Tax %, Tip % and Discount
+  fill in the extra that is shared out.
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").

@@ -810,4 +810,8 @@
     <string name="bill_add_line">లైన్ జోడించు</string>
     <string name="bill_total">మొత్తం %1$s</string>
     <string name="bill_no_lines">మొత్తంతో కనీసం ఒక లైన్ జోడించండి</string>
+    <string name="item_quantity_hint">పరిమాణం × ధర కూడా రాయవచ్చు, ఉదా. 2x45</string>
+    <string name="tax_percent">పన్ను %</string>
+    <string name="tip_percent">టిప్ %</string>
+    <string name="discount">తగ్గింపు</string>
 </resources>

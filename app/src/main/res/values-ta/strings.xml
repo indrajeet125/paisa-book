@@ -810,4 +810,8 @@
     <string name="bill_add_line">வரி சேர்</string>
     <string name="bill_total">மொத்தம் %1$s</string>
     <string name="bill_no_lines">தொகையுடன் குறைந்தது ஒரு வரியைச் சேர்க்கவும்</string>
+    <string name="item_quantity_hint">அளவு × விலையும் எழுதலாம், எ.கா. 2x45</string>
+    <string name="tax_percent">வரி %</string>
+    <string name="tip_percent">டிப் %</string>
+    <string name="discount">தள்ளுபடி</string>
 </resources>

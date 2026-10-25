@@ -810,4 +810,8 @@
     <string name="bill_add_line">ओळ जोडा</string>
     <string name="bill_total">एकूण %1$s</string>
     <string name="bill_no_lines">रकमेसह किमान एक ओळ जोडा</string>
+    <string name="item_quantity_hint">नग × किंमतही लिहिता येते, उदा. 2x45</string>
+    <string name="tax_percent">कर %</string>
+    <string name="tip_percent">टिप %</string>
+    <string name="discount">सूट</string>
 </resources>
