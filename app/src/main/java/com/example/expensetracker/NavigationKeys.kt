@@ -14,6 +14,8 @@ import kotlinx.serialization.Serializable
     val captureId: String? = null,
     /** Amount to start with, as typed (e.g. a calculator result). */
     val amount: String? = null,
+    /** Start as a transfer into this account, e.g. paying a credit-card bill. */
+    val transferTo: String? = null,
 ) : NavKey
 
 @Serializable data class EditAccount(val id: String? = null) : NavKey

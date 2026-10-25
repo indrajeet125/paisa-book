@@ -23,6 +23,8 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
 - **Tags** on entries ("#trip #office"): shown in the list, searchable, and a tag filter.
 - **Refunds**: an income can be linked to the expense it refunds; the expense shows
   "Refunded ₹…".
+- **Pay card bill**: a card account that owes money shows "Pay bill", a transfer from your bank
+  account filled with the amount owed.
 - **Calculator** (More → 🖩): "Add as expense" opens a new entry with the result.
 - **Quick add**: a quick-settings tile and a long-press shortcut on the app icon open a new entry.
 - **Amount in Hindi words** while typing when the app is in Hindi ("बीस रुपये").

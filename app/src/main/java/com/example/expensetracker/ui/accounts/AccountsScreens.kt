@@ -30,6 +30,7 @@ import com.example.expensetracker.EditAccount
 import com.example.expensetracker.FriendDetail
 import com.example.expensetracker.domain.model.Account
 import com.example.expensetracker.domain.model.AccountType
+import com.example.expensetracker.EditTransaction
 import com.example.expensetracker.domain.money.Currencies
 import com.example.expensetracker.domain.money.CurrencyConverter
 import com.example.expensetracker.domain.money.Money
@@ -176,6 +177,13 @@ fun AccountDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, on
                         Spacer(Modifier.height(8.dp))
                         MoneyText(balance, account.currency, color = balanceColor(balance), fontSize = 28, bold = true)
                         Text(stringResource(R.string.opening_balance_x, Money.format(account.openingBalanceMinor, account.currency)), color = Color.Gray, fontSize = TextSize.body)
+                        // A card that owes money: pay the whole bill with one transfer from a bank account.
+                        if (account.type == AccountType.CARD && balance < 0) {
+                            Button(
+                                onClick = { open(EditTransaction(transferTo = account.id, amount = Money.toPlain(-balance, account.currency))) },
+                                modifier = Modifier.padding(top = 8.dp),
+                            ) { Text(stringResource(R.string.pay_card_bill, Money.format(-balance, account.currency))) }
+                        }
                     }
                     HorizontalDivider()
                 }

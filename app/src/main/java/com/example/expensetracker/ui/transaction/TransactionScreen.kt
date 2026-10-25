@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.expensetracker.R
 import com.example.expensetracker.EditTransaction
 import com.example.expensetracker.domain.capture.Captures
+import com.example.expensetracker.domain.model.AccountType
 import com.example.expensetracker.domain.model.Bookmark
 import com.example.expensetracker.domain.model.CapturedAlert
 import com.example.expensetracker.domain.model.Category
@@ -112,6 +113,7 @@ fun EditTransactionScreen(vm: AppViewModel, key: EditTransaction, open: (NavKey)
                     captured?.let { a -> { vm.captureAdded(a.id); onBack() } } ?: onBack, Modifier.padding(padding),
                     startDate = captured?.postedAt,
                     startAmount = key.amount,
+                    transferTo = key.transferTo,
                     onDelete = id?.let { { confirmDelete = true } },
                     onCopy = id?.let { original -> { onBack(); open(EditTransaction(copyOf = original)) } },
                 )
@@ -140,6 +142,8 @@ private fun TransactionForm(
     startDate: Long? = null,
     /** Amount of a new entry when given, e.g. from the calculator. */
     startAmount: String? = null,
+    /** A new transfer into this account (card bill): the money comes from a bank account. */
+    transferTo: String? = null,
 ) {
     // Initial values come from the entry being edited, else from a template or the copied entry.
     val res = LocalResources.current
@@ -150,11 +154,18 @@ private fun TransactionForm(
     val categoryFirst = existing == null && prefill == null && vm.viewPrefs.startWithCategory.value
     val start = existing ?: prefill?.takeIf { p -> ledger.account(p.accountId)?.archived == false }
     val activeAccounts = ledger.accounts.filter { !it.archived || it.id == existing?.accountId || it.id == existing?.toAccountId }
-    var type by rememberSaveable { mutableStateOf(start?.type ?: TransactionType.EXPENSE) }
+    val payingInto = transferTo?.takeIf { start == null }
+    var type by rememberSaveable { mutableStateOf(start?.type ?: if (payingInto != null) TransactionType.TRANSFER else TransactionType.EXPENSE) }
     var amount by rememberSaveable { mutableStateOf(start?.let { Money.toPlain(it.amountMinor, it.currency) } ?: startAmount ?: "0") }
     var date by rememberSaveable { mutableLongStateOf(existing?.date ?: startDate ?: System.currentTimeMillis()) }
-    var accountId by rememberSaveable { mutableStateOf(start?.accountId ?: activeAccounts.first().id) }
-    var toAccountId by rememberSaveable { mutableStateOf(start?.toAccountId) }
+    var accountId by rememberSaveable {
+        mutableStateOf(
+            start?.accountId
+                ?: payingInto?.let { to -> activeAccounts.firstOrNull { it.id != to && it.type == AccountType.BANK }?.id ?: activeAccounts.firstOrNull { it.id != to }?.id }
+                ?: activeAccounts.first().id
+        )
+    }
+    var toAccountId by rememberSaveable { mutableStateOf(start?.toAccountId ?: payingInto) }
     var toAmount by rememberSaveable {
         mutableStateOf(
             start?.let { e -> e.toAmountMinor?.let { Money.toPlain(it, ledger.account(e.toAccountId)?.currency ?: "INR") } } ?: ""
