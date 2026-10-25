@@ -2,6 +2,9 @@ package com.example.expensetracker.ui.transaction
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -184,6 +187,8 @@ private fun SummaryHeading(title: String) {
 internal fun FilterDialog(ledger: Ledger, current: EntryFilter, onApply: (EntryFilter) -> Unit, onDismiss: () -> Unit) {
     var accounts by remember { mutableStateOf(current.accountIds) }
     var categories by remember { mutableStateOf(current.categoryIds) }
+    var min by remember { mutableStateOf(current.minMinor?.let { Money.toPlain(it, "INR") }.orEmpty()) }
+    var max by remember { mutableStateOf(current.maxMinor?.let { Money.toPlain(it, "INR") }.orEmpty()) }
     val activeAccounts = ledger.accounts.filter { !it.archived }
     val mainCategories = ledger.categories.filter { it.parentId == null }.sortedBy { it.kind != CategoryKind.EXPENSE }
 
@@ -212,10 +217,21 @@ internal fun FilterDialog(ledger: Ledger, current: EntryFilter, onApply: (EntryF
                 mainCategories.forEach { c ->
                     CheckRow("${c.icon} ${c.name}", c.id in categories) { categories = if (c.id in categories) categories - c.id else categories + c.id }
                 }
+                Text(stringResource(R.string.amount), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        min, { min = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.amount_from)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    OutlinedTextField(
+                        max, { max = it }, Modifier.weight(1f), label = { Text(stringResource(R.string.amount_to)) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onApply(EntryFilter(accounts, categories)); onDismiss() }) { Text(stringResource(R.string.apply)) }
+            TextButton(onClick = { onApply(EntryFilter(accounts, categories, Money.parse(min, "INR"), Money.parse(max, "INR"))); onDismiss() }) { Text(stringResource(R.string.apply)) }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

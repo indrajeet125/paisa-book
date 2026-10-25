@@ -792,4 +792,8 @@
     <string name="money_colors_classic">Blue / red</string>
     <string name="money_colors_green_red">Green / red</string>
     <string name="money_colors_blue_orange">Blue / orange (colour-blind friendly)</string>
+    <string name="amount_from">From</string>
+    <string name="amount_to">To</string>
+    <string name="transfer_fee">Fee (optional)</string>
+    <string name="transfer_fee_note">Transfer fee</string>
 </resources>

@@ -785,4 +785,8 @@
     <string name="money_colors_classic">নীল / লাল</string>
     <string name="money_colors_green_red">সবুজ / লাল</string>
     <string name="money_colors_blue_orange">নীল / কমলা (বর্ণান্ধতার জন্য সুবিধাজনক)</string>
+    <string name="amount_from">থেকে</string>
+    <string name="amount_to">পর্যন্ত</string>
+    <string name="transfer_fee">চার্জ (ঐচ্ছিক)</string>
+    <string name="transfer_fee_note">ট্রান্সফার চার্জ</string>
 </resources>

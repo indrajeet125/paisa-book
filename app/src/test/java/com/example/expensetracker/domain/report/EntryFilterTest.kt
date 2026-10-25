@@ -64,6 +64,16 @@ class EntryFilterTest {
     }
 
     @Test
+    fun amountRangeIncludesBothEndsAndUsesYourShareOfABill() {
+        val filter = EntryFilter(minMinor = 2000, maxMinor = 5000)
+        assertTrue(filter.isActive)
+        assertEquals(1, filter.selectedCount)
+        assertEquals(setOf("milk", "bus", "move", "dinner", "repay"), ids(filter))
+        assertEquals(setOf("pay"), ids(EntryFilter(minMinor = 50000)))
+        assertEquals(setOf("bus2"), ids(EntryFilter(maxMinor = 1000)))
+    }
+
+    @Test
     fun bothDimensionsMustMatch() {
         val filter = EntryFilter(accountIds = setOf("cash"), categoryIds = setOf("travel"))
         assertTrue(filter.isActive)

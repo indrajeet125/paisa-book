@@ -785,4 +785,8 @@
     <string name="money_colors_classic">நீலம் / சிவப்பு</string>
     <string name="money_colors_green_red">பச்சை / சிவப்பு</string>
     <string name="money_colors_blue_orange">நீலம் / ஆரஞ்சு (நிறக்குருடுக்கு எளிது)</string>
+    <string name="amount_from">முதல்</string>
+    <string name="amount_to">வரை</string>
+    <string name="transfer_fee">கட்டணம் (விருப்பம்)</string>
+    <string name="transfer_fee_note">பரிமாற்றக் கட்டணம்</string>
 </resources>

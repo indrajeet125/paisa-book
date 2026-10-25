@@ -19,6 +19,9 @@ Versions follow `MAJOR.MINOR.PATCH` (see `version.properties`).
   - Start a new entry with the category instead of the number pad.
 - **Income / expense colours** in Appearance: blue / red, green / red, or blue / orange
   (colour-blind friendly).
+- **Amount range** in the Transactions filter (from / to; your share of a shared bill).
+- **Transfer fee**: an optional fee on a new transfer is saved as an expense from the same
+  account, in a "Bank charges" or "Fees" category if you have one, else "Other".
 
 ## [3.2.0] — not released
 

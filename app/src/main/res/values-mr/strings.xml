@@ -785,4 +785,8 @@
     <string name="money_colors_classic">निळा / लाल</string>
     <string name="money_colors_green_red">हिरवा / लाल</string>
     <string name="money_colors_blue_orange">निळा / नारिंगी (रंगांधळेपणासाठी सोपे)</string>
+    <string name="amount_from">पासून</string>
+    <string name="amount_to">पर्यंत</string>
+    <string name="transfer_fee">शुल्क (पर्यायी)</string>
+    <string name="transfer_fee_note">ट्रान्सफर शुल्क</string>
 </resources>

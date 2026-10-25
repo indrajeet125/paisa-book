@@ -785,4 +785,8 @@
     <string name="money_colors_classic">नीला / लाल</string>
     <string name="money_colors_green_red">हरा / लाल</string>
     <string name="money_colors_blue_orange">नीला / नारंगी (रंग-अंधता के लिए आसान)</string>
+    <string name="amount_from">से</string>
+    <string name="amount_to">तक</string>
+    <string name="transfer_fee">शुल्क (वैकल्पिक)</string>
+    <string name="transfer_fee_note">ट्रांसफ़र शुल्क</string>
 </resources>

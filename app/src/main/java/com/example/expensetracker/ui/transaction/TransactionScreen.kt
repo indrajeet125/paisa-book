@@ -59,6 +59,7 @@ import com.example.expensetracker.domain.money.Money
 import com.example.expensetracker.domain.report.Ledger
 import com.example.expensetracker.domain.report.NoteSuggestion
 import com.example.expensetracker.domain.report.NoteSuggestions
+import com.example.expensetracker.domain.report.TransferFees
 import com.example.expensetracker.ui.AppViewModel
 import com.example.expensetracker.ui.common.BackTopBar
 import com.example.expensetracker.ui.common.ChoiceDialog
@@ -160,6 +161,8 @@ private fun TransactionForm(
     var receiptPath by rememberSaveable { mutableStateOf(existing?.receiptPath) }
     var worth by rememberSaveable { mutableStateOf(existing?.worth) }
     var repeat by rememberSaveable { mutableStateOf<Frequency?>(null) }
+    // Fee charged on a new transfer (bank or ATM charge); saved as a separate expense.
+    var fee by rememberSaveable { mutableStateOf("") }
     var picker by remember { mutableStateOf(if (categoryFirst) "category" else null) }
     var error by remember { mutableStateOf<String?>(null) }
     var templateName by remember { mutableStateOf<String?>(null) }
@@ -224,7 +227,14 @@ private fun TransactionForm(
     fun save() {
         val t = build() ?: return
         val rule = repeat?.let { RecurringRule(template = RecurringTemplate.OfTransaction(t.copy(receiptPath = null)), frequency = it, startAt = t.date) }
-        vm.saveTransaction(t, repeat = rule, onSuccess = onDone)
+        val feeMinor = if (t.type == TransactionType.TRANSFER && existing == null) Money.parse(fee, t.currency)?.takeIf { it > 0 } else null
+        val feeCategory = feeMinor?.let { TransferFees.category(ledger.categories) }
+        if (feeMinor != null && feeCategory != null) {
+            val feeEntry = TransferFees.expense(t, feeMinor, feeCategory, res.getString(R.string.transfer_fee_note))
+            vm.saveTransaction(t, repeat = rule, onSuccess = { vm.saveTransaction(feeEntry, onSuccess = onDone) })
+        } else {
+            vm.saveTransaction(t, repeat = rule, onSuccess = onDone)
+        }
     }
 
     val transfer = type == TransactionType.TRANSFER
@@ -287,6 +297,12 @@ private fun TransactionForm(
                 if (crossCurrency) {
                     FormTextRow(
                         stringResource(R.string.amount_received, toAccount!!.currency), toAmount, { toAmount = it }, accentColor,
+                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal), onFocused = { padOpen = false },
+                    )
+                }
+                if (existing == null) {
+                    FormTextRow(
+                        stringResource(R.string.transfer_fee), fee, { fee = it }, accentColor,
                         keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal), onFocused = { padOpen = false },
                     )
                 }
