@@ -800,4 +800,6 @@
     <string name="second_currency">రెండో కరెన్సీ</string>
     <string name="second_currency_hint">మొత్తాలు ఈ కరెన్సీలో కూడా కనిపిస్తాయి, మీ మారకపు రేట్లతో.</string>
     <string name="second_currency_no_rate">%2$sలో మొత్తాలు చూడటానికి మారకపు రేట్లలో %1$s → %2$s రేటు జోడించండి</string>
+    <string name="sounds">శబ్దాలు</string>
+    <string name="sounds_hint">ఎంట్రీ సేవ్, చెల్లింపు సెటిల్ లేదా బ్యాకప్ అయినప్పుడు చిన్న శబ్దం. ఫోన్ సైలెంట్ లేదా వైబ్రేట్‌లో ఉంటే వినిపించదు.</string>
 </resources>

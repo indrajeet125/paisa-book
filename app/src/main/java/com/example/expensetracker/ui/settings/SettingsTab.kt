@@ -249,6 +249,7 @@ fun SettingsTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = M
             PrefSwitch(prefs.autocompleteNotes, stringResource(R.string.autocomplete_notes), stringResource(R.string.autocomplete_notes_hint))
             PrefSwitch(prefs.subcategories, stringResource(R.string.use_subcategories))
             PrefSwitch(prefs.startWithCategory, stringResource(R.string.start_with_category), stringResource(R.string.start_with_category_hint))
+            PrefSwitch(prefs.sounds, stringResource(R.string.sounds), stringResource(R.string.sounds_hint))
         }
 
         Section("rates", stringResource(R.string.manual_rates), stringResource(R.string.summary_rates, rates.size)) {

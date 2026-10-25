@@ -800,4 +800,6 @@
     <string name="second_currency">দ্বিতীয় মুদ্রা</string>
     <string name="second_currency_hint">মোট টাকা এই মুদ্রাতেও দেখাবে, আপনার বিনিময় হার দিয়ে।</string>
     <string name="second_currency_no_rate">%2$s-এ মোট দেখতে বিনিময় হারে %1$s → %2$s হার যোগ করুন</string>
+    <string name="sounds">শব্দ</string>
+    <string name="sounds_hint">এন্ট্রি সেভ, পেমেন্ট মেটানো বা ব্যাকআপ হলে ছোট একটি আওয়াজ। ফোন সাইলেন্ট বা ভাইব্রেটে থাকলে চুপ।</string>
 </resources>

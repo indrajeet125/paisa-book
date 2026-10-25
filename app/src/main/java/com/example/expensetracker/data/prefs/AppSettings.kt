@@ -210,6 +210,8 @@ class AppSettings(private val context: Context, private val clock: () -> Long = 
     val startWithCategory = bool("start_with_category", false)
     /** Also show totals in this currency (empty = off), converted with the manual rates. */
     val secondCurrency = string("second_currency", "")
+    /** Short confirmation tones; off by default. */
+    val sounds = bool("sounds", false)
 
     /** Replaces everything at once (used by backup restore). */
     fun restore(mainCurrency: String, rates: List<ExchangeRate>) {

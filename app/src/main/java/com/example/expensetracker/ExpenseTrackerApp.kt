@@ -15,6 +15,7 @@ import com.example.expensetracker.data.db.AppDatabase
 import com.example.expensetracker.data.files.ReceiptScanner
 import com.example.expensetracker.data.files.ReceiptStore
 import com.example.expensetracker.data.prefs.AppSettings
+import com.example.expensetracker.data.prefs.Sounds
 import com.example.expensetracker.data.repository.RoomAccountRepository
 import com.example.expensetracker.data.repository.RoomActivityRepository
 import com.example.expensetracker.data.repository.RoomBookmarkRepository
@@ -84,6 +85,7 @@ class AppContainer(context: Context) {
     val scanner = ReceiptScanner(context.applicationContext)
     val backup = BackupManager(context.applicationContext, database, settings, receipts)
     val lock = AppLock(settings)
+    val sounds = Sounds(context.applicationContext) { settings.sounds.value }
 
     val accounts: AccountRepository = RoomAccountRepository(database.accountDao())
     val categories: CategoryRepository = RoomCategoryRepository(database.categoryDao(), database)

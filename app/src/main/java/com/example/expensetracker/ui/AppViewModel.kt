@@ -191,6 +191,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
     fun saveTransaction(t: Transaction, repeat: RecurringRule? = null, onSuccess: () -> Unit) = act(onSuccess) {
         val isNew = c.transactions.getTransaction(t.id) == null
         val saved = c.transactions.save(t)
+        c.sounds.success()
         // The saved entry is occurrence 0 of a new rule.
         repeat?.let { c.recurring.save(it.copy(generatedCount = 1)) }
         val what = "${typeLabel(saved.type)} ${Money.format(saved.amountMinor, saved.currency)} ${saved.note}".trim()
@@ -302,6 +303,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     fun saveSettlement(s: Settlement, onSuccess: () -> Unit) = act(onSuccess) {
         c.settlements.save(s)
+        c.sounds.success()
         log(R.string.log_payment, Money.format(s.amountMinor, s.currency), entityId = s.id)
     }
 
@@ -451,6 +453,7 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch {
             try {
                 val manifest = c.backup.export(uri, password)
+                c.sounds.success()
                 message(
                     text(
                         if (manifest.encrypted) R.string.msg_backup_saved_protected else R.string.msg_backup_saved,
@@ -573,4 +576,5 @@ class ViewPrefs(s: AppSettings) {
     val subcategories = s.subcategories
     val startWithCategory = s.startWithCategory
     val secondCurrency = s.secondCurrency
+    val sounds = s.sounds
 }

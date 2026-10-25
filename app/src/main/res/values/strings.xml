@@ -807,4 +807,6 @@
     <string name="second_currency">Second currency</string>
     <string name="second_currency_hint">Totals also shown in this currency, using your exchange rates.</string>
     <string name="second_currency_no_rate">Add a %1$s → %2$s rate in Exchange rates to see totals in %2$s</string>
+    <string name="sounds">Sounds</string>
+    <string name="sounds_hint">A short tone when an entry is saved, a payment settled or a backup made. Silent when the phone is on silent or vibrate.</string>
 </resources>

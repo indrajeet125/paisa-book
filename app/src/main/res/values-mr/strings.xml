@@ -800,4 +800,6 @@
     <string name="second_currency">दुसरे चलन</string>
     <string name="second_currency_hint">एकूण रक्कम या चलनातही दिसेल, तुमच्या विनिमय दरांनुसार.</string>
     <string name="second_currency_no_rate">%2$s मध्ये एकूण पाहण्यासाठी विनिमय दरांमध्ये %1$s → %2$s दर जोडा</string>
+    <string name="sounds">आवाज</string>
+    <string name="sounds_hint">नोंद जतन, पेमेंट मिटवणे किंवा बॅकअप झाल्यावर छोटा आवाज. फोन सायलेंट किंवा व्हायब्रेटवर असल्यास शांत.</string>
 </resources>

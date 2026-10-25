@@ -800,4 +800,6 @@
     <string name="second_currency">இரண்டாம் நாணயம்</string>
     <string name="second_currency_hint">மொத்தங்கள் உங்கள் மாற்று விகிதங்களைக் கொண்டு இந்த நாணயத்திலும் காட்டப்படும்.</string>
     <string name="second_currency_no_rate">%2$s இல் மொத்தம் பார்க்க மாற்று விகிதங்களில் %1$s → %2$s விகிதம் சேர்க்கவும்</string>
+    <string name="sounds">ஒலிகள்</string>
+    <string name="sounds_hint">பதிவு சேமித்தல், பணம் தீர்த்தல் அல்லது காப்புப்பிரதி முடிந்ததும் சிறிய ஒலி. போன் அமைதி அல்லது அதிர்வு நிலையில் இருந்தால் ஒலிக்காது.</string>
 </resources>
