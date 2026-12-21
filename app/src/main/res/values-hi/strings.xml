@@ -296,6 +296,13 @@
     <string name="log_deleted_account">एक खाता हटाया</string>
     <string name="log_saved_friend">दोस्त %1$s सहेजा</string>
     <string name="log_deleted_friend">एक दोस्त हटाया</string>
+    <string name="log_archived_friend">दोस्त %1$s संग्रहित किया</string>
+    <string name="log_unarchived_friend">दोस्त %1$s को संग्रह से निकाला</string>
+    <string name="archive">संग्रहित करें</string>
+    <string name="unarchive">संग्रह से निकालें</string>
+    <string name="archive_friend_q">दोस्त संग्रहित करें?</string>
+    <string name="archive_friend_hint">%1$s साझा खर्चों, भुगतानों या समूहों में शामिल हैं, इसलिए हटाने से वह इतिहास मिट जाएगा। संग्रहित करने से वे दोस्तों की सूची से छिप जाते हैं और सब कुछ बना रहता है। जिन दोस्तों का बकाया बाकी है, वे हिसाब बराबर होने तक सूची में रहते हैं।</string>
+    <string name="friend_archived_instead">%1$s को संग्रहित किया गया, क्योंकि हटाई गई प्रविष्टियाँ अब भी उनसे जुड़ी हैं।</string>
     <string name="log_saved_group">समूह %1$s सहेजा</string>
     <string name="log_deleted_group">एक समूह हटाया</string>
     <string name="log_restored_expense">एक खर्च वापस लाया</string>

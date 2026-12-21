@@ -57,6 +57,7 @@ import com.example.expensetracker.domain.report.LoanInfo
 import com.example.expensetracker.domain.report.LoanStatus
 import com.example.expensetracker.domain.report.Loans
 import com.example.expensetracker.ui.AppViewModel
+import com.example.expensetracker.ui.LedgerState
 import com.example.expensetracker.ui.common.*
 import com.example.expensetracker.ui.components.ChartColors
 import com.example.expensetracker.ui.components.DivergingBarChart
@@ -80,6 +81,7 @@ fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modi
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     var addFriend by remember { mutableStateOf(false) }
+    var showArchived by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -119,7 +121,11 @@ fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modi
                 HorizontalPager(pager, Modifier.fillMaxSize(), key = { it }) { page ->
                     LazyColumn(Modifier.fillMaxSize()) {
                         if (page == 0) {
-                            val friends = ledger.people.filter { !it.isSelf && !it.archived }
+                            // Archived friends stay listed while money is still open, so no balance is hidden.
+                            val allFriends = ledger.people.filter { !it.isSelf }
+                            val friends = allFriends.filter { f ->
+                                !f.archived || showArchived || withSelf[f.id].orEmpty().any { it.value != 0L }
+                            }
                             // Who owes whom at a glance (main currency): right = owes you, left = you owe.
                             val chartItems = friends.mapNotNull { f ->
                                 withSelf[f.id]?.get(mainCurrency)?.takeIf { it != 0L }?.let { DivergingItem(f.name, it) }
@@ -141,13 +147,23 @@ fun SplitTab(vm: AppViewModel, open: (NavKey) -> Unit, modifier: Modifier = Modi
                             if (friends.isEmpty()) item { EmptyState(stringResource(R.string.no_friends), stringResource(R.string.no_friends_hint)) }
                             items(friends, key = { it.id }) { friend ->
                                 BalanceRow(
-                                    title = friend.name,
+                                    title = friend.name + if (friend.archived) " (" + stringResource(R.string.archived_label) + ")" else "",
                                     subtitle = friend.phone?.takeIf { it.isNotBlank() } ?: friend.email.orEmpty(),
                                     balances = withSelf[friend.id].orEmpty(),
                                     onClick = { open(FriendDetail(friend.id)) },
                                 )
                             }
-                            item { TextButton(onClick = { addFriend = true }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.add_friend)) } }
+                            item {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { addFriend = true }, modifier = Modifier.padding(8.dp)) { Text("+ " + stringResource(R.string.add_friend)) }
+                                    if (allFriends.any { it.archived }) {
+                                        Spacer(Modifier.weight(1f))
+                                        TextButton(onClick = { showArchived = !showArchived }, modifier = Modifier.padding(8.dp)) {
+                                            Text(stringResource(if (showArchived) R.string.hide_archived else R.string.show_archived))
+                                        }
+                                    }
+                                }
+                            }
                             item {
                                 Text(
                                     stringResource(R.string.local_only_hint),
@@ -286,11 +302,18 @@ fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onB
     var editing by remember { mutableStateOf(false) }
     var deletingPayment by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val ledgerNow = (state as? LedgerState.Ready)?.ledger
+    val friendNow = ledgerNow?.person(id)
     Scaffold(
         topBar = {
             BackTopBar(stringResource(R.string.friend), onBack) {
                 TextButton(onClick = { editing = true }) { Text(stringResource(R.string.edit)) }
-                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
+                if (friendNow?.archived == true) {
+                    TextButton(onClick = { vm.setPersonArchived(friendNow, archived = false) }) { Text(stringResource(R.string.unarchive)) }
+                } else {
+                    TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete), color = ExpenseColor) }
+                }
             }
         },
         floatingActionButton = { ExtendedFloatingActionButton(onClick = { open(EditExpense(friendId = id)) }) { Text("+ " + stringResource(R.string.add_expense)) } },
@@ -363,11 +386,19 @@ fun FriendDetailScreen(vm: AppViewModel, id: String, open: (NavKey) -> Unit, onB
             if (editing) PersonDialog(friend, onSave = { vm.savePerson(it) }, onDismiss = { editing = false })
         }
     }
-    if (confirmDelete) {
-        ConfirmDialog(
-            stringResource(R.string.delete_friend_q), stringResource(R.string.delete_friend_hint), stringResource(R.string.delete),
-            onConfirm = { vm.deletePerson(id, onBack) }, onDismiss = { confirmDelete = false },
-        )
+    if (confirmDelete && friendNow != null && ledgerNow != null) {
+        // Deleting a friend with expenses, payments or groups would break that history: archive them instead.
+        if (ledgerNow.hasHistoryWith(id)) {
+            ConfirmDialog(
+                stringResource(R.string.archive_friend_q), stringResource(R.string.archive_friend_hint, friendNow.name), stringResource(R.string.archive),
+                onConfirm = { vm.setPersonArchived(friendNow, archived = true, onSuccess = onBack) }, onDismiss = { confirmDelete = false },
+            )
+        } else {
+            ConfirmDialog(
+                stringResource(R.string.delete_friend_q), stringResource(R.string.delete_friend_hint), stringResource(R.string.delete),
+                onConfirm = { vm.deletePerson(friendNow, onBack) }, onDismiss = { confirmDelete = false },
+            )
+        }
     }
     DeletePaymentDialog(vm, deletingPayment) { deletingPayment = null }
 }

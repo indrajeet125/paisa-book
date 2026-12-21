@@ -296,6 +296,13 @@
     <string name="log_deleted_account">ஒரு கணக்கு நீக்கப்பட்டது</string>
     <string name="log_saved_friend">நண்பர் %1$s சேமிக்கப்பட்டார்</string>
     <string name="log_deleted_friend">ஒரு நண்பர் நீக்கப்பட்டார்</string>
+    <string name="log_archived_friend">நண்பர் %1$s காப்பகப்படுத்தப்பட்டார்</string>
+    <string name="log_unarchived_friend">நண்பர் %1$s காப்பகத்திலிருந்து நீக்கப்பட்டார்</string>
+    <string name="archive">காப்பகப்படுத்து</string>
+    <string name="unarchive">காப்பகத்திலிருந்து நீக்கு</string>
+    <string name="archive_friend_q">நண்பரைக் காப்பகப்படுத்தவா?</string>
+    <string name="archive_friend_hint">%1$s பகிர்ந்த செலவுகள், கட்டணங்கள் அல்லது குழுக்களில் உள்ளார், எனவே நீக்கினால் அந்த வரலாறு அழியும். காப்பகப்படுத்தினால் அவர் நண்பர் பட்டியலில் மறைக்கப்படுவார், அனைத்தும் அப்படியே இருக்கும். நிலுவை உள்ள நண்பர்கள் கணக்கு தீரும் வரை பட்டியலில் இருப்பார்கள்.</string>
+    <string name="friend_archived_instead">%1$s காப்பகப்படுத்தப்பட்டார், ஏனெனில் நீக்கப்பட்ட பதிவுகள் இன்னும் அவரைக் குறிக்கின்றன.</string>
     <string name="log_saved_group">குழு %1$s சேமிக்கப்பட்டது</string>
     <string name="log_deleted_group">ஒரு குழு நீக்கப்பட்டது</string>
     <string name="log_restored_expense">ஒரு செலவு மீட்டமைக்கப்பட்டது</string>

@@ -296,6 +296,13 @@
     <string name="log_deleted_account">ఒక ఖాతా తొలగించబడింది</string>
     <string name="log_saved_friend">స్నేహితుడు %1$s సేవ్ అయ్యారు</string>
     <string name="log_deleted_friend">ఒక స్నేహితుడు తొలగించబడ్డారు</string>
+    <string name="log_archived_friend">స్నేహితుడు %1$s ఆర్కైవ్ అయ్యారు</string>
+    <string name="log_unarchived_friend">స్నేహితుడు %1$s ఆర్కైవ్ నుండి తీసివేయబడ్డారు</string>
+    <string name="archive">ఆర్కైవ్ చేయండి</string>
+    <string name="unarchive">ఆర్కైవ్ నుండి తీసివేయండి</string>
+    <string name="archive_friend_q">స్నేహితుడిని ఆర్కైవ్ చేయాలా?</string>
+    <string name="archive_friend_hint">%1$s పంచుకున్న ఖర్చులు, చెల్లింపులు లేదా గుంపుల్లో ఉన్నారు, కాబట్టి తొలగిస్తే ఆ చరిత్ర చెరిగిపోతుంది. ఆర్కైవ్ చేస్తే వారు స్నేహితుల జాబితాలో కనిపించరు, అన్నీ అలాగే ఉంటాయి. బాకీ ఉన్న స్నేహితులు లెక్క తేలే వరకు జాబితాలో ఉంటారు.</string>
+    <string name="friend_archived_instead">%1$s బదులుగా ఆర్కైవ్ చేయబడ్డారు, ఎందుకంటే తొలగించిన నమోదులు ఇంకా వారిని సూచిస్తున్నాయి.</string>
     <string name="log_saved_group">గుంపు %1$s సేవ్ అయింది</string>
     <string name="log_deleted_group">ఒక గుంపు తొలగించబడింది</string>
     <string name="log_restored_expense">ఒక ఖర్చు పునరుద్ధరించబడింది</string>

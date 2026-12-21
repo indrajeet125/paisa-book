@@ -296,6 +296,13 @@
     <string name="log_deleted_account">একটি অ্যাকাউন্ট মোছা হয়েছে</string>
     <string name="log_saved_friend">বন্ধু %1$s সংরক্ষিত</string>
     <string name="log_deleted_friend">একজন বন্ধু মোছা হয়েছে</string>
+    <string name="log_archived_friend">বন্ধু %1$s আর্কাইভ করা হয়েছে</string>
+    <string name="log_unarchived_friend">বন্ধু %1$s আর্কাইভ থেকে ফেরানো হয়েছে</string>
+    <string name="archive">আর্কাইভ করুন</string>
+    <string name="unarchive">আর্কাইভ থেকে ফেরান</string>
+    <string name="archive_friend_q">বন্ধু আর্কাইভ করবেন?</string>
+    <string name="archive_friend_hint">%1$s ভাগ করা খরচ, পেমেন্ট বা দলে আছেন, তাই মুছলে সেই ইতিহাস মুছে যাবে। আর্কাইভ করলে তিনি বন্ধুদের তালিকা থেকে লুকানো থাকবেন এবং সব কিছু রাখা থাকবে। যাদের বকেয়া আছে, হিসাব মেটা পর্যন্ত তারা তালিকায় থাকবেন।</string>
+    <string name="friend_archived_instead">%1$s কে আর্কাইভ করা হয়েছে, কারণ মোছা এন্ট্রিগুলো এখনও তাকে উল্লেখ করে।</string>
     <string name="log_saved_group">দল %1$s সংরক্ষিত</string>
     <string name="log_deleted_group">একটি দল মোছা হয়েছে</string>
     <string name="log_restored_expense">একটি খরচ ফিরিয়ে আনা হয়েছে</string>

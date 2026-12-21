@@ -296,6 +296,13 @@
     <string name="log_deleted_account">Deleted an account</string>
     <string name="log_saved_friend">Saved friend %1$s</string>
     <string name="log_deleted_friend">Deleted a friend</string>
+    <string name="log_archived_friend">Archived friend %1$s</string>
+    <string name="log_unarchived_friend">Unarchived friend %1$s</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="archive_friend_q">Archive friend?</string>
+    <string name="archive_friend_hint">%1$s is part of shared expenses, payments or groups, so deleting them would erase that history. Archiving hides them from your friends list and keeps everything. Friends with an open balance stay in the list until settled.</string>
+    <string name="friend_archived_instead">%1$s was archived instead, because deleted entries still refer to them.</string>
     <string name="log_saved_group">Saved group %1$s</string>
     <string name="log_deleted_group">Deleted a group</string>
     <string name="log_restored_expense">Restored an expense</string>

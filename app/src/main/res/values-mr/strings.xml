@@ -296,6 +296,13 @@
     <string name="log_deleted_account">एक खाते हटवले</string>
     <string name="log_saved_friend">मित्र %1$s जतन केला</string>
     <string name="log_deleted_friend">एक मित्र हटवला</string>
+    <string name="log_archived_friend">मित्र %1$s संग्रहित केला</string>
+    <string name="log_unarchived_friend">मित्र %1$s संग्रहातून काढला</string>
+    <string name="archive">संग्रहित करा</string>
+    <string name="unarchive">संग्रहातून काढा</string>
+    <string name="archive_friend_q">मित्र संग्रहित करायचा?</string>
+    <string name="archive_friend_hint">%1$s सामायिक खर्च, देयके किंवा गटांमध्ये आहेत, त्यामुळे हटवल्यास तो इतिहास पुसला जाईल. संग्रहित केल्याने ते मित्रांच्या यादीतून लपतात आणि सर्व काही राहते. ज्या मित्रांची थकबाकी आहे ते हिशोब पूर्ण होईपर्यंत यादीत राहतात.</string>
+    <string name="friend_archived_instead">%1$s यांना संग्रहित केले, कारण हटवलेल्या नोंदी अजूनही त्यांच्याशी जोडलेल्या आहेत.</string>
     <string name="log_saved_group">गट %1$s जतन केला</string>
     <string name="log_deleted_group">एक गट हटवला</string>
     <string name="log_restored_expense">एक खर्च परत आणला</string>

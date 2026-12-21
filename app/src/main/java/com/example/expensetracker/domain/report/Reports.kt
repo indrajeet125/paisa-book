@@ -44,6 +44,15 @@ data class Ledger(
 
     fun balancesWithSelf(): Map<String, Map<String, Long>> =
         BalanceEngine.balancesWithSelf(selfId, expenses, settlements)
+
+    /**
+     * True when [personId] pays or shares in an expense, sends or receives a payment (loans included)
+     * or belongs to a group. Such a friend is archived instead of deleted so the history stays whole.
+     */
+    fun hasHistoryWith(personId: String): Boolean =
+        expenses.any { e -> e.payers.any { it.personId == personId } || e.shares.any { it.personId == personId } } ||
+            settlements.any { it.fromPersonId == personId || it.toPersonId == personId } ||
+            groups.any { personId in it.memberIds }
 }
 
 /** One row in the combined history of personal entries, shared expenses and payments. */

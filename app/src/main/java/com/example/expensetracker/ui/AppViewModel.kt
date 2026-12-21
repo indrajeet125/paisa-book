@@ -304,7 +304,22 @@ class AppViewModel(private val c: AppContainer) : ViewModel() {
 
     // --- People and groups ---
     fun savePerson(p: Person, onSuccess: () -> Unit = {}) = act(onSuccess) { c.people.save(p); log(R.string.log_saved_friend, p.name, entityId = p.id) }
-    fun deletePerson(id: String, onSuccess: () -> Unit) = act(onSuccess) { c.people.delete(id); log(R.string.log_deleted_friend, entityId = id) }
+    fun setPersonArchived(p: Person, archived: Boolean, onSuccess: () -> Unit = {}) = act(onSuccess) {
+        c.people.save(p.copy(archived = archived))
+        log(if (archived) R.string.log_archived_friend else R.string.log_unarchived_friend, p.name, entityId = p.id)
+    }
+
+    /** Deletes [p]. Deleted (undoable) entries still point at them in the database; then they are archived instead. */
+    fun deletePerson(p: Person, onSuccess: () -> Unit) = act(onSuccess) {
+        try {
+            c.people.delete(p.id)
+            log(R.string.log_deleted_friend, entityId = p.id)
+        } catch (e: SQLiteConstraintException) {
+            c.people.save(p.copy(archived = true))
+            log(R.string.log_archived_friend, p.name, entityId = p.id)
+            message(text(R.string.friend_archived_instead, p.name))
+        }
+    }
     fun saveGroup(g: FriendGroup, onSuccess: () -> Unit) = act(onSuccess) { c.groups.save(g); log(R.string.log_saved_group, g.name, entityId = g.id) }
     fun deleteGroup(id: String, onSuccess: () -> Unit) = act(onSuccess) { c.groups.delete(id); log(R.string.log_deleted_group, entityId = id) }
 
